@@ -8,7 +8,6 @@ use App\Models\FieldWorker;
 use App\Models\PaymentAccount;
 use App\Models\Payout;
 use App\Services\WalletService;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Feature\Support\BookingFixtureHelpers;
@@ -68,8 +67,7 @@ class RiderPaymentsTest extends TestCase
         $other = $this->makeCustomer();
         $foreign = $this->verifiedUpi($other->id);
 
-        $this->expectException(ModelNotFoundException::class);
-        Livewire::actingAs($this->rider->user)->test(RiderPaymentAccounts::class)->call('startEdit', $foreign->id);
+        Livewire::actingAs($this->rider->user)->test(RiderPaymentAccounts::class)->call('startEdit', $foreign->id)->assertNotFound();
     }
 
     public function test_without_a_verified_account_there_is_nothing_to_request(): void

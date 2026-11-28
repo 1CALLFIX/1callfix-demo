@@ -9,7 +9,6 @@ use App\Livewire\Customer\Membership\Show;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\UsageLedger;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -349,8 +348,7 @@ class MembershipPagesTest extends TestCase
             ->assertDontSee('2 / 2')
             ->assertSee('have a membership yet');
 
-        $this->expectException(ModelNotFoundException::class);
-        Livewire::actingAs($stranger)->test(Account::class)->call('cancel', $m['subscription']->id);
+        Livewire::actingAs($stranger)->test(Account::class)->call('cancel', $m['subscription']->id)->assertNotFound();
     }
 
     // ===================================================== booking wizard preview

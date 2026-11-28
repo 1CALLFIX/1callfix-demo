@@ -206,8 +206,7 @@ class SocialPostsTest extends TestCase
         $screen = Livewire::actingAs($team)->test(SocialPosts::class)->assertSee('Mine')->assertDontSee('Theirs');
         $screen->call('newPost')->set('cityId', null)->set('title', 'All')->set('captionEn', 'x')->call('save', false)->assertForbidden();
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::actingAs($team)->test(SocialPosts::class)->call('markDone', $theirs->id, 'facebook');
+        Livewire::actingAs($team)->test(SocialPosts::class)->call('markDone', $theirs->id, 'facebook')->assertNotFound();
     }
 
     public function test_only_super_admin_changes_the_settings(): void

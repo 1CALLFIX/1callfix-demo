@@ -354,8 +354,7 @@ class ProviderShiftsTest extends TestCase
 
         $this->assertSame(0, $this->provider->shifts()->count());
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::actingAs($this->provider->user)->test(Shifts::class)->call('toggle', $hidden->id);
+        Livewire::actingAs($this->provider->user)->test(Shifts::class)->call('toggle', $hidden->id)->assertNotFound();
     }
 
     public function test_the_dashboard_strip_totals_todays_completed_jobs_and_earnings(): void

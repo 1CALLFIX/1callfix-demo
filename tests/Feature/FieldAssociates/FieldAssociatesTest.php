@@ -339,8 +339,7 @@ class FieldAssociatesTest extends TestCase
             ->assertDontSeeHtml('data-testid="fa-rewards"')
             ->call('saveRewards')->assertForbidden();
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::actingAs($admin)->test(Manage::class)->call('toggleActive', $theirs->id);
+        Livewire::actingAs($admin)->test(Manage::class)->call('toggleActive', $theirs->id)->assertNotFound();
     }
 
     public function test_the_screen_needs_the_permission(): void

@@ -4,7 +4,6 @@ namespace Tests\Feature\Payments;
 
 use App\Livewire\Provider\PaymentAccounts as ProviderPaymentAccounts;
 use App\Models\PaymentAccount;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Feature\Rbac\RbacTestHelpers;
@@ -102,14 +101,9 @@ class ProviderPaymentAccountsTest extends TestCase
     }
 
     /**
-     * Livewire::test()->call() invokes the component method directly rather
-     * than round-tripping through the full HTTP exception-handler pipeline
-     * (unlike a real ->get() request, or an abort_unless() thrown during
-     * mount() -- see PaymentAccountEngineTest's own note on why THAT case
-     * is asserted with assertForbidden() instead), so findOrFail()'s
-     * ModelNotFoundException surfaces here as a raw PHP exception rather
-     * than an assertable 404 response. expectException() is therefore the
-     * correct assertion for this ownership guard, not assertNotFound().
+     * Ownership guard: findOrFail() scoped to the provider's own accounts. Since Livewire 4.4 (2026-11-29 security
+     * update) a not-found inside a component call is answered as a 404 response in tests too, so it is asserted with
+     * assertNotFound(); the account itself must stay untouched.
      */
     public function test_provider_cannot_edit_another_providers_account(): void
     {
@@ -119,8 +113,7 @@ class ProviderPaymentAccountsTest extends TestCase
             ->call('startCreate')->set('accountType', 'upi')->set('upiId', 'owner@upi')->call('save');
         $account = PaymentAccount::where('user_id', $owner->user->id)->sole();
 
-        $this->expectException(ModelNotFoundException::class);
-        Livewire::actingAs($stranger->user)->test(ProviderPaymentAccounts::class)->call('startEdit', $account->id);
+        Livewire::actingAs($stranger->user)->test(ProviderPaymentAccounts::class)->call('startEdit', $account->id)->assertNotFound();
     }
 
     public function test_provider_cannot_set_default_on_another_providers_account(): void
@@ -131,8 +124,7 @@ class ProviderPaymentAccountsTest extends TestCase
             ->call('startCreate')->set('accountType', 'upi')->set('upiId', 'owner@upi')->call('save');
         $account = PaymentAccount::where('user_id', $owner->user->id)->sole();
 
-        $this->expectException(ModelNotFoundException::class);
-        Livewire::actingAs($stranger->user)->test(ProviderPaymentAccounts::class)->call('setDefault', $account->id);
+        Livewire::actingAs($stranger->user)->test(ProviderPaymentAccounts::class)->call('setDefault', $account->id)->assertNotFound();
     }
 
     public function test_provider_cannot_delete_another_providers_account(): void
@@ -143,12 +135,7 @@ class ProviderPaymentAccountsTest extends TestCase
             ->call('startCreate')->set('accountType', 'upi')->set('upiId', 'owner@upi')->call('save');
         $account = PaymentAccount::where('user_id', $owner->user->id)->sole();
 
-        try {
-            Livewire::actingAs($stranger->user)->test(ProviderPaymentAccounts::class)->call('delete', $account->id);
-            $this->fail('Expected a ModelNotFoundException.');
-        } catch (ModelNotFoundException $e) {
-            // expected
-        }
+        Livewire::actingAs($stranger->user)->test(ProviderPaymentAccounts::class)->call('delete', $account->id)->assertNotFound();
 
         $this->assertSame(1, PaymentAccount::count());
     }

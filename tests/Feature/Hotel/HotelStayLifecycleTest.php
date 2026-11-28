@@ -186,7 +186,6 @@ class HotelStayLifecycleTest extends TestCase
         [, , $franchise, $zone] = [null, null, $this->hotel->franchise, $this->hotel->zone];
         $other = $this->makeAccommodation($franchise, $zone, null, ['approval_status' => 'approved']);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::actingAs($other->provider->user)->test(Bookings::class)->call('noShow', $r->id);
+        Livewire::actingAs($other->provider->user)->test(Bookings::class)->call('noShow', $r->id)->assertNotFound();
     }
 }

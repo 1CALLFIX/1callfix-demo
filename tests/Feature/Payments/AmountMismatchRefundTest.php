@@ -262,8 +262,7 @@ class AmountMismatchRefundTest extends TestCase
 
         // The outside holder cannot even see the row: a Livewire call on it is "not found" (404), not a 403.
         $component = Livewire::actingAs($outside)->test(QueueIndex::class)->assertDontSee($row->gateway_payment_id);
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        $component->call('startAction', $row->id, 'request');
+        $component->call('startAction', $row->id, 'request')->assertNotFound();
 
     }
 
@@ -526,8 +525,8 @@ class AmountMismatchRefundTest extends TestCase
 
         // The outside holder cannot reach the row at all through the queue screen.
         $component = Livewire::actingAs($outsider)->test(QueueIndex::class);
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        $component->call('startAction', $row->id, 'reject');
+        $component->call('startAction', $row->id, 'reject')->assertNotFound();
+        $this->assertSame(MismatchRefund::AWAITING_APPROVAL, $row->fresh()->status);
     }
 
     public function test_reject_needs_a_reason_and_an_awaiting_approval_row(): void

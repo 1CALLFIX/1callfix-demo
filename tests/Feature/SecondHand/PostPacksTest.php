@@ -240,8 +240,7 @@ class PostPacksTest extends TestCase
             }
         }
         $this->assertSame(0, ListingFee::count());
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::actingAs($stranger)->test(SecondHandItems::class)->call('openPacks', $item->id);
+        Livewire::actingAs($stranger)->test(SecondHandItems::class)->call('openPacks', $item->id)->assertNotFound();
     }
 
     public function test_featured_and_boost_end_when_their_days_run_out_and_a_sold_post_loses_them(): void

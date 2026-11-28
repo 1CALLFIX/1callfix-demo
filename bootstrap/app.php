@@ -82,6 +82,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Admin-controlled security headers (Admin → System → Security headers). Global so /api/* gets nosniff too.
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
+        // Security (owner 2026-11-29): live site always on https (http -> 301 https). First, before any session work.
+        $middleware->prepend(\App\Http\Middleware\ForceHttps::class);
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // api/* is stateless JSON. The Phase 2 push-token endpoints

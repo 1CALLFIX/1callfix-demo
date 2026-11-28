@@ -164,8 +164,7 @@ class HotelPartnerPortalTest extends TestCase
         [, $other] = $this->hotelOwner();
         $foreign = $this->makeRoomType($other);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::actingAs($owner)->test(Rooms::class)->call('edit', $foreign->id);
+        Livewire::actingAs($owner)->test(Rooms::class)->call('edit', $foreign->id)->assertNotFound();
     }
 
     public function test_calendar_closes_dates_and_sets_a_special_price_without_touching_bookings(): void
