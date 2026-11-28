@@ -118,7 +118,7 @@ class CatalogPresenter
     /** The cash-price wording shown beside any offer price. $cashAmount is the full price for the same basket. */
     public function cashNote(float $cashAmount): string
     {
-        return 'Offer price applies when you pay online. Pay by cash: '.$this->currencySymbol().number_format($cashAmount, 2).'.';
+        return \App\Support\SiteText::get('ui.cash_note', ['amount' => $this->currencySymbol().number_format($cashAmount, 2)]);
     }
 
     /** One card. Prefer cards() — this exists for the detail page, which genuinely has a single service. */
@@ -157,7 +157,7 @@ class CatalogPresenter
             // `quote_on_inspection` renders as "Starts from" — Service::
             // PRICE_TYPE_LABELS' own wording, because the price shown is
             // explicitly not final for that type.
-            'price_prefix' => $service->price_type === 'quote_on_inspection' ? 'Starts from' : 'From',
+            'price_prefix' => $service->price_type === 'quote_on_inspection' ? \App\Support\SiteText::get('ui.price.starts_from') : \App\Support\SiteText::get('ui.price.from'),
             'price_type' => $service->price_type,
             'flash_sale' => $flashSale,
             // THUMB RULE (D5/D6): the offer price only exists on an online payment. Both numbers come from the

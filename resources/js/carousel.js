@@ -230,9 +230,11 @@ function initCarousel(root) {
             return;
         }
         toggle.setAttribute('aria-pressed', pausedByUser ? 'true' : 'false');
-        toggle.querySelector('[data-carousel-toggle-label]').textContent = pausedByUser
-            ? 'Start banner rotation'
-            : 'Pause banner rotation';
+        // Words in the page's language (data-label-* from SiteText ui.slide_start / ui.slide_pause), English fallback.
+        const label = toggle.querySelector('[data-carousel-toggle-label]');
+        label.textContent = pausedByUser
+            ? (label.dataset.labelStart || 'Start banner rotation')
+            : (label.dataset.labelPause || 'Pause banner rotation');
         toggle.dataset.state = pausedByUser ? 'paused' : 'playing';
     };
 

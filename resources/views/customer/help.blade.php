@@ -1,12 +1,12 @@
 {{-- Help centre. Every question and answer is a real, active `faqs` row —
      the same source and ordering the public API's /api/faqs already serves.
      Nothing is written here. --}}
-<x-layouts.customer title="Help centre" :indexable="true">
+<x-layouts.customer :title="\App\Support\SiteText::get('help.title')" :indexable="true">
     <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <header>
-            <h1 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Help centre</h1>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{{ \App\Support\SiteText::get('help.title') }}</h1>
             <p class="mt-3 text-base text-slate-600">
-                Answers to the questions we get asked most.
+                {{ \App\Support\SiteText::get('help.intro') }}
             </p>
         </header>
 
@@ -35,20 +35,20 @@
         @empty
             <div class="mt-12">
                 <x-ui.empty-state icon="chat"
-                                  title="No help articles yet"
-                                  description="Frequently asked questions will appear here once they are published." />
+                                  :title="\App\Support\SiteText::get('help.empty')"
+                                  :description="\App\Support\SiteText::get('help.empty_note')" />
             </div>
         @endforelse
 
         <div class="mt-12 rounded-xl border border-slate-200 bg-slate-50 p-6">
-            <h2 class="text-base font-semibold text-slate-900">Still need a hand?</h2>
+            <h2 class="text-base font-semibold text-slate-900">{{ \App\Support\SiteText::get('help.more') }}</h2>
             <p class="mt-1.5 text-sm text-slate-600">
-                Read our
-                <a href="{{ route('customer.terms') }}" class="font-medium text-slate-900 underline underline-offset-4">Terms of Use</a>
-                and
-                <a href="{{ route('customer.privacy') }}" class="font-medium text-slate-900 underline underline-offset-4">Privacy Policy</a>,
-                or see
-                <a href="{{ route('customer.how-it-works') }}" class="font-medium text-slate-900 underline underline-offset-4">how {{ \App\Models\Setting::get('branding.platform_name', '1CallFix') }} works</a>.
+                {{ \App\Support\SiteText::get('help.read') }}
+                <a href="{{ route('customer.terms') }}" class="font-medium text-slate-900 underline underline-offset-4">{{ \App\Support\SiteText::get('ui.terms') }}</a>
+                {{ \App\Support\SiteText::get('ui.and') }}
+                <a href="{{ route('customer.privacy') }}" class="font-medium text-slate-900 underline underline-offset-4">{{ \App\Support\SiteText::get('ui.privacy') }}</a>,
+                {{ \App\Support\SiteText::get('help.or_see') }}
+                <a href="{{ route('customer.how-it-works') }}" class="font-medium text-slate-900 underline underline-offset-4">{{ \App\Support\SiteText::get('help.how_link', ['brand' => \App\Models\Setting::get('branding.platform_name', '1CallFix')]) }}</a>.
             </p>
         </div>
     </div>

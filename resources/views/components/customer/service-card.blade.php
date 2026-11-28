@@ -58,7 +58,7 @@
                  class="absolute inset-0 h-full w-full {{ \App\Support\SiteControls::imageClasses() }}">
         @endif
         @if ($card['discount_percent'] ?? null)
-            <span class="absolute left-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-bold leading-4 text-white">{{ $card['discount_percent'] }}% off</span>
+            <span class="absolute left-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-bold leading-4 text-white">{{ \App\Support\SiteText::get('ui.off', ['n' => $card['discount_percent']]) }}</span>
         @endif
     </div>
     <div class="flex flex-1 flex-col gap-1 p-2">
@@ -154,7 +154,7 @@
             @if ($card['duration_mins'])
                 <span class="inline-flex items-center gap-1 text-xs text-slate-500">
                     <x-icon name="clock" class="h-3.5 w-3.5" />
-                    <span class="sr-only">Typically takes </span>{{ $card['duration_mins'] }} min
+                    <span class="sr-only">{{ \App\Support\SiteText::get('ui.typically_takes') }} </span>{{ \App\Support\SiteText::get('ui.min', ['n' => $card['duration_mins']]) }}
                 </span>
             @endif
         </div>

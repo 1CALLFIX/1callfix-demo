@@ -102,7 +102,7 @@
             @foreach ($banners as $index => $banner)
                 @php
                     $position = $index + 1;
-                    $slideLabel = $position.' of '.$count.($banner->title ? ': '.$banner->title : '');
+                    $slideLabel = \App\Support\SiteText::get('ui.slide_of', ['n' => $position, 'count' => $count]).($banner->title ? ': '.$banner->title : '');
                 @endphp
                 <div data-carousel-slide
                      role="group"
@@ -222,14 +222,14 @@
                  no-JS viewer never sees a control that does nothing. --}}
             <button type="button" data-carousel-prev data-carousel-enhanced hidden
                     class="absolute left-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-900 shadow transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:grid">
-                <span class="sr-only">Previous slide</span>
+                <span class="sr-only">{{ \App\Support\SiteText::get('ui.slide_prev') }}</span>
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
                     <path fill-rule="evenodd" d="M12.7 15.7a1 1 0 01-1.4 0l-5-5a1 1 0 010-1.4l5-5a1 1 0 111.4 1.4L8.4 10l4.3 4.3a1 1 0 010 1.4z" clip-rule="evenodd" />
                 </svg>
             </button>
             <button type="button" data-carousel-next data-carousel-enhanced hidden
                     class="absolute right-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-900 shadow transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:grid">
-                <span class="sr-only">Next slide</span>
+                <span class="sr-only">{{ \App\Support\SiteText::get('ui.slide_next') }}</span>
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
                     <path fill-rule="evenodd" d="M7.3 4.3a1 1 0 011.4 0l5 5a1 1 0 010 1.4l-5 5a1 1 0 01-1.4-1.4L11.6 10 7.3 5.7a1 1 0 010-1.4z" clip-rule="evenodd" />
                 </svg>
@@ -244,7 +244,7 @@
                         <button type="button" data-carousel-dot
                                 aria-current="{{ $index === 0 ? 'true' : 'false' }}"
                                 class="grid h-11 w-6 place-items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-                            <span class="sr-only">Go to slide {{ $index + 1 }} of {{ $count }}</span>
+                            <span class="sr-only">{{ \App\Support\SiteText::get('ui.slide_go', ['n' => $index + 1, 'count' => $count]) }}</span>
                             <span data-carousel-pip aria-hidden="true"
                                   class="block h-2 w-2 rounded-full transition {{ $index === 0 ? 'w-4 bg-blue-600' : 'bg-slate-300' }}"></span>
                         </button>
@@ -258,7 +258,7 @@
                         <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
                             <path d="M6 4h2.5v12H6V4zm5.5 0H14v12h-2.5V4z" />
                         </svg>
-                        <span data-carousel-toggle-label class="sr-only">Pause banner rotation</span>
+                        <span data-carousel-toggle-label class="sr-only" data-label-pause="{{ \App\Support\SiteText::get('ui.slide_pause') }}" data-label-start="{{ \App\Support\SiteText::get('ui.slide_start') }}">{{ \App\Support\SiteText::get('ui.slide_pause') }}</span>
                     </button>
                 @endif
             </div>

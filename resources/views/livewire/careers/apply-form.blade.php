@@ -61,7 +61,7 @@
                     @foreach ($experienceOptions as $value => $label)
                         <label class="cursor-pointer">
                             <input type="radio" class="peer sr-only" name="experience" value="{{ $value }}" wire:model="experience">
-                            <span class="inline-flex min-h-11 items-center rounded-full border-2 border-slate-200 px-4 font-semibold text-slate-700 transition peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400">{{ $label }}</span>
+                            <span class="inline-flex min-h-11 items-center rounded-full border-2 border-slate-200 px-4 font-semibold text-slate-700 transition peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400">{{ \App\Support\SiteText::get('careers.form.exp.'.$value) }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -93,7 +93,7 @@
                 <label for="cj-cv" class="{{ $lbl }}">{{ $t('careers.form.cv') }}</label>
                 <input id="cj-cv" type="file" accept="application/pdf,.pdf" wire:model="cv"
                        class="block w-full text-sm text-slate-600 file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-blue-50 file:px-4 file:font-semibold file:text-blue-700 hover:file:bg-blue-100">
-                <p wire:loading wire:target="cv" class="mt-1 text-sm text-slate-500">Uploading…</p>
+                <p wire:loading wire:target="cv" class="mt-1 text-sm text-slate-500">{{ \App\Support\SiteText::get('careers.form.uploading') }}</p>
                 @error('cv') <p class="{{ $err }}">{{ $message }}</p> @enderror
             </div>
 
@@ -105,7 +105,7 @@
 
             {{-- Honeypot: hidden from people and assistive tech. --}}
             <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
-                <label for="cj-website">Leave this empty</label>
+                <label for="cj-website">{{ \App\Support\SiteText::get('careers.form.leave_empty') }}</label>
                 <input id="cj-website" type="text" tabindex="-1" autocomplete="off" wire:model="website">
             </div>
 

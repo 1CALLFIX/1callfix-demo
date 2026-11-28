@@ -45,7 +45,7 @@
       data-search-bar
       @class(['relative', 'w-full' => ! $compact || $pill, 'w-full sm:w-44 lg:w-56' => $compact && ! $pill])>
 
-    <label for="{{ $inputId }}" class="sr-only">Search for a service</label>
+    <label for="{{ $inputId }}" class="sr-only">{{ \App\Support\SiteText::get('ui.search_label') }}</label>
 
     @if ($boxColor && $compact)
         <style>#{{ $inputId }}::placeholder { color: {{ $boxColor }}; opacity: 1; }</style>
@@ -69,7 +69,7 @@
                    aria-expanded="{{ $hasResults ? 'true' : 'false' }}"
                    aria-controls="{{ $listId }}"
                    aria-autocomplete="list"
-                   placeholder="{{ $placeholderExamples[0] ?? 'Search for a service' }}"
+                   placeholder="{{ $placeholderExamples[0] ?? \App\Support\SiteText::get('ui.search_label') }}"
                    @class([
                        'customer-search block w-full text-slate-900 placeholder:text-slate-400',
                        'rounded-lg border border-slate-300 bg-white py-3 pl-11 text-base min-h-12 pr-10 shadow-sm focus:border-blue-500 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-blue-600' => ! $compact,
@@ -84,7 +84,7 @@
                 <button type="button"
                         wire:click="clear"
                         @class(['absolute inset-y-0 grid w-10 place-items-center text-slate-400 transition hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600', 'right-0' => true])>
-                    <span class="sr-only">Clear search</span>
+                    <span class="sr-only">{{ \App\Support\SiteText::get('ui.clear_search') }}</span>
                     <x-icon name="x-circle" class="h-5 w-5" />
                 </button>
             @elseif (\App\Support\SiteControls::voiceSearch())
@@ -113,7 +113,7 @@
         @endunless
     </div>
 
-    <p wire:loading wire:target="term" class="mt-1 text-xs text-slate-500">Searching…</p>
+    <p wire:loading wire:target="term" class="mt-1 text-xs text-slate-500">{{ \App\Support\SiteText::get('ui.searching') }}</p>
     <p data-voice-status wire:ignore role="status" aria-live="polite" @class(['text-xs font-medium text-slate-600 empty:hidden', 'absolute left-0 top-full mt-1 rounded-md bg-white px-2 py-1 shadow' => $pill, 'mt-1' => ! $pill])></p>
 
     <p role="status" aria-live="polite" class="sr-only">
@@ -166,7 +166,7 @@
 
             {{-- ---------- Matches, grouped ---------- --}}
             @else
-                <div id="{{ $listId }}" role="listbox" aria-label="Search suggestions"
+                <div id="{{ $listId }}" role="listbox" aria-label="{{ \App\Support\SiteText::get('ui.search_suggestions') }}"
                      class="max-h-96 overflow-y-auto">
 
                     @if ($matchedCategories->isNotEmpty())
@@ -183,7 +183,7 @@
                                                             :color="$category->color"
                                                             :image-url="$category->image_url" />
                                     <span class="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{{ $category->name }}</span>
-                                    <span class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">Category</span>
+                                    <span class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">{{ \App\Support\SiteText::get('ui.category') }}</span>
                                 </a>
                             @endforeach
                         </div>

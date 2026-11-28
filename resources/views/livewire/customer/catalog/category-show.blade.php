@@ -12,7 +12,7 @@
 <div class="mb-bottom-nav">
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <x-customer.breadcrumbs :items="[
-            ['label' => 'Home', 'url' => route('customer.home')],
+            ['label' => \App\Support\SiteText::get('ui.home'), 'url' => route('customer.home')],
             ['label' => \App\Support\SiteText::get('city.crumb_services'), 'url' => \App\Support\Seo\PublicUrl::services()],
             ['label' => $category->name, 'url' => null],
         ]" />
@@ -52,7 +52,7 @@
                                     'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
                                     'border-blue-600 bg-blue-600 text-white' => $subcategory === null,
                                     'border-slate-300 bg-white text-slate-700 hover:border-slate-400' => $subcategory !== null,
-                                ])>All</button>
+                                ])>{{ \App\Support\SiteText::get('ui.all') }}</button>
                     </li>
                     @foreach ($subcategories as $sub)
                         <li>
@@ -72,22 +72,22 @@
         {{-- ====================== Search within + sort ====================== --}}
         <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="relative sm:max-w-xs sm:flex-1">
-                <label for="category-search" class="sr-only">Search within {{ $category->name }}</label>
+                <label for="category-search" class="sr-only">{{ \App\Support\SiteText::get('ui.search_in', ['name' => $category->name]) }}</label>
                 <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 grid place-items-center">
                     <x-icon name="magnifying-glass" class="h-4 w-4 text-slate-400" />
                 </span>
                 <input id="category-search" type="search"
                        wire:model.live.debounce.300ms="search"
-                       placeholder="Search in {{ $category->name }}"
+                       placeholder="{{ \App\Support\SiteText::get('ui.search_in', ['name' => $category->name]) }}"
                        class="customer-search block min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-blue-600">
             </div>
 
             <div class="flex items-center gap-3">
-                <label for="category-sort" class="text-sm text-slate-600">Sort</label>
+                <label for="category-sort" class="text-sm text-slate-600">{{ \App\Support\SiteText::get('ui.sort') }}</label>
                 <select id="category-sort" wire:model.live="sort"
                         class="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-blue-600">
                     @foreach (\App\Livewire\Customer\Catalog\CategoryShow::SORTS as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
+                        <option value="{{ $value }}">{{ \App\Support\SiteText::get('ui.sort.'.$value) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -150,17 +150,17 @@
         {{-- ============================ Results ============================ --}}
         <p role="status" aria-live="polite" class="mt-4 text-sm text-slate-600">
             <span wire:loading.remove wire:target="search,sort,subcategory,selectSubcategory,gotoPage,nextPage,previousPage">
-                {{ $paginator->total() }} {{ \Illuminate\Support\Str::plural('service', $paginator->total()) }}
+                {{ $paginator->total() === 1 ? \App\Support\SiteText::get('ui.services_count_one') : \App\Support\SiteText::get('ui.services_count', ['count' => $paginator->total()]) }}
                 @if ($hasFilters) matching your filters @endif
             </span>
-            <span wire:loading wire:target="search,sort,subcategory,selectSubcategory,gotoPage,nextPage,previousPage">Loading…</span>
+            <span wire:loading wire:target="search,sort,subcategory,selectSubcategory,gotoPage,nextPage,previousPage">{{ \App\Support\SiteText::get('ui.loading') }}</span>
         </p>
 
         @if ($cards->isNotEmpty())
             {{-- Visually hidden <h2> so the page outline runs h1 -> h2 -> the
                  cards' own h3s, rather than jumping a level. See the same
                  note in service-index.blade.php. --}}
-            <h2 id="results-heading" class="sr-only">Services in {{ $category->name }}</h2>
+            <h2 id="results-heading" class="sr-only">{{ \App\Support\SiteText::get('ui.services_in', ['name' => $category->name]) }}</h2>
             <ul aria-labelledby="results-heading" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 @foreach ($cards as $card)
                     <li><x-customer.service-card :card="$card" :currency-symbol="$currencySymbol" /></li>
@@ -172,8 +172,8 @@
             <div class="mt-4 rounded-xl border border-slate-200">
                 @if ($hasFilters)
                     <x-ui.empty-state icon="magnifying-glass"
-                                      title="Nothing matched those filters"
-                                      description="Try a different subcategory or a shorter search term." />
+                                      :title="\App\Support\SiteText::get('ui.no_match')"
+                                      :description="\App\Support\SiteText::get('ui.no_match_sub')" />
                     <div class="pb-8 text-center">
                         <button type="button" wire:click="clearFilters"
                                 class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
@@ -181,8 +181,8 @@
                         </button>
                     </div>
                 @else
-                    <x-ui.empty-state title="No services in this category yet"
-                                      description="Services appear here once they are published from the admin panel." />
+                    <x-ui.empty-state :title="\App\Support\SiteText::get('ui.none_in_category')"
+                                      :description="\App\Support\SiteText::get('ui.none_published_note')" />
                 @endif
             </div>
         @endif
@@ -193,7 +193,7 @@
             <div class="mt-12">
                 <x-customer.banner-carousel :banners="$banners"
                                             id="category-banners"
-                                            label="Offers and announcements"
+                                            :label="\App\Support\SiteText::get('ui.offers_announcements')"
                                             variant="strip"
                                             :interval="config('banners.mid_rotation_ms')" />
             </div>

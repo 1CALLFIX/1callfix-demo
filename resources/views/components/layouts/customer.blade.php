@@ -127,7 +127,7 @@
     {{-- Keyboard users tabbing from the top of the document can jump past the
          whole header into the page content (WCAG 2.1 AA 2.4.1). Visually
          hidden until focused — see .skip-link in resources/css/app.css. --}}
-    <a href="#customer-main" class="skip-link">Skip to main content</a>
+    <a href="#customer-main" class="skip-link">{{ \App\Support\SiteText::get('ui.skip') }}</a>
 
     @unless ($minimalChrome)
         <x-customer.app-banner />
