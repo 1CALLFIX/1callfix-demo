@@ -193,7 +193,7 @@
                         </div>
                         <div class="flex items-start gap-2 bg-blue-50 p-4 text-sm font-semibold text-slate-900 sm:border-t sm:border-blue-100">
                             <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd"/></svg></span>
-                            {{ $row['us'] }}
+                            {{ str_replace(':businesses', \App\Support\InfoPages\FranchisePage::businessList($businesses), $row['us']) }}
                         </div>
                     @endforeach
                 </div>
@@ -306,7 +306,7 @@
                                   toggle(s) { this.picked = this.picked.includes(s) ? this.picked.filter(x => x !== s) : [...this.picked, s]; },
                                   get fee() { const k = this.picked.length; if (! k) return null; if (k >= this.total) return this.all;
                                               if (k === 1) return this.one || null; return Math.min(this.two + (k - 2) * this.addon, this.all); },
-                                  money(n) { return n >= 100000 ? '₹' + (Math.round(n / 10000) / 10).toString() + (n === 100000 ? ' Lakh' : ' Lakhs') : '₹' + n.toLocaleString('en-IN'); } }">
+                                  money(n) { return n >= 100000 ? '₹' + (Math.round(n / 10000) / 10).toString() + (n === 100000 ? ' ' + @js(\App\Support\SiteText::get('franchise.lakh')) : ' ' + @js(\App\Support\SiteText::get('franchise.lakhs'))) : '₹' + n.toLocaleString('en-IN'); } }">
                         <h3 class="text-2xl font-extrabold tracking-tight">{{ $p['pick_title'] }}</h3>
                         @if ($p['pick_intro'])<p class="mt-2 text-sm text-slate-300">{{ $p['pick_intro'] }}</p>@endif
                         <div class="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-center">
@@ -438,7 +438,7 @@
                     <div class="rounded-2xl bg-slate-900 p-6 text-center text-white shadow-xl">
                         <p class="text-sm text-slate-300">{{ $p['calc_result'] }}</p>
                         <p class="mt-2 text-4xl font-extrabold tracking-tight text-amber-300 sm:text-5xl" x-text="money(monthly)" data-calc-result></p>
-                        <p class="mt-2 text-xs text-slate-400"><span x-text="orders"></span> orders × 30 days × <span x-text="money(value)"></span></p>
+                        <p class="mt-2 text-xs text-slate-400"><span x-text="orders"></span> {{ \App\Support\SiteText::get('franchise.days') }} <span x-text="money(value)"></span></p>
                         <a href="{{ $applyUrl }}" class="mt-5 inline-flex min-h-12 items-center rounded-xl bg-amber-400 px-6 text-base font-bold text-slate-900 hover:bg-amber-300">{{ $p['cta_label'] }}</a>
                     </div>
                 </div>

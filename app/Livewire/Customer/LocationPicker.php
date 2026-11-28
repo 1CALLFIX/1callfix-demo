@@ -41,6 +41,18 @@ class LocationPicker extends Component
     public bool $open = false;
     public string $search = '';
 
+    /** Pages for business people, not customers: no "Where do you need service?" on its own (owner 2026-11-28). */
+    public const NO_AUTO_LOCATE = ['customer.franchise', 'customer.partners'];
+
+    /** Ask the browser for the visitor's location on first load (off on NO_AUTO_LOCATE pages; the header button stays). */
+    #[Locked]
+    public bool $autoLocate = true;
+
+    public function mount(): void
+    {
+        $this->autoLocate = ! request()->routeIs(...self::NO_AUTO_LOCATE);
+    }
+
     /** Set when a geolocation lookup found no zone whose own radius reaches the point. */
     #[Locked]
     public bool $outOfCoverage = false;

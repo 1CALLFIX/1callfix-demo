@@ -34,7 +34,7 @@ class FranchiseSettings extends Component
     public function mount(): void
     {
         $this->authorizeSuperAdmin();
-        $this->c = F::content();
+        $this->c = F::raw();
         $this->enabled = F::enabled();
         $this->accepting = (string) Setting::get(F::ACCEPTING, '1') !== '0';
     }
@@ -140,7 +140,7 @@ class FranchiseSettings extends Component
             ActivityLogger::log($admin, 'franchise_page', 0, 'Franchise page saved', ['keys' => $changed]);
             Seo::bumpSitemap();
         }
-        $this->c = F::content();
+        $this->c = F::raw();
         $this->flashMessage = $changed !== [] ? 'Franchise page saved. It is live now.' : 'Nothing changed.';
     }
 

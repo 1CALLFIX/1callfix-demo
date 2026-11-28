@@ -59,6 +59,7 @@ final class SiteText
         'app_banner' => 'Get the app strip (phones)',
         'faq' => 'Questions on city pages (Google can show these)',
         'get_app' => 'Get the app section (homepage, /app page, footer)',
+        'franchise' => 'Franchise page (other words are on Admin → Franchise page)',
         'careers' => 'Careers page',
         'popularity' => 'Popularity line under item photos (people viewing, orders)',
         'unsubscribe' => 'Unsubscribe page (app invitation emails)',
@@ -342,6 +343,15 @@ final class SiteText
         // 1CallMove (owner 2026-11-27): once a 3-wheeler or truck is priced in the area, the Parcel door becomes Transport.
         'home.door.parcel.move_title' => ['home', 'Parcel door once a 3-wheeler or truck can be booked: title (keep it short, it must fit under the picture on phones)', 'Transport', 'ట్రాన్స్‌పోర్ట్'],
         'home.door.parcel.move_line' => ['home', 'Parcel door once a 3-wheeler or truck can be booked: line', 'Parcel, truck and house shifting', 'పార్సిల్, ట్రక్, ఇల్లు షిఫ్టింగ్'],
+        // Franchise page (owner 2026-11-28): the few words that are not the Super Admin's franchise content.
+        'franchise.stat.services' => ['franchise', 'Live number: services', 'services customers can book', 'కస్టమర్లు బుక్ చేయగల సేవలు'],
+        'franchise.stat.businesses' => ['franchise', 'Live number: businesses', 'businesses live on one app', 'ఒకే యాప్‌లో నడుస్తున్న వ్యాపారాలు'],
+        'franchise.stat.partners' => ['franchise', 'Live number: partners', 'approved local partners', 'ఆమోదం పొందిన స్థానిక భాగస్వాములు'],
+        'franchise.orders' => ['franchise', 'Revenue rows: the word orders', 'orders', 'ఆర్డర్లు'],
+        'franchise.orders_month' => ['franchise', 'Revenue total: after the number of orders', 'orders a month', 'ఆర్డర్లు / నెల'],
+        'franchise.days' => ['franchise', 'Calculator: orders x 30 days', 'orders × 30 days ×', 'ఆర్డర్లు × 30 రోజులు ×'],
+        'franchise.lakh' => ['franchise', 'Fee: one lakh', 'Lakh', 'లక్ష'],
+        'franchise.lakhs' => ['franchise', 'Fee: lakhs', 'Lakhs', 'లక్షలు'],
         'move.brand' => ['move', 'Heading on the transport page (one brand: the company name shows under it)', 'Transport', 'ట్రాన్స్‌పోర్ట్'],
         'move.by' => ['move', 'Under the brand name (:brand = company name)', 'by :brand', ':brand నుండి'],
         'move.tagline' => ['move', 'Tagline', 'Send anything. Move anything.', 'ఏదైనా పంపండి. ఏదైనా తరలించండి.'],

@@ -42,7 +42,7 @@
                     <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br {{ $revLook[$k % count($revLook)] }} text-white shadow"><x-icon :name="$r['icon']" class="h-6 w-6" /></span>
                     <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-bold text-slate-900">{{ $r['name'] }}</span>
-                        <span class="block text-xs text-slate-500"><span x-text="Math.round(rows[{{ $k }}].orders * f())">{{ number_format((float) $r['orders']) }}</span> orders × {{ $inr($r['value']) }} × {{ rtrim(rtrim(number_format((float) $r['pct'], 2), '0'), '.') }}%@if ((float) ($r['extra'] ?: 0) > 0) + ₹{{ rtrim(rtrim(number_format((float) $r['extra'], 2), '0'), '.') }}@endif</span>
+                        <span class="block text-xs text-slate-500"><span x-text="Math.round(rows[{{ $k }}].orders * f())">{{ number_format((float) $r['orders']) }}</span> {{ \App\Support\SiteText::get('franchise.orders') }} × {{ $inr($r['value']) }} × {{ rtrim(rtrim(number_format((float) $r['pct'], 2), '0'), '.') }}%@if ((float) ($r['extra'] ?: 0) > 0) + ₹{{ rtrim(rtrim(number_format((float) $r['extra'], 2), '0'), '.') }}@endif</span>
                     </span>
                     <span class="text-right text-base font-extrabold text-slate-900" x-text="money(earn(rows[{{ $k }}]))">{{ $inr($r['earn']) }}</span>
                 </li>
@@ -51,11 +51,11 @@
         <div class="mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-6 text-white shadow-lg" data-franchise-revenue-total>
             <p class="text-sm font-semibold text-emerald-50">{{ $p['rev_total_label'] }}</p>
             <p class="mt-1 text-4xl font-extrabold tracking-tight" x-text="money(total())">{{ $inr($rev['earn']) }}</p>
-            <p class="mt-1 text-xs text-emerald-100"><span x-text="orders().toLocaleString('en-IN')">{{ number_format($rev['orders']) }}</span> orders a month</p>
+            <p class="mt-1 text-xs text-emerald-100"><span x-text="orders().toLocaleString('en-IN')">{{ number_format($rev['orders']) }}</span> {{ \App\Support\SiteText::get('franchise.orders_month') }}</p>
             @if ($revCost > 0)
                 <div class="mt-4 grid gap-1 border-t border-white/25 pt-4 text-sm sm:grid-cols-2">
                     <p class="text-emerald-50">{{ $p['rev_cost_label'] }}: <span class="font-bold text-white">−<span x-text="money(cost)">{{ $inr($revCost) }}</span></span></p>
-                    @if ($revRoyalty > 0)<p class="text-emerald-50">Royalty {{ rtrim(rtrim(number_format($revRoyalty, 2), '0'), '.') }}%: <span class="font-bold text-white">−<span x-text="money(total() * royalty / 100)"></span></span></p>@endif
+                    @if ($revRoyalty > 0)<p class="text-emerald-50">{{ $p['plans_royalty_label'] }} {{ rtrim(rtrim(number_format($revRoyalty, 2), '0'), '.') }}%: <span class="font-bold text-white">−<span x-text="money(total() * royalty / 100)"></span></span></p>@endif
                     <p class="text-base font-bold sm:col-span-2">{{ $p['rev_left_label'] }}: <span class="text-amber-300" x-text="money(net())"></span></p>
                 </div>
             @endif

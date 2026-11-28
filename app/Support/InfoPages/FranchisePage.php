@@ -55,6 +55,7 @@ final class FranchisePage
         'note_taxi' => ['"Every business" card line: Taxi', 200],
         'note_hotel' => ['"Every business" card line: Hotel / Stay', 200],
         'note_events' => ['"Every business" card line: Events', 200],
+        'note_secondhand' => ['"Every business" card line: Second-hand', 200],
         'plans_title' => ['Franchise plans: heading', 80],
         'plans_intro' => ['Franchise plans: line under the heading', 300],
         'plans_badge' => ['Franchise plans: offer label (e.g. Founding partner offer)', 60],
@@ -187,6 +188,7 @@ final class FranchisePage
             'note_taxi' => 'Rides across town, every day.',
             'note_hotel' => 'Rooms for visitors, weddings and business trips into your city.',
             'note_events' => 'Tickets for shows, concerts and local events, sold online.',
+            'note_secondhand' => 'People near you buy and sell used things: furniture, phones, bikes and more.',
             'plans_title' => 'Pick the franchise that fits you',
             'plans_intro' => 'Run every business in your city, or start with the ones you know best and add more later.',
             'plans_badge' => 'Founding partner offer',
@@ -320,7 +322,7 @@ final class FranchisePage
                 ['title' => 'Slow to grow', 'text' => 'Without a brand and technology, growing is slow.'],
             ],
             'compare' => [
-                ['label' => 'Businesses you run', 'them' => 'One', 'us' => 'Every business live on the app: services, food, shop, parcel, events, hotels and rentals'],
+                ['label' => 'Businesses you run', 'them' => 'One', 'us' => 'Every business live on the app: :businesses'],
                 ['label' => 'Apps and website', 'them' => 'Often bought or built by you', 'us' => 'Customer, partner, rider, shop and restaurant apps, ready on day one'],
                 ['label' => 'Online payments', 'them' => 'Set up on your own', 'us' => 'Through the 1CallFix gateway, with refunds and payouts by written rules'],
                 ['label' => 'Your earnings', 'them' => 'Worked out by hand', 'us' => 'Worked out by the system, shown live in your Franchise Earnings report'],
@@ -407,8 +409,17 @@ final class FranchisePage
         return ['rows' => $rows, 'orders' => $orders, 'gmv' => round($gmv, 2), 'earn' => round($earn, 2)];
     }
 
-    /** The page content: the Super Admin's saved version over the defaults (a saved key wins, even an empty list). */
+    /**
+     * The page content in the visitor's language: the Super Admin's words, in Telugu where FranchisePageTelugu has
+     * that exact line (owner 2026-11-28). The admin screen edits raw() (always English).
+     */
     public static function content(): array
+    {
+        return FranchisePageTelugu::translate(self::raw(), app()->getLocale());
+    }
+
+    /** The Super Admin's saved version over the defaults (a saved key wins, even an empty list), in English. */
+    public static function raw(): array
     {
         $saved = json_decode((string) Setting::get(self::CONTENT, ''), true);
 
@@ -436,7 +447,7 @@ final class FranchisePage
         'service' => ['services', 'wrench', '#2563EB'], 'parcel' => ['parcel', 'map', '#7C3AED'], 'rental' => ['rentals', 'building', '#0D9488'],
         'food' => ['food', 'sparkles', '#E23744'], 'grocery' => [null, 'shopping-bag', '#65A30D'], 'pharmacy' => [null, 'shield', '#0891B2'],
         'commerce' => ['shop', 'shopping-bag', '#16A34A'], 'taxi' => [null, 'map-pin', '#CA8A04'], 'hotel' => ['hotels', 'building', '#0284C7'],
-        'events' => ['events', 'star', '#C026D3'],
+        'events' => ['events', 'star', '#C026D3'], 'secondhand' => ['secondhand', 'squares', '#0D9488'],
     ];
 
     /**
@@ -452,7 +463,14 @@ final class FranchisePage
             $activation = app(ModuleActivationService::class);
             $content = self::content();
 
-            return collect(Modules::ALL)->filter(fn ($label, $slug) => $activation->isActiveAnywhere($slug))
+            $live = collect(Modules::ALL)->filter(fn ($label, $slug) => $activation->isActiveAnywhere($slug));
+            // Second-hand (owner 2026-11-28: "8 businesses are live but ... its showing 7"): not a module switch of its
+            // own but a door customers use, on wherever some city has it switched on.
+            if (self::secondHandLiveAnywhere()) {
+                $live->put('secondhand', 'Second-hand');
+            }
+
+            return $live
                 ->map(function ($label, $slug) use ($content) {
                     [$door, $icon, $hex] = self::BIZ_LOOK[$slug] ?? [null, 'squares', '#2563EB'];
                     $style = $door ? \App\Support\ModuleTheme::style($door) : '';
@@ -478,6 +496,21 @@ final class FranchisePage
         }
     }
 
+    /** Second-hand is on in at least one city with an active franchise (the same check as its homepage door). */
+    private static function secondHandLiveAnywhere(): bool
+    {
+        $cityIds = \App\Models\Franchise::query()->where('status', 'active')->distinct()->pluck('city_id')->filter();
+
+        return \App\Models\City::query()->whereIn('id', $cityIds)->get()
+            ->contains(fn ($city) => \App\Support\Seo\CityModules::secondHandLiveIn($city));
+    }
+
+    /** The live business names in one line, for ":businesses" in the Super Admin's words (e.g. the comparison table). */
+    public static function businessList(array $businesses): string
+    {
+        return implode(', ', array_column($businesses, 'title'));
+    }
+
     /** Where every "Apply" button goes: the one partner form, franchise card picked. */
     public static function applyUrl(): string
     {
@@ -495,20 +528,20 @@ final class FranchisePage
         try {
             $services = Service::where('is_active', true)->count();
             if ($services > 0) {
-                $out[] = ['value' => number_format($services).'+', 'label' => 'services customers can book'];
+                $out[] = ['value' => number_format($services).'+', 'label' => \App\Support\SiteText::get('franchise.stat.services')];
             }
             // Every business live on the app, the same list the page shows (it was four fixed ones until 2026-11-14).
             $live = count(self::liveBusinesses());
             // "1 business" undersells a multi-business app; the number shows once two or more are live.
             if ($live > 1) {
-                $out[] = ['value' => (string) $live, 'label' => 'businesses live on one app'];
+                $out[] = ['value' => (string) $live, 'label' => \App\Support\SiteText::get('franchise.stat.businesses')];
             }
             // Test logins (@1callfix.test) are never counted.
             $partners = Provider::where('kyc_status', 'approved')
                 ->whereDoesntHave('user', fn ($q) => $q->where('email', 'like', '%'.\App\Console\Commands\TestAccountsCommand::DOMAIN))
                 ->count();
             if ($partners > 0) {
-                $out[] = ['value' => number_format($partners).'+', 'label' => 'approved local partners'];
+                $out[] = ['value' => number_format($partners).'+', 'label' => \App\Support\SiteText::get('franchise.stat.partners')];
             }
         } catch (\Throwable $e) {
             report($e);

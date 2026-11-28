@@ -1,0 +1,273 @@
+<?php
+
+namespace App\Support\InfoPages;
+
+/**
+ * Telugu for the /franchise page (owner 2026-11-28: "i changed to telugu language but franchise page many words are in
+ * english only"). The page's words are the Super Admin's (one English JSON, FranchisePage::CONTENT), so they are
+ * translated by exact English text: a line the Super Admin has not changed (or the owner's live wording below) shows in
+ * Telugu; a line the Super Admin rewrites shows in English until its Telugu is added here, never a stale translation.
+ * Fees typed as plain numbers are never touched.
+ */
+final class FranchisePageTelugu
+{
+    /** English text => Telugu. */
+    public const MAP = [
+        // Hero, headings, buttons
+        'Franchise opportunity' => 'ఫ్రాంచైజీ అవకాశం',
+        'Bring 1CallFix to your city' => 'మీ నగరానికి 1CallFix ను తీసుకురండి',
+        'Run your city\'s home services, food delivery, shopping and parcel delivery on one app, with the technology, brand and online payments already built.' => 'మీ నగరంలో ఇంటి సేవలు, ఫుడ్ డెలివరీ, షాపింగ్, పార్సిల్ డెలివరీ అన్నీ ఒకే యాప్‌లో నడపండి. టెక్నాలజీ, బ్రాండ్, ఆన్‌లైన్ పేమెంట్స్ ఇప్పటికే సిద్ధంగా ఉన్నాయి.',
+        'Apply for a franchise' => 'ఫ్రాంచైజీ కోసం అప్లై చేయండి',
+        'Talk to our team' => 'మా టీమ్‌తో మాట్లాడండి',
+        'Why a 1CallFix franchise' => '1CallFix ఫ్రాంచైజీ ఎందుకు',
+        'You bring local know-how and a team. We bring the apps, the systems and the rules that keep customers and partners safe.' => 'మీరు స్థానిక అవగాహన, ఒక టీమ్ తీసుకురండి. కస్టమర్లను, భాగస్వాములను సురక్షితంగా ఉంచే యాప్‌లు, సిస్టమ్‌లు, నియమాలు మేము ఇస్తాం.',
+        'Every business, one franchise' => 'అన్ని వ్యాపారాలు, ఒకే ఫ్రాంచైజీ',
+        'Most franchises give you one business. Yours runs every business live on the 1CallFix app in your city, from one login.' => 'చాలా ఫ్రాంచైజీలు ఒకే వ్యాపారం ఇస్తాయి. మీది మీ నగరంలో 1CallFix యాప్‌లో నడుస్తున్న ప్రతి వ్యాపారాన్నీ ఒకే లాగిన్ నుండి నడుపుతుంది.',
+        'Live' => 'లైవ్',
+
+        // "Every business" card lines
+        'Every home needs AC, plumbing, electrical and appliance work, every season, again and again.' => 'ప్రతి ఇంటికీ AC, ప్లంబింగ్, ఎలక్ట్రికల్, అప్లయన్స్ పనులు ప్రతి సీజన్‌లో మళ్లీ మళ్లీ కావాలి.',
+        'Shops, offices and families send things across town every day. Same-day delivery keeps growing.' => 'షాపులు, ఆఫీసులు, కుటుంబాలు రోజూ ఊరిలో వస్తువులు పంపుతాయి. అదే రోజు డెలివరీ పెరుగుతూనే ఉంది.',
+        'Function halls, homes, vehicles and equipment: big bookings, with your share on every one.' => 'ఫంక్షన్ హాళ్లు, ఇళ్లు, వాహనాలు, పరికరాలు: పెద్ద బుకింగ్‌లు, ప్రతి దానిపై మీ వాటా.',
+        'People order food online more every year, and local restaurants want those orders.' => 'ప్రజలు ఏటా ఎక్కువగా ఆన్‌లైన్‌లో ఫుడ్ ఆర్డర్ చేస్తున్నారు, స్థానిక రెస్టారెంట్లకు ఆ ఆర్డర్లు కావాలి.',
+        'Daily needs that every family buys every week.' => 'ప్రతి కుటుంబం ప్రతి వారం కొనే రోజువారీ అవసరాలు.',
+        'Medicines delivered home: a daily need for every family.' => 'ఇంటికే మందుల డెలివరీ: ప్రతి కుటుంబానికి రోజువారీ అవసరం.',
+        'Local shops get an online store, and your city shops from home.' => 'స్థానిక షాపులకు ఆన్‌లైన్ స్టోర్, మీ నగరం ఇంటి నుండే షాపింగ్ చేస్తుంది.',
+        'Rides across town, every day.' => 'రోజూ ఊరిలో ప్రయాణాలు.',
+        'Rooms for visitors, weddings and business trips into your city.' => 'మీ నగరానికి వచ్చే అతిథులు, పెళ్లిళ్లు, వ్యాపార ప్రయాణాల కోసం గదులు.',
+        'Tickets for shows, concerts and local events, sold online.' => 'షోలు, కచేరీలు, స్థానిక ఈవెంట్‌లకు ఆన్‌లైన్‌లో టికెట్లు.',
+        'People near you buy and sell used things: furniture, phones, bikes and more.' => 'దగ్గరి వారు వాడిన వస్తువులు కొంటారు, అమ్ముతారు: ఫర్నిచర్, ఫోన్లు, బైక్‌లు ఇంకా ఎన్నో.',
+
+        // Plans, picker, payment, areas
+        'Pick the franchise that fits you' => 'మీకు సరిపోయే ఫ్రాంచైజీని ఎంచుకోండి',
+        'Run every business in your city, or start with the ones you know best and add more later.' => 'మీ నగరంలో అన్ని వ్యాపారాలు నడపండి, లేదా మీకు బాగా తెలిసిన వాటితో మొదలుపెట్టి తర్వాత మరిన్ని జోడించండి.',
+        'Founding partner offer' => 'ఫౌండింగ్ పార్ట్‌నర్ ఆఫర్',
+        'Offer valid for the first 10 franchise sign-ups only. Fees and royalty are confirmed in your written franchise agreement.' => 'ఈ ఆఫర్ మొదటి 10 ఫ్రాంచైజీ సైన్-అప్‌లకు మాత్రమే. ఫీజులు, రాయల్టీ మీ రాతపూర్వక ఫ్రాంచైజీ ఒప్పందంలో ఖరారు అవుతాయి.',
+        'Royalty' => 'రాయల్టీ',
+        'Term' => 'కాలపరిమితి',
+        'Build your own franchise' => 'మీ సొంత ఫ్రాంచైజీని ఎంచుకోండి',
+        'Tap the businesses you want to run in your city. The fee updates as you pick.' => 'మీ నగరంలో నడపాలనుకునే వ్యాపారాలను ట్యాప్ చేయండి. మీరు ఎంచుకున్న కొద్దీ ఫీజు మారుతుంది.',
+        'One business on its own: talk to our team for the fee.' => 'ఒక్క వ్యాపారం మాత్రమే అయితే: ఫీజు కోసం మా టీమ్‌తో మాట్లాడండి.',
+        'Your franchise fee (launch offer)' => 'మీ ఫ్రాంచైజీ ఫీజు (లాంచ్ ఆఫర్)',
+        'Easy payment' => 'సులభమైన చెల్లింపు',
+        'Your area, only yours' => 'మీ ప్రాంతం, మీకు మాత్రమే',
+        'All-in-One City Franchise' => 'ఆల్-ఇన్-వన్ సిటీ ఫ్రాంచైజీ',
+        'Every business on the app in your city' => 'మీ నగరంలో యాప్‌లోని అన్ని వ్యాపారాలు',
+        'Two-Business Franchise' => 'రెండు వ్యాపారాల ఫ్రాంచైజీ',
+        'Choose any 2 businesses' => 'ఏవైనా 2 వ్యాపారాలు ఎంచుకోండి',
+        'Add a business later' => 'తర్వాత ఒక వ్యాపారం జోడించండి',
+        'Add more businesses whenever you are ready' => 'మీరు సిద్ధమైనప్పుడు మరిన్ని వ్యాపారాలు జోడించండి',
+        '3 years' => '3 సంవత్సరాలు',
+        '₹20 Lakhs' => '₹20 లక్షలు',
+        '₹10 Lakhs' => '₹10 లక్షలు',
+        '₹5.5 Lakhs' => '₹5.5 లక్షలు',
+        '₹3.5 Lakhs' => '₹3.5 లక్షలు',
+        '₹2–3 Lakhs' => '₹2–3 లక్షలు',
+        '₹1 Lakh each' => 'ఒక్కోటి ₹1 లక్ష',
+        'Booking advance ₹50,000' => 'బుకింగ్ అడ్వాన్స్ ₹50,000',
+        'Locks your city rights.' => 'మీ నగర హక్కులను లాక్ చేస్తుంది.',
+        'Balance in 20–25 days' => '20–25 రోజుల్లో మిగతా మొత్తం',
+        'Pay the balance within 20–25 days after signing the Letter of Intent (LOI).' => 'లెటర్ ఆఫ్ ఇంటెంట్ (LOI)పై సంతకం చేసిన 20–25 రోజుల్లో మిగతా మొత్తం చెల్లించండి.',
+        'Refund in 7 days' => '7 రోజుల్లో రీఫండ్',
+        'Your advance is refundable within 7 days if the franchise is not allotted or approved.' => 'ఫ్రాంచైజీ కేటాయించకపోయినా, ఆమోదించకపోయినా మీ అడ్వాన్స్ 7 రోజుల్లో తిరిగి ఇస్తాం.',
+        'Area Franchise' => 'ఏరియా ఫ్రాంచైజీ',
+        'City Franchise' => 'సిటీ ఫ్రాంచైజీ',
+        '3–5 lakh people' => '3–5 లక్షల జనాభా',
+        '8–10 lakh people' => '8–10 లక్షల జనాభా',
+        '10–15 km radius' => '10–15 కి.మీ. పరిధి',
+        '20–25 km radius' => '20–25 కి.మీ. పరిధి',
+
+        // "On your own" cards and pitfalls
+        'What it takes to start each business on your own' => 'ఒక్కో వ్యాపారాన్ని సొంతంగా మొదలుపెట్టడానికి ఎంత కావాలి',
+        'Every business needs its own team, marketing and working money. With a franchise, the apps, brand and payments are ready on day one.' => 'ప్రతి వ్యాపారానికీ దాని సొంత టీమ్, మార్కెటింగ్, పెట్టుబడి కావాలి. ఫ్రాంచైజీతో యాప్‌లు, బ్రాండ్, పేమెంట్స్ మొదటి రోజు నుండే సిద్ధం.',
+        'Set-up on your own' => 'సొంతంగా ఏర్పాటు ఖర్చు',
+        'Running cost a month' => 'నెలవారీ నిర్వహణ ఖర్చు',
+        'Risks' => 'రిస్క్‌లు',
+        'Seven separate businesses, each on its own' => 'ఏడు వేర్వేరు వ్యాపారాలు, ఒక్కొక్కటి సొంతంగా',
+        '₹30–59 Lakhs' => '₹30–59 లక్షలు',
+        '1CallFix All-in-One franchise fee, every business' => '1CallFix ఆల్-ఇన్-వన్ ఫ్రాంచైజీ ఫీజు, అన్ని వ్యాపారాలు',
+        'Planning estimates for a small independent operator in a Tier-2 or Tier-3 Indian city, with a modest working reserve and without buying property. They are not quotes and vary by city and size. The franchise fee does not include your own local running costs: see the revenue section below.' => 'ఇవి టియర్-2 లేదా టియర్-3 భారతీయ నగరంలో ఒక చిన్న స్వతంత్ర నిర్వాహకుడికి, కొద్దిపాటి నిల్వ డబ్బుతో, ఆస్తి కొనకుండా వేసిన అంచనాలు. ఇవి కొటేషన్లు కావు; నగరం, పరిమాణాన్ని బట్టి మారతాయి. ఫ్రాంచైజీ ఫీజులో మీ స్థానిక నిర్వహణ ఖర్చులు ఉండవు: కింద ఆదాయ విభాగం చూడండి.',
+        'Home services' => 'ఇంటి సేవలు',
+        'Food delivery' => 'ఫుడ్ డెలివరీ',
+        'Shopping' => 'షాపింగ్',
+        'Parcel delivery' => 'పార్సిల్ డెలివరీ',
+        'Hotel booking' => 'హోటల్ బుకింగ్',
+        'Rentals' => 'అద్దెలు',
+        'Events & tickets' => 'ఈవెంట్‌లు & టికెట్లు',
+        'Local parcel' => 'లోకల్ పార్సిల్',
+        'Function halls' => 'ఫంక్షన్ హాళ్లు',
+        'Property rentals' => 'ఆస్తుల అద్దెలు',
+        '₹4–8 Lakhs' => '₹4–8 లక్షలు',
+        '₹6–12 Lakhs' => '₹6–12 లక్షలు',
+        '₹5–10 Lakhs' => '₹5–10 లక్షలు',
+        '₹3.5–7 Lakhs' => '₹3.5–7 లక్షలు',
+        '₹3–6 Lakhs' => '₹3–6 లక్షలు',
+        '₹60,000–1.5 L' => '₹60,000–1.5 లక్షలు',
+        '₹75,000–2 L' => '₹75,000–2 లక్షలు',
+        '₹50,000–1.25 L' => '₹50,000–1.25 లక్షలు',
+        '₹40,000–1 L' => '₹40,000–1 లక్ష',
+        'Winning trust against local rivals, paying for every new customer, finding and keeping skilled technicians.' => 'స్థానిక పోటీదారుల మధ్య నమ్మకం గెలవడం, ప్రతి కొత్త కస్టమర్ కోసం ఖర్చు, నైపుణ్యం ఉన్న టెక్నీషియన్లను వెతికి నిలుపుకోవడం.',
+        'Big apps already own the habit, riders and restaurants must both be kept happy, hard to keep customers.' => 'పెద్ద యాప్‌లకు ఇప్పటికే అలవాటు ఉంది, రైడర్లు, రెస్టారెంట్లు ఇద్దరినీ సంతోషంగా ఉంచాలి, కస్టమర్లను నిలుపుకోవడం కష్టం.',
+        'Getting shops to list and keep stock updated, delivery problems, strong online rivals.' => 'షాపులు లిస్ట్ చేసి స్టాక్ అప్‌డేట్ చేసేలా చూడటం, డెలివరీ సమస్యలు, బలమైన ఆన్‌లైన్ పోటీ.',
+        'Rider pay and fuel eat the margin, lost or damaged parcels, rules for vehicles and documents.' => 'రైడర్ జీతం, ఇంధనం లాభాన్ని తినేస్తాయి, పోయిన లేదా దెబ్బతిన్న పార్సిళ్లు, వాహనాలు, డాక్యుమెంట్ల నియమాలు.',
+        'Big travel apps own the customer, hotels must keep rooms and prices current, cancellations and refunds.' => 'పెద్ద ట్రావెల్ యాప్‌ల దగ్గరే కస్టమర్లు, హోటళ్లు గదులు, ధరలు అప్‌డేట్ చేస్తూ ఉండాలి, రద్దులు, రీఫండ్‌లు.',
+        'Getting owners to list, old or false listings, deposits and disputes.' => 'యజమానులు లిస్ట్ చేసేలా చూడటం, పాత లేదా తప్పుడు లిస్టింగ్‌లు, డిపాజిట్లు, వివాదాలు.',
+        'Few events in some months, organisers who must trust your payouts, refunds when an event is cancelled.' => 'కొన్ని నెలల్లో ఈవెంట్‌లు తక్కువ, మీ పేఅవుట్‌లను నమ్మాల్సిన నిర్వాహకులు, ఈవెంట్ రద్దైతే రీఫండ్‌లు.',
+        'The risks of starting from scratch' => 'శూన్యం నుండి మొదలుపెడితే ఉండే రిస్క్‌లు',
+        'High first investment' => 'ఎక్కువ మొదటి పెట్టుబడి',
+        'Setting up several businesses one by one costs a lot.' => 'ఎన్నో వ్యాపారాలను ఒక్కొక్కటిగా ఏర్పాటు చేయడం చాలా ఖర్చు.',
+        'Competition' => 'పోటీ',
+        'Each business already has established players.' => 'ప్రతి వ్యాపారంలో ఇప్పటికే పెద్ద సంస్థలు ఉన్నాయి.',
+        'Hard to run' => 'నడపడం కష్టం',
+        'Different services need different teams and logistics.' => 'వేర్వేరు సేవలకు వేర్వేరు టీమ్‌లు, ఏర్పాట్లు కావాలి.',
+        'Slow to win customers' => 'కస్టమర్లు నెమ్మదిగా వస్తారు',
+        'Trust takes time and money to build.' => 'నమ్మకం సంపాదించడానికి సమయం, డబ్బు కావాలి.',
+        'Slow to grow' => 'నెమ్మదిగా పెరుగుదల',
+        'Without a brand and technology, growing is slow.' => 'బ్రాండ్, టెక్నాలజీ లేకుండా పెరగడం నెమ్మదిగా ఉంటుంది.',
+
+        // Revenue and calculator
+        'What your city can earn' => 'మీ నగరం ఎంత సంపాదించగలదు',
+        'Eight ways to earn from one app. Tap a button to see a slower or faster start.' => 'ఒకే యాప్ నుండి ఎనిమిది ఆదాయ మార్గాలు. నెమ్మదిగా లేదా వేగంగా మొదలైతే ఎలా ఉంటుందో చూడటానికి బటన్ ట్యాప్ చేయండి.',
+        'Just starting' => 'ఇప్పుడే మొదలు',
+        'Growing' => 'పెరుగుతోంది',
+        'Our target' => 'మా లక్ష్యం',
+        'Commission earned in your city, a month' => 'మీ నగరంలో నెలకు వచ్చే కమీషన్',
+        'Typical running cost of a small local team' => 'చిన్న స్థానిక టీమ్ సాధారణ నిర్వహణ ఖర్చు',
+        'Left after running costs, before tax' => 'నిర్వహణ ఖర్చుల తర్వాత మిగిలేది (పన్నుకు ముందు)',
+        'An example to help you plan, not a promise of income. Orders, order values and commission are our working assumptions for a mid-size city; your real results depend on demand, partners and your team. The royalty is a percentage of the total income your franchise earns (the commission above), not of order values. Your share and territory are written in your franchise agreement.' => 'ఇది ప్లాన్ చేసుకోవడానికి ఒక ఉదాహరణ మాత్రమే, ఆదాయానికి హామీ కాదు. ఆర్డర్లు, ఆర్డర్ విలువలు, కమీషన్ ఒక మధ్యస్థ నగరానికి మా అంచనాలు; మీ అసలు ఫలితాలు డిమాండ్, భాగస్వాములు, మీ టీమ్‌పై ఆధారపడి ఉంటాయి. రాయల్టీ అనేది మీ ఫ్రాంచైజీ సంపాదించే మొత్తం ఆదాయం (పై కమీషన్)పై శాతం, ఆర్డర్ విలువలపై కాదు. మీ వాటా, ప్రాంతం మీ ఫ్రాంచైజీ ఒప్పందంలో రాసి ఉంటాయి.',
+        'Work out your monthly share' => 'మీ నెలవారీ వాటా లెక్కించండి',
+        'Orders a day in your city' => 'మీ నగరంలో రోజుకు ఆర్డర్లు',
+        'Average order value' => 'సగటు ఆర్డర్ విలువ',
+        'Your share of every completed order' => 'పూర్తయిన ప్రతి ఆర్డర్‌లో మీ వాటా',
+        'Your share in a month (estimate)' => 'నెలలో మీ వాటా (అంచనా)',
+        'An estimate to help you plan, not a promise of income. Your real share, fees and territory are written in your franchise agreement.' => 'ఇది ప్లాన్ చేసుకోవడానికి ఒక అంచనా మాత్రమే, ఆదాయానికి హామీ కాదు. మీ అసలు వాటా, ఫీజులు, ప్రాంతం మీ ఫ్రాంచైజీ ఒప్పందంలో రాసి ఉంటాయి.',
+
+        // Comparison table
+        'One business, or all of them?' => 'ఒక్క వ్యాపారమా, లేక అన్నీనా?',
+        'A one-business franchise' => 'ఒకే వ్యాపారం ఫ్రాంచైజీ',
+        '1CallFix franchise' => '1CallFix ఫ్రాంచైజీ',
+        'Businesses you run' => 'మీరు నడిపే వ్యాపారాలు',
+        'One' => 'ఒక్కటే',
+        'Every business live on the app: :businesses' => 'యాప్‌లో నడుస్తున్న అన్ని వ్యాపారాలు: :businesses',
+        'Every business live on the app: services, food, shop, parcel, events, hotels and rentals' => 'యాప్‌లో నడుస్తున్న అన్ని వ్యాపారాలు: సేవలు, ఫుడ్, షాప్, పార్సిల్, ఈవెంట్‌లు, హోటళ్లు, అద్దెలు',
+        'Apps and website' => 'యాప్‌లు, వెబ్‌సైట్',
+        'Often bought or built by you' => 'తరచుగా మీరే కొనాలి లేదా తయారు చేయించాలి',
+        'Customer, partner, rider, shop and restaurant apps, ready on day one' => 'కస్టమర్, పార్ట్‌నర్, రైడర్, షాప్, రెస్టారెంట్ యాప్‌లు మొదటి రోజు నుండే సిద్ధం',
+        'Online payments' => 'ఆన్‌లైన్ పేమెంట్స్',
+        'Set up on your own' => 'మీరే సొంతంగా ఏర్పాటు చేసుకోవాలి',
+        'Through the 1CallFix gateway, with refunds and payouts by written rules' => '1CallFix గేట్‌వే ద్వారా, రాతపూర్వక నియమాలతో రీఫండ్‌లు, పేఅవుట్‌లు',
+        'Your earnings' => 'మీ సంపాదన',
+        'Worked out by hand' => 'చేతితో లెక్కించాలి',
+        'Worked out by the system, shown live in your Franchise Earnings report' => 'సిస్టమ్ లెక్కిస్తుంది, మీ Franchise Earnings రిపోర్ట్‌లో లైవ్‌గా కనిపిస్తుంది',
+        'Partner checks' => 'భాగస్వాముల తనిఖీ',
+        'Your own process' => 'మీ సొంత పద్ధతి',
+        'One sign-up with documents checked and approved before any work' => 'ఒకే సైన్-అప్, ఏ పనికైనా ముందు డాక్యుమెంట్ల తనిఖీ, ఆమోదం',
+        'Your city on Google' => 'గూగుల్‌లో మీ నగరం',
+        'Build your own pages' => 'మీ పేజీలు మీరే తయారు చేసుకోవాలి',
+        'Your city\'s own pages on the 1CallFix website, ready' => '1CallFix వెబ్‌సైట్‌లో మీ నగరం సొంత పేజీలు, సిద్ధంగా',
+
+        // Hero ticks and "why" tiles
+        'One app, many businesses' => 'ఒకే యాప్, ఎన్నో వ్యాపారాలు',
+        'Technology ready on day one' => 'మొదటి రోజు నుండే టెక్నాలజీ సిద్ధం',
+        'Your city, your local team' => 'మీ నగరం, మీ స్థానిక టీమ్',
+        'Many businesses, one app' => 'ఎన్నో వ్యాపారాలు, ఒకే యాప్',
+        'Home services, food delivery, shopping and parcel delivery in one customer app, so one customer can bring you many orders.' => 'ఇంటి సేవలు, ఫుడ్ డెలివరీ, షాపింగ్, పార్సిల్ డెలివరీ అన్నీ ఒకే కస్టమర్ యాప్‌లో, కాబట్టి ఒక్క కస్టమర్ మీకు ఎన్నో ఆర్డర్లు తెస్తారు.',
+        'Technology already built' => 'టెక్నాలజీ ఇప్పటికే సిద్ధం',
+        'Customer app, partner app, rider app, shop and restaurant portals, and an admin panel for your city. Nothing to build or buy.' => 'కస్టమర్ యాప్, పార్ట్‌నర్ యాప్, రైడర్ యాప్, షాప్ మరియు రెస్టారెంట్ పోర్టల్స్, మీ నగరానికి ఒక అడ్మిన్ ప్యానెల్. ఏదీ తయారు చేయాల్సిన పని లేదు, కొనాల్సిన పని లేదు.',
+        'Your city to run' => 'నడపడానికి మీ నగరం',
+        'Your franchise login shows and manages your own city: partners, bookings, local prices and your city\'s page content.' => 'మీ ఫ్రాంచైజీ లాగిన్ మీ సొంత నగరాన్ని చూపిస్తుంది, నిర్వహిస్తుంది: భాగస్వాములు, బుకింగ్‌లు, స్థానిక ధరలు, మీ నగర పేజీ కంటెంట్.',
+        'Clear earnings' => 'స్పష్టమైన సంపాదన',
+        'Your share of every completed order in your city is worked out by the system and shown in your Franchise Earnings report.' => 'మీ నగరంలో పూర్తయిన ప్రతి ఆర్డర్‌లో మీ వాటాను సిస్టమ్ లెక్కించి, మీ Franchise Earnings రిపోర్ట్‌లో చూపిస్తుంది.',
+        'Safe payments' => 'సురక్షిత చెల్లింపులు',
+        'Customers pay online through the 1CallFix payment gateway. Refunds and payouts follow written approval rules, never guesswork.' => 'కస్టమర్లు 1CallFix పేమెంట్ గేట్‌వే ద్వారా ఆన్‌లైన్‌లో చెల్లిస్తారు. రీఫండ్‌లు, పేఅవుట్‌లు రాతపూర్వక ఆమోద నియమాల ప్రకారమే, ఊహలతో కాదు.',
+        'Checked local partners' => 'తనిఖీ చేసిన స్థానిక భాగస్వాములు',
+        'Every service pro, rider and shop joins through one sign-up, with documents checked and approved before they can take work.' => 'ప్రతి సర్వీస్ నిపుణుడు, రైడర్, షాప్ ఒకే సైన్-అప్ ద్వారా చేరతారు; పని తీసుకునే ముందే డాక్యుమెంట్లు తనిఖీ చేసి ఆమోదిస్తాం.',
+
+        // What you get, how you earn, investment
+        'What you get from day one' => 'మొదటి రోజు నుండే మీకు లభించేవి',
+        'The 1CallFix brand, website and apps for your city' => 'మీ నగరానికి 1CallFix బ్రాండ్, వెబ్‌సైట్, యాప్‌లు',
+        'Your own admin login for your city, with reports' => 'రిపోర్ట్‌లతో మీ నగరానికి మీ సొంత అడ్మిన్ లాగిన్',
+        'Partner sign-up with document checks and approval' => 'డాక్యుమెంట్ తనిఖీ, ఆమోదంతో భాగస్వాముల సైన్-అప్',
+        'Online payments, invoices, refunds and payouts' => 'ఆన్‌లైన్ పేమెంట్స్, ఇన్‌వాయిస్‌లు, రీఫండ్‌లు, పేఅవుట్‌లు',
+        'Your city\'s own pages on the website, found on Google' => 'గూగుల్‌లో కనిపించే, వెబ్‌సైట్‌లో మీ నగరం సొంత పేజీలు',
+        'A start code (OTP) on every job, so customers trust your partners' => 'ప్రతి పనికి స్టార్ట్ కోడ్ (OTP), కాబట్టి కస్టమర్లు మీ భాగస్వాములను నమ్ముతారు',
+        'Training for local service set-up and partner onboarding' => 'స్థానిక సేవల ఏర్పాటు, భాగస్వాముల చేరికపై శిక్షణ',
+        'Marketing material: banners, brochures and WhatsApp creatives' => 'మార్కెటింగ్ మెటీరియల్: బ్యానర్లు, బ్రోచర్లు, WhatsApp క్రియేటివ్‌లు',
+        'Franchise certificate and area rights' => 'ఫ్రాంచైజీ సర్టిఫికెట్, ప్రాంత హక్కులు',
+        'One month of help hiring your city coordinator' => 'మీ నగర కోఆర్డినేటర్‌ను నియమించడంలో ఒక నెల సహాయం',
+        'How you earn' => 'మీరు ఎలా సంపాదిస్తారు',
+        'You earn a share of every completed booking and order in your city. Your share, fees and territory are written in your franchise agreement, and your earnings show live in your own Franchise Earnings report.' => 'మీ నగరంలో పూర్తయిన ప్రతి బుకింగ్, ఆర్డర్‌లో మీకు వాటా వస్తుంది. మీ వాటా, ఫీజులు, ప్రాంతం మీ ఫ్రాంచైజీ ఒప్పందంలో రాసి ఉంటాయి; మీ సంపాదన మీ సొంత Franchise Earnings రిపోర్ట్‌లో లైవ్‌గా కనిపిస్తుంది.',
+        'You earn a share of every completed booking and orders in your territory or city. Your share, fees and territory are written in your franchise agreement, and your earnings show live in your own Franchise Earnings report.' => 'మీ ప్రాంతంలో లేదా నగరంలో పూర్తయిన ప్రతి బుకింగ్, ఆర్డర్‌లో మీకు వాటా వస్తుంది. మీ వాటా, ఫీజులు, ప్రాంతం మీ ఫ్రాంచైజీ ఒప్పందంలో రాసి ఉంటాయి; మీ సంపాదన మీ సొంత Franchise Earnings రిపోర్ట్‌లో లైవ్‌గా కనిపిస్తుంది.',
+        'Investment and returns' => 'పెట్టుబడి, రాబడి',
+        'Investment and expected returns depend on the city. We share them in writing on your call with our team, together with the franchise agreement, before you commit to anything.' => 'పెట్టుబడి, ఆశించే రాబడి నగరాన్ని బట్టి ఉంటాయి. మీరు దేనికీ కట్టుబడే ముందే, మా టీమ్‌తో మీ కాల్‌లో ఫ్రాంచైజీ ఒప్పందంతో పాటు వాటిని రాతపూర్వకంగా ఇస్తాం.',
+        'Investment and expected returns depend on the territory or city. We share them in writing on your call with our team, together with the franchise agreement, before you commit to anything.' => 'పెట్టుబడి, ఆశించే రాబడి మీ ప్రాంతం లేదా నగరాన్ని బట్టి ఉంటాయి. మీరు దేనికీ కట్టుబడే ముందే, మా టీమ్‌తో మీ కాల్‌లో ఫ్రాంచైజీ ఒప్పందంతో పాటు వాటిని రాతపూర్వకంగా ఇస్తాం.',
+
+        // Who we look for, steps, cities, stories
+        'Who we are looking for' => 'మేము ఎవరి కోసం చూస్తున్నాం',
+        'You live in the city, or know it well' => 'మీరు ఆ నగరంలో ఉంటారు, లేదా దాని గురించి బాగా తెలుసు',
+        'You can build and lead a small local team' => 'మీరు ఒక చిన్న స్థానిక టీమ్‌ను ఏర్పాటు చేసి నడిపించగలరు',
+        'You are good with people: customers, partners and shop owners' => 'మీకు మనుషులతో బాగా మెలగడం వచ్చు: కస్టమర్లు, భాగస్వాములు, షాప్ యజమానులు',
+        'You are comfortable with apps and a computer' => 'యాప్‌లు, కంప్యూటర్ వాడటం మీకు సులభం',
+        'You want to build a long-term business, not a quick return' => 'మీరు త్వరిత లాభం కాదు, దీర్ఘకాల వ్యాపారం నిర్మించాలనుకుంటారు',
+        'From application to launch' => 'అప్లికేషన్ నుండి లాంచ్ వరకు',
+        'Apply' => 'అప్లై చేయండి',
+        'Two-minute form: your name, mobile and city.' => 'రెండు నిమిషాల ఫారం: మీ పేరు, మొబైల్, నగరం.',
+        'We call you to understand you and your city, and answer your questions.' => 'మిమ్మల్ని, మీ నగరాన్ని అర్థం చేసుకోవడానికి, మీ ప్రశ్నలకు సమాధానం ఇవ్వడానికి మేము కాల్ చేస్తాం.',
+        'Agree the terms' => 'షరతులు అంగీకరించండి',
+        'You get the city, terms and fees in writing and sign the franchise agreement.' => 'నగరం, షరతులు, ఫీజులు రాతపూర్వకంగా అందుకుని ఫ్రాంచైజీ ఒప్పందంపై సంతకం చేస్తారు.',
+        'Set up' => 'ఏర్పాటు',
+        'Your admin login, local prices, your first partners and your city\'s pages.' => 'మీ అడ్మిన్ లాగిన్, స్థానిక ధరలు, మీ మొదటి భాగస్వాములు, మీ నగర పేజీలు.',
+        'Launch' => 'లాంచ్',
+        'Your city goes live on the 1CallFix app and website.' => 'మీ నగరం 1CallFix యాప్, వెబ్‌సైట్‌లో లైవ్ అవుతుంది.',
+        'Cities open for franchise' => 'ఫ్రాంచైజీకి అందుబాటులో ఉన్న నగరాలు',
+        'Don\'t see your city? Apply anyway and tell us where. We open new cities as we find the right partner.' => 'మీ నగరం కనిపించలేదా? అయినా అప్లై చేసి ఎక్కడో చెప్పండి. సరైన భాగస్వామి దొరికినప్పుడు కొత్త నగరాలు ప్రారంభిస్తాం.',
+        'From our franchise partners' => 'మా ఫ్రాంచైజీ భాగస్వాముల మాటల్లో',
+
+        // FAQ (the shipped answers and the owner's live wording)
+        'Questions franchise applicants ask' => 'ఫ్రాంచైజీ దరఖాస్తుదారులు అడిగే ప్రశ్నలు',
+        'Who can apply?' => 'ఎవరు అప్లై చేయవచ్చు?',
+        'Anyone who wants to run a local business in their city and can build a small team. Business experience helps; we explain the rest.' => 'తమ నగరంలో స్థానిక వ్యాపారం నడపాలనుకునే, చిన్న టీమ్ ఏర్పాటు చేయగల ఎవరైనా. వ్యాపార అనుభవం ఉంటే మంచిది; మిగతాది మేము వివరిస్తాం.',
+        'Do I need technical knowledge?' => 'నాకు టెక్నికల్ పరిజ్ఞానం కావాలా?',
+        'No. 1CallFix runs the apps, website, payments and updates. You run your city from your admin login.' => 'అవసరం లేదు. యాప్‌లు, వెబ్‌సైట్, పేమెంట్స్, అప్‌డేట్‌లు 1CallFix చూసుకుంటుంది. మీరు మీ అడ్మిన్ లాగిన్ నుండి మీ నగరాన్ని నడుపుతారు.',
+        'How much does a franchise cost?' => 'ఫ్రాంచైజీకి ఎంత ఖర్చవుతుంది?',
+        'See the plans on this page: all businesses, any two, or add one later. You pay a ₹50,000 booking advance to lock your city and the balance within 20–25 days of signing the Letter of Intent. Final fees are written in your franchise agreement.' => 'ఈ పేజీలోని ప్లాన్‌లు చూడండి: అన్ని వ్యాపారాలు, ఏవైనా రెండు, లేదా తర్వాత ఒకటి జోడించడం. మీ నగరాన్ని లాక్ చేయడానికి ₹50,000 బుకింగ్ అడ్వాన్స్, లెటర్ ఆఫ్ ఇంటెంట్‌పై సంతకం చేసిన 20–25 రోజుల్లో మిగతా మొత్తం చెల్లిస్తారు. తుది ఫీజులు మీ ఫ్రాంచైజీ ఒప్పందంలో రాసి ఉంటాయి.',
+        'It depends on the territory or city. We share the investment and fees in writing on your call with our team, before you commit to anything.' => 'ఇది మీ ప్రాంతం లేదా నగరాన్ని బట్టి ఉంటుంది. మీరు దేనికీ కట్టుబడే ముందే, మా టీమ్‌తో మీ కాల్‌లో పెట్టుబడి, ఫీజులను రాతపూర్వకంగా ఇస్తాం.',
+        'Can I run only one or two businesses?' => 'నేను ఒకటి లేదా రెండు వ్యాపారాలు మాత్రమే నడపవచ్చా?',
+        'Yes. Pick only the businesses you want; you pay only for those and can add more later. Your city is switched on for exactly the businesses in your agreement.' => 'అవును. మీకు కావలసిన వ్యాపారాలు మాత్రమే ఎంచుకోండి; వాటికే చెల్లిస్తారు, తర్వాత మరిన్ని జోడించవచ్చు. మీ ఒప్పందంలో ఉన్న వ్యాపారాలు మాత్రమే మీ నగరంలో ఆన్ అవుతాయి.',
+        'How do I earn?' => 'నేను ఎలా సంపాదిస్తాను?',
+        'You earn a share of every completed booking and order in your city. The exact share is written in your franchise agreement and you can see it live in your Franchise Earnings report.' => 'మీ నగరంలో పూర్తయిన ప్రతి బుకింగ్, ఆర్డర్‌లో మీకు వాటా వస్తుంది. ఖచ్చితమైన వాటా మీ ఫ్రాంచైజీ ఒప్పందంలో రాసి ఉంటుంది, మీ Franchise Earnings రిపోర్ట్‌లో లైవ్‌గా చూడవచ్చు.',
+        'Which businesses can I run?' => 'నేను ఏ వ్యాపారాలు నడపవచ్చు?',
+        'The businesses live on 1CallFix in your city: home services first, then food delivery, shopping and parcel delivery as each one opens there.' => 'మీ నగరంలో 1CallFix లో నడుస్తున్న వ్యాపారాలు: ముందుగా ఇంటి సేవలు, తర్వాత ఒక్కొక్కటి అక్కడ ప్రారంభమైనప్పుడు ఫుడ్ డెలివరీ, షాపింగ్, పార్సిల్ డెలివరీ.',
+        'The businesses depend on local market demand and man power supply in your territory or city: you can choose any one or multiple choice from home services, food delivery, shoppin(e-commerce) and parcel delivery as each one opens there.' => 'వ్యాపారాలు మీ ప్రాంతం లేదా నగరంలోని మార్కెట్ డిమాండ్, మానవ వనరుల లభ్యతపై ఆధారపడి ఉంటాయి: ఒక్కొక్కటి అక్కడ ప్రారంభమైనప్పుడు ఇంటి సేవలు, ఫుడ్ డెలివరీ, షాపింగ్ (ఈ-కామర్స్), పార్సిల్ డెలివరీలో ఏదైనా ఒకటి లేదా ఎన్నైనా ఎంచుకోవచ్చు.',
+        'Is my city available?' => 'నా నగరం అందుబాటులో ఉందా?',
+        'Apply with your city and our team will tell you. One franchise partner runs each city.' => 'మీ నగరం పేరుతో అప్లై చేయండి, మా టీమ్ మీకు చెబుతుంది. ప్రతి నగరాన్ని ఒక్క ఫ్రాంచైజీ భాగస్వామే నడుపుతారు.',
+        'Does applying commit me to anything?' => 'అప్లై చేస్తే నేను దేనికైనా కట్టుబడతానా?',
+        'No. Applying is free. A franchise starts only when both sides sign a written agreement.' => 'లేదు. అప్లై చేయడం ఉచితం. ఇరువైపులా రాతపూర్వక ఒప్పందంపై సంతకం చేసినప్పుడే ఫ్రాంచైజీ మొదలవుతుంది.',
+
+        // Closing band, small print, /partners card, Google
+        'Ready to bring 1CallFix to your city?' => 'మీ నగరానికి 1CallFix ను తీసుకురావడానికి సిద్ధమా?',
+        'Apply in two minutes. Our team calls you to talk through your city, the agreement and the next steps. Applying is free and does not commit you to anything.' => 'రెండు నిమిషాల్లో అప్లై చేయండి. మీ నగరం, ఒప్పందం, తదుపరి దశల గురించి మాట్లాడటానికి మా టీమ్ మీకు కాల్ చేస్తుంది. అప్లై చేయడం ఉచితం, దేనికీ కట్టుబడినట్టు కాదు.',
+        'Applying does not create a franchise or any obligation for either side. A franchise is granted only by a signed written agreement with 1CallFix, after both sides have agreed the city, terms and fees.' => 'అప్లై చేయడం వల్ల ఫ్రాంచైజీ గానీ, ఇరువైపులా ఎలాంటి బాధ్యత గానీ ఏర్పడదు. నగరం, షరతులు, ఫీజులపై ఇరువైపులా అంగీకరించిన తర్వాత, 1CallFix తో సంతకం చేసిన రాతపూర్వక ఒప్పందం ద్వారా మాత్రమే ఫ్రాంచైజీ ఇవ్వబడుతుంది.',
+        'Thank you. Your franchise application is in.' => 'ధన్యవాదాలు. మీ ఫ్రాంచైజీ దరఖాస్తు అందింది.',
+        'Our franchise team will call you on this number to talk about your city and the next steps.' => 'మీ నగరం, తదుపరి దశల గురించి మాట్లాడటానికి మా ఫ్రాంచైజీ టీమ్ ఈ నంబర్‌కు కాల్ చేస్తుంది.',
+        'Franchise owner' => 'ఫ్రాంచైజీ యజమాని',
+        'Run 1CallFix in your city: services, food, shop and parcel on one app.' => 'మీ నగరంలో 1CallFix నడపండి: సేవలు, ఫుడ్, షాప్, పార్సిల్ ఒకే యాప్‌లో.',
+        'Franchise opportunity: bring 1CallFix to your city' => 'ఫ్రాంచైజీ అవకాశం: మీ నగరానికి 1CallFix ను తీసుకురండి',
+        'Run home services, food delivery, shopping and parcel delivery in your city on the 1CallFix app. Technology, brand and online payments ready. Apply in two minutes.' => 'మీ నగరంలో ఇంటి సేవలు, ఫుడ్ డెలివరీ, షాపింగ్, పార్సిల్ డెలివరీని 1CallFix యాప్‌లో నడపండి. టెక్నాలజీ, బ్రాండ్, ఆన్‌లైన్ పేమెంట్స్ సిద్ధం. రెండు నిమిషాల్లో అప్లై చేయండి.',
+    ];
+
+    /** Every string in the content that has a Telugu line here becomes Telugu; anything else stays as it is. */
+    public static function translate(array $content, string $locale): array
+    {
+        if ($locale !== 'te') {
+            return $content;
+        }
+        array_walk_recursive($content, function (&$value) {
+            if (is_string($value) && isset(self::MAP[$value])) {
+                $value = self::MAP[$value];
+            }
+        });
+
+        return $content;
+    }
+}

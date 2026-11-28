@@ -1,4 +1,4 @@
-<div data-has-zone="{{ $activeZone ? '1' : '' }}">
+<div data-has-zone="{{ $activeZone ? '1' : '' }}" data-auto-locate="{{ $autoLocate ? '1' : '' }}">
     {{-- Trigger. Owner 2026-11-16: its own box beside the search (Amazon / Flipkart pattern), never squeezed into it. It
          shows the short "Area, City" (e.g. "Mulapet, Nellore"), stretches to fit long names like Visakhapatnam or
          Thiruvananthapuram (up to 20rem; only then it cuts with …), and the full text is the tooltip. A tiny caption sits
@@ -390,6 +390,8 @@
 
             const autoLocate = () => {
                 if ($wire.$el.dataset.hasZone === '1') return;
+                // Franchise and Become-a-partner pages: no popup on its own (owner 2026-11-28).
+                if ($wire.$el.dataset.autoLocate !== '1') return;
                 try { if (sessionStorage.getItem(AUTO_KEY)) return; } catch (e) {}
                 try { sessionStorage.setItem(AUTO_KEY, '1'); } catch (e) {}
 
