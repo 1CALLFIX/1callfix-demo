@@ -7,10 +7,11 @@ Copy-paste commands, same style as `docs/DEPLOY_RUNBOOK.md`. Paste **only the gr
 | Server | `callf1207@srv1422426.hstgr.cloud` |
 | App folder | `/home/1callfix.com/public_html` |
 | Off-site remote | `gdrive-crypt:superapp` (Google Drive, encrypted by rclone) |
-| Under it | `pos-gdrive:` (the POS Google login, copied from root) → Drive folder `1callfix-superapp-backups` |
+| Under it | `app-gdrive:` (since 2026-11-29: the backups-only Google account **app.1callfix@gmail.com**) → Drive folder `1callfix-superapp-backups`. Same crypt password and salt as before |
+| Older copies | Up to 2026-11-25 the backups went to `pos-gdrive:` (the POS Google login), same folder name, same crypt password: to read them, point a crypt remote with the saved password and salt at `pos-gdrive:1callfix-superapp-backups`. Keep until 2026-12-29, then they may be deleted to free that account |
 | Alerts | healthchecks.io `1callfix-superapp-hourly` + `-daily`, emails the owner (also covers a dead server) |
 | In-app alert | `backups:check-offsite` every 15 min: email + push to Backup & Restore admins when the newest hourly copy on the Drive is over 150 min old or the daily over 28 h, with the cause (e.g. "Drive is full"); repeats every 6 h, then one "working again". Switch: Admin → Alert Emails → "Off-site backup late or failing" |
-| Drive space | The Drive shares 15 GB with that Google account's Gmail and Photos. Keep **at least 1–2 GB free**: the backups need ~500 MB steady. Full Drive = backups stop (29 Oct – 21 Nov 2026) |
+| Drive space | A Google Drive shares its 15 GB with that account's Gmail and Photos. app.1callfix@gmail.com is for **backups only** (no mail, no photos) so the space stays for them; the backups need ~500 MB steady. Full Drive = backups stop: it happened twice on the shared POS account (29 Oct – 21 Nov, 25–29 Nov 2026) |
 
 ## EMERGENCY: site down, VPS dead
 
@@ -189,8 +190,8 @@ that deploy: redo runbook steps 6–7.
    and user. Install git, composer, rclone, supervisor.
 2. App folder (empty it of CyberPanel's default files first): `cd /home/1callfix.com/public_html && git clone https://github.com/1CALLFIX/1callfix-demo.git .`
    then `composer install --no-dev --optimize-autoloader`.
-3. rclone: a `drive` remote named **`pos-gdrive`** (A1, same Google account), then A2 with remote
-   `pos-gdrive:1callfix-superapp-backups` and the **saved** crypt password and salt (answer `y` and type them, not `g`).
+3. rclone: a `drive` remote named **`app-gdrive`** (A1, signed in as app.1callfix@gmail.com), then A2 with remote
+   `app-gdrive:1callfix-superapp-backups` and the **saved** crypt password and salt (answer `y` and type them, not `g`).
 4. `.env`: `rclone copyto "gdrive-crypt:superapp/env/$(rclone lsf gdrive-crypt:superapp/env | sort | tail -1)" .env`,
    then change only the `DB_*` lines to the new DB. **Never change APP_KEY.**
 5. Worker: `deploy/supervisor/onecallfix-worker.conf` into supervisor. Cron: `rclone cat gdrive-crypt:superapp/server/crontab.txt | crontab -`.
