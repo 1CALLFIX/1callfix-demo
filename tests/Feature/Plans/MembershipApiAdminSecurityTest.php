@@ -596,6 +596,11 @@ class MembershipApiAdminSecurityTest extends TestCase
     public function test_a_benefit_with_no_money_value_never_reports_a_negative_money_balance(): void
     {
         $m = $this->primeMember();
+        // The card gives the Home Service Credit a ₹500 value since 2026-11-29; an admin may clear it again, and a benefit
+        // with no money value must still never report a negative balance.
+        $creditEntitlement = $m['plan']->entitlements->firstWhere('label', self::CREDIT);
+        $creditEntitlement->update(['monetary_value' => null]);
+        \App\Models\EntitlementBalance::where('plan_entitlement_id', $creditEntitlement->id)->update(['granted_monetary_value' => 0]);
         $this->bookService($m['customer'], $m['address'], $m['catalog']['plumbing']); // Home Service Credit, ₹500 waived
         $this->bookService($m['customer'], $m['address'], $m['catalog']['ac_jet']);   // AC, ₹1,500 waived
 

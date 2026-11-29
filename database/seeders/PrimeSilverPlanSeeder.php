@@ -151,6 +151,7 @@ class PrimeSilverPlanSeeder extends Seeder
                 'label' => 'Appliance General Service',
                 'entitlement_type' => 'quantity',
                 'quantity' => 1,
+                'monetary_value' => 500.00, // owner 2026-11-29: worth ₹500, and at most ₹500 off the service
                 'redemption_effect' => PlanEntitlement::EFFECT_SERVICE_INCLUDED,
                 'description' => 'One Appliance General Service. This is a separate benefit — it is not one of the Home Service Credit choices.',
                 'includes' => [
@@ -175,10 +176,10 @@ class PrimeSilverPlanSeeder extends Seeder
                 // Choose ONE. Appliance is deliberately NOT a choice — it has its own entitlement.
                 'redeem_categories' => ['electrical', 'plumbing', 'carpenter'],
                 'redemption_effect' => PlanEntitlement::EFFECT_SERVICE_INCLUDED,
-                // No monetary_value on purpose: the founding configuration covers the eligible
-                // category/service mapped in /admin/plans. An admin may instead (or also) set a
-                // maximum service-benefit value on this entitlement (e.g. ₹499) — the engine
-                // caps the waiver at it. It is a benefit against ONE service, never wallet credit.
+                // Owner 2026-11-29: worth ₹500 and capped at it — the engine takes at most ₹500 off the
+                // ONE service it is used on (a ₹700 service costs the member ₹200). It is a benefit
+                // against one service, never wallet credit. Editable in /admin/plans.
+                'monetary_value' => 500.00,
                 'description' => 'One Home Service Credit, usable once for ONE of Electrical, Plumbing or Carpenter General Service. Once used it cannot be used for another category. It is a service benefit — not wallet or cash credit.',
                 'includes' => [
                     'electrical' => [

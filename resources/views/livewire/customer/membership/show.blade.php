@@ -24,6 +24,58 @@
         </div>
     </header>
 
+    {{-- ------------------------------------------------------- value banner --}}
+    {{-- Owner 2026-11-29: show what the whole membership is worth, every benefit with its value, against the price.
+         Every figure comes from the plan's own entitlements (MembershipPresenter::worth); display only. --}}
+    @php
+        $worth = $presenter->worth($card);
+        $rs = fn ($v) => $currencySymbol.number_format($v, fmod((float) $v, 1) ? 2 : 0);
+        $tones = ['bg-sky-100 text-sky-800', 'bg-violet-100 text-violet-800', 'bg-amber-100 text-amber-800', 'bg-pink-100 text-pink-800', 'bg-teal-100 text-teal-800'];
+    @endphp
+    @if ($worth['total'] > $card['price'])
+        <section aria-labelledby="worth-heading" class="mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-5 ring-1 ring-emerald-200 sm:p-6" data-membership-value>
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 id="worth-heading" class="text-2xl font-extrabold tracking-tight text-emerald-700 sm:text-3xl" data-testid="membership-worth">
+                    {{ \App\Support\SiteText::get($worth['conditional'] ? 'membership.worth_upto' : 'membership.worth', ['amount' => $rs($worth['total'])]) }}
+                </h2>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-2 text-sm font-bold">
+                <span class="rounded-full bg-blue-600 px-3 py-1 text-white">{{ \App\Support\SiteText::get('membership.you_pay', ['amount' => $rs($card['price'])]) }}</span>
+                @if ($worth['saving'] > 0)
+                    <span class="rounded-full bg-emerald-600 px-3 py-1 text-white" data-testid="membership-saving">{{ \App\Support\SiteText::get('membership.you_save', ['amount' => $rs($worth['saving'])]) }}</span>
+                @endif
+            </div>
+
+            <h3 class="mt-5 text-xs font-bold uppercase tracking-wide text-slate-500">{{ \App\Support\SiteText::get('membership.what_you_get') }}</h3>
+            <ul class="mt-2 divide-y divide-slate-200/70">
+                @foreach ($worth['lines'] as $i => $line)
+                    @php
+                        $icon = match ($line['effect']) {
+                            \App\Models\PlanEntitlement::EFFECT_VISIT_FEE_WAIVER => '🛡️',
+                            \App\Models\PlanEntitlement::EFFECT_SERVICE_INCLUDED => '🛠️',
+                            default => '⭐',
+                        };
+                    @endphp
+                    <li class="flex items-center gap-3 py-2.5" data-value-line>
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg {{ $tones[$i % count($tones)] }}" aria-hidden="true">{{ $icon }}</span>
+                        <span class="min-w-0 flex-1 text-sm text-slate-800">
+                            <span class="font-semibold">@if ($line['quantity'] > 1){{ $line['quantity'] }} × @endif{{ $line['name'] }}</span>
+                            @if ($line['value'] !== null && $line['quantity'] > 1)
+                                <span class="block text-xs text-slate-500">{{ $line['quantity'] }} × {{ $rs($line['unit']) }}@if ($line['now'] !== null) · {{ \App\Support\SiteText::get('membership.launch_now', ['amount' => $rs($line['now'])]) }}@endif</span>
+                            @endif
+                        </span>
+                        <span class="shrink-0 text-right text-sm font-bold {{ $line['value'] !== null ? 'text-emerald-700' : 'text-slate-500' }}">
+                            {{ $line['value'] !== null ? $rs($line['value']) : \App\Support\SiteText::get('membership.included') }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($worth['conditional'])
+                <p class="mt-2 text-xs text-slate-500">{{ \App\Support\SiteText::get('membership.visits_note') }}</p>
+            @endif
+        </section>
+    @endif
+
     @if ($notice)
         <div role="status" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ $notice }}</div>
     @endif
@@ -89,12 +141,18 @@
                 <li class="rounded-2xl border border-slate-200 p-5" data-benefit="{{ $benefit['name'] }}">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <h3 class="text-base font-semibold text-slate-900">{{ $benefit['name'] }}</h3>
+                        <span class="flex shrink-0 flex-wrap items-center gap-1.5">
+                        @php $lineValue = $worth['lines'][$loop->index]['value'] ?? null; @endphp
+                        @if ($lineValue !== null)
+                            <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800" data-benefit-value>{{ \App\Support\SiteText::get('membership.value', ['amount' => $rs($lineValue)]) }}</span>
+                        @endif
                         <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                             @if ($benefit['total_quantity'] !== null)
                                 ×{{ $benefit['total_quantity'] }}
                             @else
                                 Included
                             @endif
+                        </span>
                         </span>
                     </div>
 

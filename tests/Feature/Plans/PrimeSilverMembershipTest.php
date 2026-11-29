@@ -79,6 +79,8 @@ class PrimeSilverMembershipTest extends TestCase
 
         $appliance = $by(self::APPLIANCE);
         $this->assertSame(1, $appliance->quantity);
+        $this->assertSame('500.00', (string) $appliance->monetary_value, 'Owner 2026-11-29: worth ₹500, capped at it.');
+        $this->assertSame('500.00', (string) $by(self::CREDIT)->monetary_value, 'Owner 2026-11-29: worth ₹500, capped at it.');
         $this->assertSame(PlanEntitlement::EFFECT_SERVICE_INCLUDED, $appliance->redemption_effect);
 
         $credit = $by(self::CREDIT);
@@ -213,7 +215,7 @@ class PrimeSilverMembershipTest extends TestCase
         $appliance = $m['catalog']['appliance']; // ₹600, visit ₹150
 
         $first = $this->bookService($m['customer'], $m['address'], $appliance);
-        $this->assertEquals(0, $first->price_quoted, 'The included service is waived (no advertised cap on this benefit).');
+        $this->assertEquals(100, $first->price_quoted, 'Owner 2026-11-29: worth ₹500 and capped at it, so the ₹600 service costs ₹100.');
         $this->assertSame(0, $this->balanceOf($m['subscription'], self::APPLIANCE)->remainingQuantity());
 
         $second = $this->bookService($m['customer'], $m['address'], $appliance);

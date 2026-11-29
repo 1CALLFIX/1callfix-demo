@@ -61,6 +61,10 @@ class MembershipPresenter
             'advertised_value' => $entitlement->redemption_effect === PlanEntitlement::EFFECT_VISIT_FEE_WAIVER
                 ? $this->liveVisitCharge()
                 : ($entitlement->monetary_value !== null ? (float) $entitlement->monetary_value : null),
+            // The visit charge's regular price while a lower launch price is live (display only).
+            'regular_value' => $entitlement->redemption_effect === PlanEntitlement::EFFECT_VISIT_FEE_WAIVER
+                ? $this->regularVisitCharge()
+                : null,
             'description' => $entitlement->description,
             'choices' => $entitlement->redeem_categories ?: [],
             'includes' => $entitlement->includes ?: [],
@@ -150,6 +154,58 @@ class MembershipPresenter
         }
 
         return array_is_list($scope) ? ['' => $scope] : $scope;
+    }
+
+    /**
+     * What a plan is worth, one line per benefit, for the homepage chip and the membership page banner
+     * (owner 2026-11-29: "these should be highlighted then only anyone can be attracted to buy").
+     * A benefit counts at its stored value × quantity; the free-visit waiver counts at the visit charge's
+     * regular price when a lower launch price is live (the line also carries the price now). A benefit with
+     * no value (priority) is listed as included and adds nothing. Display only: it never changes what a
+     * member is given.
+     *
+     * @param  array<string, mixed>  $card  the result of plan()
+     * @return array{total: float, saving: float, conditional: bool, lines: array<int, array<string, mixed>>}
+     */
+    public function worth(array $card): array
+    {
+        $lines = [];
+        $conditional = false;
+
+        foreach ($card['entitlements'] as $b) {
+            $qty = (int) ($b['total_quantity'] ?? 0);
+            $waiver = $b['effect'] === PlanEntitlement::EFFECT_VISIT_FEE_WAIVER;
+            $unit = $waiver ? ($b['regular_value'] ?? $b['advertised_value']) : $b['advertised_value'];
+
+            if ($unit !== null && $unit > 0 && $qty > 0) {
+                $conditional = $conditional || $waiver;
+                $lines[] = [
+                    'name' => $b['name'], 'effect' => $b['effect'], 'quantity' => $qty, 'unit' => (float) $unit,
+                    'now' => $waiver && $b['regular_value'] !== null ? $b['advertised_value'] : null,
+                    'value' => round($unit * $qty, 2),
+                ];
+            } else {
+                $lines[] = ['name' => $b['name'], 'effect' => $b['effect'], 'quantity' => $qty, 'unit' => null, 'now' => null, 'value' => null];
+            }
+        }
+
+        $total = round(array_sum(array_map(fn ($l) => $l['value'] ?? 0, $lines)), 2);
+
+        return [
+            'total' => $total,
+            'saving' => max(0, round($total - (float) $card['price'], 2)),
+            'conditional' => $conditional,
+            'lines' => $lines,
+        ];
+    }
+
+    /** The visit charge's regular price (cancellation.visit_fee_regular), only for a flat charge and only while it is higher than the live one. */
+    private function regularVisitCharge(): ?float
+    {
+        $live = $this->liveVisitCharge();
+        $regular = \App\Models\Setting::get('cancellation.visit_fee_regular');
+
+        return $live !== null && is_numeric($regular) && (float) $regular > $live ? (float) $regular : null;
     }
 
     /** The flat visit charge a free cancellation waives, read live from the cancellation policy setting. */

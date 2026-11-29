@@ -320,7 +320,8 @@
                     @php
                         $card = $presenter->plan($plan);
                         $benefits = collect($card['entitlements']);
-                        $worth = $benefits->sum(fn ($b) => ($b['advertised_value'] ?? 0) * max(1, (int) ($b['total_quantity'] ?? 1)));
+                        $value = $presenter->worth($card);
+                        $worth = $value['total'];
                     @endphp
                     <li @class([
                             'relative flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-blue-900 p-4 text-white shadow-md ring-1 ring-amber-300/30',
@@ -344,7 +345,7 @@
 
                         @if ($showWorth && $worth > $card['price'])
                             <p class="relative mt-3 inline-flex self-start rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300 ring-1 ring-inset ring-emerald-300/30" data-membership-worth>
-                                {{ $t('home.membership.worth', ['amount' => $currencySymbol.number_format($worth, 0)]) }}
+                                {{ $t($value['conditional'] ? 'home.membership.worth_upto' : 'home.membership.worth', ['amount' => $currencySymbol.number_format($worth, 0)]) }}
                             </p>
                         @endif
 
