@@ -59,7 +59,8 @@
                     <li class="flex items-center gap-3 py-2.5" data-value-line>
                         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg {{ $tones[$i % count($tones)] }}" aria-hidden="true">{{ $icon }}</span>
                         <span class="min-w-0 flex-1 text-sm text-slate-800">
-                            <span class="font-semibold">@if ($line['quantity'] > 1){{ $line['quantity'] }} × @endif{{ $line['name'] }}</span>
+                            {{-- No "5 × " when the name already says it ("5 Free Cancellations ..."). --}}
+                            <span class="font-semibold">@if ($line['quantity'] > 1 && ! preg_match('/^'.$line['quantity'].'\b/', $line['name'])){{ $line['quantity'] }} × @endif{{ $line['name'] }}</span>
                             @if ($line['value'] !== null && $line['quantity'] > 1)
                                 <span class="block text-xs text-slate-500">{{ $line['quantity'] }} × {{ $rs($line['unit']) }}@if ($line['now'] !== null) · {{ \App\Support\SiteText::get('membership.launch_now', ['amount' => $rs($line['now'])]) }}@endif</span>
                             @endif

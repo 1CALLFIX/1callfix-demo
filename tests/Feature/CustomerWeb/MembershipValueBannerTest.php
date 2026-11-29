@@ -42,6 +42,10 @@ class MembershipValueBannerTest extends TestCase
         $this->assertStringContainsString('You save ₹2,996', $html);
         $this->assertSame(5, substr_count($html, 'data-value-line'), 'One line per benefit, priority included.');
         $this->assertStringContainsString('5 × ₹199', $html);
+        $plain = preg_replace('/<!--.*?-->/s', '', $html); // Livewire's block markers
+        $this->assertStringContainsString('2 × Premium AC Jet Pump Service', $plain);
+        $this->assertStringContainsString('>5 Free Cancellations', $plain);
+        $this->assertStringNotContainsString('5 × 5 Free', $plain, 'Walk-through 2026-11-29: the name already starts with 5.');
         $this->assertStringContainsString('₹149 now, launch offer', $html);
         $this->assertStringContainsString('₹995', $html);
         $this->assertSame(2, substr_count($html, '₹500 value'), 'Appliance and Home Service Credit each show ₹500.');
