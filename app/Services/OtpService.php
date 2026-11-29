@@ -67,6 +67,23 @@ class OtpService
      */
     public function generate(string $identifier, string $purpose, ?string $ipAddress = null, ?string $deviceIdentifier = null): Otp
     {
+        return $this->generateWith($identifier, $purpose, function (string $code) use ($identifier, $purpose) {
+            // On-demand mail routing — there is not necessarily a User row for this address yet (email-first signup
+            // creates the account only AFTER the code is verified).
+            Notification::route('mail', $identifier)
+                ->notify(new EmailOtpNotification($code, $purpose, $this->expirySeconds()));
+        }, $ipAddress, $deviceIdentifier);
+    }
+
+    /**
+     * Same engine, own delivery (owner 2026-11-29: the admin sign-in code goes to the email AND the mobile, one code).
+     * $deliver receives the plaintext code and the expiry in seconds; the code is never stored or returned.
+     *
+     * @param  callable(string, int): void  $deliver
+     * @throws \RuntimeException if called again before the resend cooldown elapses
+     */
+    public function generateWith(string $identifier, string $purpose, callable $deliver, ?string $ipAddress = null, ?string $deviceIdentifier = null): Otp
+    {
         $recent = Otp::where('identifier', $identifier)->where('purpose', $purpose)
             ->whereNotNull('last_sent_at')
             ->latest('last_sent_at')
@@ -101,13 +118,9 @@ class OtpService
             'expires_at' => now()->addSeconds($this->expirySeconds()),
         ]);
 
-        // On-demand mail routing — there is not necessarily a User row for
-        // this address yet (email-first signup creates the account only
-        // AFTER the code is verified). The plaintext code exists only in
-        // this method's local scope; it is never persisted or returned to
-        // any caller above generate().
-        Notification::route('mail', $identifier)
-            ->notify(new EmailOtpNotification($code, $purpose, $this->expirySeconds()));
+        // The plaintext code exists only in this method's local scope and the delivery callback; it is never
+        // persisted or returned to any caller.
+        $deliver($code, $this->expirySeconds());
 
         return $otp;
     }

@@ -38,6 +38,7 @@
         <!-- Tests never use the real Google Maps key; a test that needs the map sets config(services.google_maps.key) itself. -->
         <env name="GOOGLE_MAPS_API_KEY" value="" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="ADMIN_TWO_STEP" value="false"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

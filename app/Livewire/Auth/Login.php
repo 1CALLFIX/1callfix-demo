@@ -2,16 +2,30 @@
 
 namespace App\Livewire\Auth;
 
+use App\Models\User;
+use App\Services\Security\AdminTwoStep;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Login extends Component
 {
+    public const PENDING = 'admin_two_step.pending';
+
     public string $email = '';
     public string $password = '';
     public string $error = '';
+
+    /** 'password' (step 1) or 'code' (step 2, owner 2026-11-29 two-step sign-in). */
+    #[Locked]
+    public string $step = 'password';
+    public string $code = '';
+
+    /** Masked email / mobile the code went to. @var list<string> */
+    #[Locked]
+    public array $sentTo = [];
 
     /**
      * Production-hardening session, Part 2 — this screen had ZERO rate
@@ -93,7 +107,117 @@ class Login extends Component
 
         session()->regenerate();
 
+        // Two-step (owner 2026-11-29): the right password alone does not sign an admin in. Sign back out, remember who
+        // is half-way, and send the one code to their email and mobile.
+        if (AdminTwoStep::enabled()) {
+            Auth::logout();
+            session([self::PENDING => ['id' => $user->id, 'at' => now()->timestamp]]);
+            $this->password = '';
+
+            return $this->sendCode($user);
+        }
+
         return redirect()->route('admin.dashboard');
+    }
+
+    /** Step 2: the code from the email / SMS. */
+    public function verifyCode()
+    {
+        $this->error = '';
+        $user = $this->pendingUser();
+        if (! $user) {
+            return $this->startOver('That sign-in took too long. Please enter your password again.');
+        }
+        $this->validate(['code' => 'required|digits_between:4,8'], ['code.*' => 'Type the code from your email or SMS.']);
+
+        $result = AdminTwoStep::verify($user, $this->code);
+        if (! $result['ok']) {
+            $this->code = '';
+            if (in_array($result['reason'], ['locked', 'not_found'], true)) {
+                return $this->startOver('Too many wrong codes. Please sign in again.');
+            }
+            $this->error = $result['reason'] === 'expired'
+                ? 'This code has expired. Tap "Send a new code".'
+                : 'That code is not right. Check the latest email or SMS and try again.';
+
+            return null;
+        }
+
+        // Still allowed in at this moment (not suspended, still an admin)?
+        if ($user->status === 'suspended' || ($user->role !== 'super_admin' && ! $user->roleAssignments()->exists())) {
+            return $this->startOver('This account can no longer open the admin panel.');
+        }
+
+        Auth::login($user);
+        session()->regenerate();
+        session()->forget(self::PENDING);
+        AdminTwoStep::markPassed($user);
+
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    public function resendCode()
+    {
+        $user = $this->pendingUser();
+
+        return $user ? $this->sendCode($user) : $this->startOver('That sign-in took too long. Please enter your password again.');
+    }
+
+    public function startOver(string $message = '')
+    {
+        session()->forget(self::PENDING);
+        if (Auth::check() && ! AdminTwoStep::passed(Auth::user())) {
+            Auth::logout();
+        }
+        $this->reset('step', 'code', 'sentTo', 'password');
+        $this->error = $message;
+
+        return null;
+    }
+
+    /**
+     * Someone already signed in (e.g. through the customer pages) who can use the admin panel but has not entered a
+     * code in this session: EnsureHasAdminAccess sends them here; send their code straight away.
+     */
+    public function mount(): void
+    {
+        $user = Auth::user();
+        if (AdminTwoStep::enabled() && $user && ! AdminTwoStep::passed($user)
+            && $user->status !== 'suspended' && ($user->role === 'super_admin' || $user->roleAssignments()->exists())) {
+            session([self::PENDING => ['id' => $user->id, 'at' => now()->timestamp]]);
+            Auth::logout();
+            $this->email = (string) $user->email;
+            $this->sendCode($user);
+        } elseif ($this->pendingUser()) {
+            // A reload in the middle of step 2 stays on step 2.
+            $this->step = 'code';
+            $this->email = (string) $this->pendingUser()->email;
+        }
+    }
+
+    private function sendCode(User $user)
+    {
+        try {
+            $this->sentTo = AdminTwoStep::send($user, request()->ip());
+            $this->step = 'code';
+            $this->error = '';
+        } catch (\RuntimeException $e) {
+            $this->step = 'code';
+            $this->error = $e->getMessage();
+        }
+
+        return null;
+    }
+
+    /** The half-signed-in admin (right password, code not entered yet), for 10 minutes at most. */
+    private function pendingUser(): ?User
+    {
+        $pending = session(self::PENDING);
+        if (! is_array($pending) || now()->timestamp - (int) ($pending['at'] ?? 0) > 600) {
+            return null;
+        }
+
+        return User::find((int) ($pending['id'] ?? 0));
     }
 
     public function render()

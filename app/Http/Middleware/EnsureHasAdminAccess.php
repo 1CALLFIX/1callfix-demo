@@ -40,6 +40,17 @@ class EnsureHasAdminAccess
 
         abort_unless($isAdminActor, 403, 'You do not have access to the admin panel.');
 
+        // Two-step sign-in (owner 2026-11-29): signed in but no code entered in this session (e.g. signed in through
+        // the customer pages, which share accounts) -> the admin sign-in page sends the code first.
+        if (\App\Services\Security\AdminTwoStep::enabled() && ! \App\Services\Security\AdminTwoStep::passed($user)) {
+            if ($request->expectsJson()) {
+                abort(403, 'Enter the sign-in code first.');
+            }
+            session()->put('url.intended', $request->fullUrl());
+
+            return redirect()->route('admin.login');
+        }
+
         return $next($request);
     }
 }

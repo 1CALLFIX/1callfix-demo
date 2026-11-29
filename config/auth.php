@@ -4,6 +4,11 @@ use App\Models\User;
 
 return [
 
+    // Security (owner 2026-11-29): admin panel sign-in needs a one-time code sent to the admin's email and mobile (same
+    // code). On by default; ADMIN_TWO_STEP=false in .env is the break-glass switch (then config:cache). Tests run with it
+    // off (phpunit.xml) except the tests that cover it.
+    'admin_two_step' => (bool) env('ADMIN_TWO_STEP', true),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

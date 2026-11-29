@@ -8,6 +8,34 @@
             </div>
         @endif
 
+        @if ($step === 'code')
+            {{-- Two-step sign-in (owner 2026-11-29): one code, sent to the email and the mobile. --}}
+            <div class="space-y-4" data-testid="admin-code-step">
+                <div class="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+                    <p class="font-semibold">🔐 Enter your sign-in code</p>
+                    @if ($sentTo)
+                        <p class="mt-1">We sent a 6-digit code to <span class="font-semibold">{{ implode(' and ', $sentTo) }}</span>. It is valid for 5 minutes.</p>
+                    @endif
+                </div>
+                <form wire:submit="verifyCode" class="space-y-4">
+                    <div>
+                        <label for="admin-code" class="block text-sm font-medium mb-1">Sign-in code</label>
+                        <input id="admin-code" type="text" wire:model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" autofocus
+                               class="w-full rounded-lg border px-3 py-3 text-center text-2xl font-bold tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-slate-500"
+                               placeholder="••••••">
+                        @error('code') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    <x-ui.button type="submit" class="w-full min-h-11" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="verifyCode">Sign in</span>
+                        <span wire:loading wire:target="verifyCode">Checking…</span>
+                    </x-ui.button>
+                </form>
+                <div class="flex items-center justify-between text-sm">
+                    <button type="button" wire:click="resendCode" class="min-h-11 font-medium text-blue-600 hover:underline">Send a new code</button>
+                    <button type="button" wire:click="startOver" class="min-h-11 text-slate-500 hover:underline">Use another account</button>
+                </div>
+            </div>
+        @else
         <form wire:submit="submit" class="space-y-4">
             <div>
                 <label class="block text-sm font-medium mb-1">Email</label>
@@ -31,6 +59,7 @@
                 <span wire:loading>Logging in...</span>
             </x-ui.button>
         </form>
+        @endif
         <x-ui.app-version class="mt-6 text-center" />
     </x-ui.card>
 </div>
