@@ -8,6 +8,7 @@ Copy-paste commands, same style as `docs/DEPLOY_RUNBOOK.md`. Paste **only the gr
 | App folder | `/home/1callfix.com/public_html` |
 | Off-site remote | `gdrive-crypt:superapp` (Google Drive, encrypted by rclone) |
 | Under it | `app-gdrive:` (since 2026-11-29: the backups-only Google account **app.1callfix@gmail.com**) → Drive folder `1callfix-superapp-backups`. Same crypt password and salt as before |
+| Google sign-in key | Since 2026-11-30 `app-gdrive` uses our own OAuth key, not rclone's shared one (Google is retiring that during 2026): Google Cloud project **1callfix-backups** (ID `callfix-backups`) in the 1callfixs@gmail.com account → Google Auth Platform → Clients → "rclone server backups" (Desktop app). The app must stay **In production** (in Testing the sign-in expires after 7 days). Its JSON key file is kept by the owner, never in git. File lost: open that client and click **Add secret** for a new one (the client_id stays the same) |
 | Older copies | Up to 2026-11-25 the backups went to `pos-gdrive:` (the POS Google login), same folder name, same crypt password: to read them, point a crypt remote with the saved password and salt at `pos-gdrive:1callfix-superapp-backups`. Keep until 2026-12-29, then they may be deleted to free that account |
 | Alerts | healthchecks.io `1callfix-superapp-hourly` + `-daily`, emails the owner (also covers a dead server) |
 | In-app alert | `backups:check-offsite` every 15 min: email + push to Backup & Restore admins when the newest hourly copy on the Drive is over 150 min old or the daily over 28 h, with the cause (e.g. "Drive is full"); repeats every 6 h, then one "working again". Switch: Admin → Alert Emails → "Off-site backup late or failing" |
@@ -190,7 +191,8 @@ that deploy: redo runbook steps 6–7.
    and user. Install git, composer, rclone, supervisor.
 2. App folder (empty it of CyberPanel's default files first): `cd /home/1callfix.com/public_html && git clone https://github.com/1CALLFIX/1callfix-demo.git .`
    then `composer install --no-dev --optimize-autoloader`.
-3. rclone: a `drive` remote named **`app-gdrive`** (A1, signed in as app.1callfix@gmail.com), then A2 with remote
+3. rclone: a `drive` remote named **`app-gdrive`** (A1, with the client_id and client_secret from our own key, see
+   "Google sign-in key" above, signed in as app.1callfix@gmail.com), then A2 with remote
    `app-gdrive:1callfix-superapp-backups` and the **saved** crypt password and salt (answer `y` and type them, not `g`).
 4. `.env`: `rclone copyto "gdrive-crypt:superapp/env/$(rclone lsf gdrive-crypt:superapp/env | sort | tail -1)" .env`,
    then change only the `DB_*` lines to the new DB. **Never change APP_KEY.**
