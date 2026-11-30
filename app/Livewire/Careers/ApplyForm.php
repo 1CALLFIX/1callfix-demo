@@ -144,7 +144,7 @@ class ApplyForm extends Component
                 $cvPath = $this->cv->storeAs(CareersPage::CV_DIR, Str::uuid().'.pdf', 'local') ?: null;
             }
 
-            [, $oldCv] = JobApplication::capture([
+            [$application, $oldCv] = JobApplication::capture([
                 'job_opening_id' => $chosen?->id,
                 'name' => trim($this->name),
                 'phone' => $national,
@@ -170,6 +170,9 @@ class ApplyForm extends Component
 
             return;
         }
+
+        // Admin Inbox (owner 2026-11-30): the careers team sees every application arrive.
+        app(\App\Services\AdminInbox::class)->jobApplication($application);
 
         $this->cv = null;
         $this->done = true;

@@ -38,6 +38,8 @@ class AdminOpsAlertService
         'dispatch_job_failure' => 'Dispatch job failure',
         'parcel_refused' => 'Parcel refused at pickup by the rider',
         'backup_failed' => 'Off-site backup late or failing (and when it works again)',
+        // Owner 2026-11-30: a franchise enquiry is a possible sale, so the Super Admins hear about it at once.
+        'franchise_enquiry' => 'New franchise enquiry (to Super Admins, the moment it arrives)',
     ];
 
     public static function emailSettingKey(string $type): string
@@ -62,10 +64,16 @@ class AdminOpsAlertService
      * test the push fan-out applies, minus the push opt-in and fcm_token.
      * Suspended and email-less accounts are skipped. Best-effort per admin.
      *
+     * The same admins also get it in their Admin Inbox (owner 2026-11-30), even when its email is switched off.
+     *
      * @param  callable(User): bool  $eligible
      */
-    private function emailTo(string $type, string $event, \Illuminate\Database\Eloquent\Model $subject, callable $eligible): void
+    private function emailTo(string $type, string $event, \Illuminate\Database\Eloquent\Model $subject, callable $eligible, bool $inbox = true): void
     {
+        if ($inbox) {
+            $this->toInbox($event, $subject, $eligible);
+        }
+
         if (! $this->emailEnabled($type)) {
             return;
         }
@@ -89,6 +97,49 @@ class AdminOpsAlertService
                             'admin_id' => $admin->id,
                             'error' => $e->getMessage(),
                         ]);
+                    }
+                }
+            });
+    }
+
+    /** A critical alert as an Admin Inbox item: the push wording, linking to the same admin page. */
+    private function toInbox(string $event, \Illuminate\Database\Eloquent\Model $subject, callable $eligible): void
+    {
+        try {
+            $alert = new AdminOpsAlertNotification($event, $subject, []);
+            $copy = $alert->toPush(null);
+            [$route, $params] = $alert->pushTarget();
+
+            app(AdminInbox::class)->deliver('system_alert', $copy['title'], $copy['body'], $route, $params, null, $subject->exists ? $subject : null, $eligible);
+        } catch (\Throwable $e) {
+            Log::warning('AdminOpsAlertService: failed to add an alert to the inbox.', ['event' => $event, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Owner 2026-11-30: a new franchise enquiry (Partner page, role "Franchise owner") emails every Super Admin unless
+     * switched off on Alert Emails, and pushes to the Super Admins who turned on order alerts. The Inbox item itself
+     * is written by AdminInbox::partnerLead() for everyone who can open Partner leads.
+     */
+    public function franchiseEnquiry(\App\Models\PartnerLead $lead): void
+    {
+        $superAdmin = fn (User $admin) => $admin->role === 'super_admin';
+
+        $this->emailTo('franchise_enquiry', 'franchise_enquiry', $lead, $superAdmin, inbox: false);
+
+        $channels = array_values(array_intersect(ChannelResolver::resolve([]), [PushChannel::class]));
+        if (empty($channels)) {
+            return;
+        }
+
+        User::query()->where('role', 'super_admin')->where('status', '!=', 'suspended')
+            ->where('push_ops_alerts', true)->whereNotNull('fcm_token')
+            ->chunkById(200, function ($admins) use ($lead, $channels) {
+                foreach ($admins as $admin) {
+                    try {
+                        $admin->notify(new AdminOpsAlertNotification('franchise_enquiry', $lead, $channels));
+                    } catch (\Throwable $e) {
+                        Log::warning('AdminOpsAlertService: failed to queue franchise enquiry push.', ['lead_id' => $lead->id, 'admin_id' => $admin->id, 'error' => $e->getMessage()]);
                     }
                 }
             });
@@ -413,6 +464,11 @@ class AdminOpsAlertService
         $emailOn = $this->emailEnabled('backup_failed');
         $push = array_values(array_intersect(ChannelResolver::resolve([]), [PushChannel::class]));
         $sent = 0;
+
+        // Inbox (owner 2026-11-30): everyone who can open Backup & Restore, whatever their email / push choice.
+        $copy = (new \App\Notifications\BackupAlertNotification($event, $problems, $reason, []))->toPush(null);
+        app(AdminInbox::class)->deliver($event === 'recovered' ? 'system_ok' : 'system_alert', $copy['title'], $copy['body'],
+            'admin.operations.backup-restore', [], null, null, fn (User $admin) => $admin->hasPermissionAnywhere('backups.restore'));
 
         User::query()
             ->where('status', '!=', 'suspended')

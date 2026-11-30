@@ -79,6 +79,7 @@ class Join extends Component
             rescue(fn () => auth()->user()->notify(new \App\Notifications\KycNotification('documents_in',
                 \App\Notifications\Support\ChannelResolver::resolve(array_filter(['franchise_id' => $subject->franchise_id])),
                 $subject instanceof FieldWorker ? ['app' => 'rider'] : [])));
+            app(\App\Services\AdminInbox::class)->partnerDocumentsIn($subject);
         }
     }
 
@@ -130,6 +131,7 @@ class Join extends Component
             ]);
             // A converted lead asking again is a fresh request for the team to call.
             $lead->forceFill(['status' => \App\Models\PartnerLead::STATUS_NEW, 'source' => 'help_me_join'])->save();
+            app(\App\Services\AdminInbox::class)->partnerLead($lead);
         }
         $this->helpNotice = 'Thank you. Our team will call you on '.$u->phone.' to help you go live.';
     }

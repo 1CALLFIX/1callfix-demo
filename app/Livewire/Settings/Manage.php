@@ -119,7 +119,7 @@ class Manage extends Component
             ['App download links', 'The Play Store (Android) and App Store (iPhone) links used on the website, posters and invitations.', ['route' => 'admin.partner-page.settings'], 'partner_page.manage'],
             ['App Upgrade', 'Ask or make older app versions update from the Play Store.', ['tab' => 'app_upgrade'], null],
             ['Notifications', 'Push notification channels (and email / SMS).', ['tab' => 'notifications'], null],
-            ['Notification Center', 'Send a message or offer to customers\' phones.', ['route' => 'admin.notifications.index'], 'notification.view'],
+            ['Send notifications', 'Send a message or offer to customers\' phones.', ['route' => 'admin.notifications.index'], 'notification.view'],
         ]],
         'vendor' => ['label' => 'Vendor / Provider', 'intro' => 'How partners (service pros, shops, restaurants, riders, hotels, halls, organisers) join, get checked and get paid.', 'links' => [
             ['Partner page', 'The "Join as a partner" page: what it says, the sign-up form, support numbers.', ['route' => 'admin.partner-page.settings'], 'partner_page.manage'],

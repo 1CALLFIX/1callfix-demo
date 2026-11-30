@@ -557,6 +557,6 @@ class Manage extends Component
             'zones' => $this->scopeFranchiseId ? Zone::where('franchise_id', $this->scopeFranchiseId)->orderBy('name')->get() : collect(),
             'moduleOptions' => Modules::ALL,
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),
-        ])->layout('layouts.admin', ['title' => 'Notification Center']);
+        ])->layout('layouts.admin', ['title' => 'Send notifications']);
     }
 }

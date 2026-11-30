@@ -1,5 +1,5 @@
 <div>
-    <h1 class="text-2xl font-bold mb-1">Notification Center</h1>
+    <h1 class="text-2xl font-bold mb-1">Send notifications</h1>
     <p class="text-sm text-gray-500 mb-4">Compose a campaign or meeting announcement — sent through the same channels/adapters as booking, payment and payout notifications. Every send is logged in Notification Logs.</p>
 
     @if ($flashMessage)

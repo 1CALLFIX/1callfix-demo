@@ -30,7 +30,7 @@ class KycSupportRequestService
         ?string $assistanceProvided = null,
         string $urgency = 'normal',
     ): KycSupportRequest {
-        return KycSupportRequest::create([
+        $request = KycSupportRequest::create([
             'provider_id' => $provider->id,
             'franchise_id' => $franchise->id,
             'raised_by' => $raisedBy->id,
@@ -40,6 +40,11 @@ class KycSupportRequestService
             'urgency' => in_array($urgency, ['low', 'normal', 'high'], true) ? $urgency : 'normal',
             'status' => 'open',
         ]);
+
+        // Admin Inbox (owner 2026-11-30): whoever may decide it sees it arrive.
+        app(\App\Services\AdminInbox::class)->kycSupportRequest($request);
+
+        return $request;
     }
 
     /**

@@ -63,7 +63,7 @@
         <div class="mb-3 rounded-xl bg-gray-50 p-3 text-sm">
             <p class="font-semibold text-gray-800">{{ $message['title'] }}</p>
             <p class="whitespace-pre-line text-gray-700">{{ $message['body'] }}</p>
-            <p class="mt-2 text-xs text-gray-500">These words are the "Invite to the new 1CallFix app" template. Change them in <a href="{{ route('admin.notifications.index') }}" class="text-blue-700 underline">Notification Center</a> → Templates tab.</p>
+            <p class="mt-2 text-xs text-gray-500">These words are the "Invite to the new 1CallFix app" template. Change them in <a href="{{ route('admin.notifications.index') }}" class="text-blue-700 underline">Send notifications</a> → Templates tab.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <button type="button" wire:click="emailAll" wire:confirm="Email the app invitation to {{ $emailable }} contacts now?" @disabled($emailable === 0)

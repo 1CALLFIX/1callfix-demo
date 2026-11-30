@@ -73,6 +73,9 @@ Route::middleware(['auth', \Illuminate\Session\Middleware\AuthenticateSession::c
     ->group(function () {
         Route::get('/dashboard', Dashboard::class)->name('admin.dashboard');
 
+        // Admin Inbox (owner 2026-11-30): every admin sees only their own items, so no permission slug.
+        Route::get('/inbox', \App\Livewire\Inbox\Index::class)->name('admin.inbox');
+
         // My account — every admin edits only their OWN login details (no permission slug: it only ever touches auth()->user()).
         Route::get('/account', \App\Livewire\Account\MyAccount::class)->name('admin.account');
 

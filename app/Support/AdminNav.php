@@ -217,8 +217,12 @@ class AdminNav
             'communication' => [
                 'label' => 'Messages & Alerts', 'collapsible' => true, 'icon' => 'chat', 'colour' => 'fuchsia',
                 'items' => [
+                    // Owner 2026-11-30: every request and alert that comes in, in one list. Every admin has one (their
+                    // own items only), so no permission slug.
+                    ['label' => 'Inbox', 'route' => 'admin.inbox', 'icon' => 'bell', 'permission' => null],
                     ['label' => 'Chat', 'route' => 'admin.chat.index', 'icon' => 'chat', 'permission' => 'chat.view'],
-                    ['label' => 'Notification Center', 'route' => 'admin.notifications.index', 'icon' => 'bell', 'permission' => 'notification.view'],
+                    // Renamed from "Notification Center" (2026-11-30): it SENDS messages; incoming ones are in Inbox.
+                    ['label' => 'Send notifications', 'route' => 'admin.notifications.index', 'icon' => 'megaphone', 'permission' => 'notification.view'],
                     // super_admin only (permission never seeded to a role).
                     ['label' => 'Alert Emails', 'route' => 'admin.alert-emails.index', 'icon' => 'activity', 'permission' => 'alert_emails.manage'],
                 ],
@@ -247,7 +251,14 @@ class AdminNav
     public static function forUser(User $user): array
     {
         $canSee = fn ($item) => ! (($item['hide_in_production'] ?? false) && app()->environment('production'))
-            && collect((array) $item['permission'])->contains(fn ($p) => $user->hasPermissionAnywhere($p));
+            && ($item['permission'] === null || collect((array) $item['permission'])->contains(fn ($p) => $user->hasPermissionAnywhere($p)));
+
+        // Admin Inbox (owner 2026-11-30): opening a page counts as seeing its items, then the red counts are read.
+        $inbox = app(\App\Services\AdminInbox::class);
+        if ($name = request()->route()?->getName()) {
+            $inbox->markSeen($user, $name, request()->path());
+        }
+        $unread = $inbox->unreadByRoute($user);
 
         $groups = [];
         $active = null;
@@ -267,8 +278,14 @@ class AdminNav
                 if ($item['route'] === 'admin.partners.index') {
                     $items[$i]['alert'] = PartnerReview::overdueFor($user);
                 }
+                // Red number: unread Inbox items for this page; the Inbox item shows them all.
+                $items[$i]['badge'] = $item['route'] === 'admin.inbox' ? array_sum($unread) : ($unread[$item['route']] ?? 0);
             }
             $group['items'] = $items;
+            // A collapsed group shows the total of its items (Messages & Alerts = the whole Inbox).
+            $group['badge'] = $key === 'communication'
+                ? collect($items)->firstWhere('route', 'admin.inbox')['badge'] ?? 0
+                : array_sum(array_column($items, 'badge'));
             $groups[$key] = $group;
 
             if ($active === null && collect($items)->contains('current', true)) {

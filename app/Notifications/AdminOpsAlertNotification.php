@@ -44,31 +44,24 @@ class AdminOpsAlertNotification extends Notification implements ShouldQueue
 
     public function pushLink($notifiable): string
     {
-        if ($this->subject instanceof \App\Models\MismatchRefund) {
-            return route('admin.mismatch-refunds.index');
-        }
+        [$route, $params] = $this->pushTarget();
 
-        if ($this->subject instanceof \App\Models\BookingDispute) {
-            return route('admin.booking-disputes.index');
-        }
+        return route($route, $params);
+    }
 
-        if ($this->subject instanceof \App\Models\ChargeWaiver) {
-            return route('admin.charge-waivers.index');
-        }
-
-        if ($this->subject instanceof \App\Models\ParcelOrder) {
-            return route('admin.parcel-orders.index', ['flagged' => 1]);
-        }
-
-        if ($this->subject instanceof Booking) {
-            return route('admin.bookings.show', $this->subject->id);
-        }
-
-        if ($this->subject instanceof Payment && $this->subject->booking_id) {
-            return route('admin.bookings.show', $this->subject->booking_id);
-        }
-
-        return route('admin.payments.index');
+    /** [route name, parameters] of the admin page this alert opens; the Admin Inbox links to the same page. */
+    public function pushTarget(): array
+    {
+        return match (true) {
+            $this->subject instanceof \App\Models\MismatchRefund => ['admin.mismatch-refunds.index', []],
+            $this->subject instanceof \App\Models\BookingDispute => ['admin.booking-disputes.index', []],
+            $this->subject instanceof \App\Models\ChargeWaiver => ['admin.charge-waivers.index', []],
+            $this->subject instanceof \App\Models\ParcelOrder => ['admin.parcel-orders.index', ['flagged' => 1]],
+            $this->subject instanceof \App\Models\PartnerLead => ['admin.partner-leads.index', []],
+            $this->subject instanceof Booking => ['admin.bookings.show', [$this->subject->id]],
+            $this->subject instanceof Payment && $this->subject->booking_id => ['admin.bookings.show', [$this->subject->booking_id]],
+            default => ['admin.payments.index', []],
+        };
     }
 
     /** 0d — the email copy of the critical alerts (AdminOpsAlertService::EMAIL_TYPES); same wording as the push. */
@@ -98,6 +91,8 @@ class AdminOpsAlertNotification extends Notification implements ShouldQueue
             'dispute_refund_escalation' => $this->disputeRefundEscalationCopy(),
             'charge_waiver_escalation' => ['title' => 'Charge waiver needs approval', 'body' => '₹'.number_format((float) $this->subject->amount, 2)." charge waiver has been waiting since {$this->subject->requested_at->format('d M, h:i A')}. Open Charge Waivers to act."],
             'parcel_refused' => ['title' => 'Parcel refused at pickup', 'body' => "The rider refused parcel {$this->subject->code} at the pickup point: ".(\App\Services\Parcel\ParcelSettings::REFUSAL_REASONS[$this->subject->refusal_reason]['label'] ?? 'not given').'. The order is cancelled. Open Parcel Orders → Flagged to see the rider note and photos, and follow up with the sender.'],
+            // Owner 2026-11-30: a possible franchise sale; the Super Admins hear about it at once.
+            'franchise_enquiry' => ['title' => 'New franchise enquiry', 'body' => "{$this->subject->name}".($this->subject->city ? " from {$this->subject->city}" : '')." wants a 1CallFix franchise. Call {$this->subject->phone} (Admin → Partner leads)."],
             'refund_failed' => ['title' => 'Refund failed', 'body' => "A gateway refund for payment {$this->subject->gateway_payment_id} failed. Money may be stuck: check Payments and the Razorpay dashboard."],
             // REF 1CF-CANCEL-POLICY-001
             'cancel_charge_unpaid' => ['title' => 'Cancellation charge unpaid', 'body' => "Booking {$this->subject->code} has a cancellation charge unpaid for over 7 days. Review it: collect, or waive with a reason."],

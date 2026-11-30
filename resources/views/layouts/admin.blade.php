@@ -166,12 +166,17 @@
                                     aria-expanded="{{ $groupExpanded ? 'true' : 'false' }}"
                                     aria-controls="nav-group-panel-{{ $groupKey }}"
                                     title="{{ $group['label'] }}{{ !empty($group['preLaunch']) ? ' (pre-launch)' : '' }}">
-                                <span class="shrink-0 {{ $tone['dot'] }}"><x-icon :name="$group['icon']" /></span>
+                                <span class="relative shrink-0 {{ $tone['dot'] }}"><x-icon :name="$group['icon']" />
+                                    @if (($group['badge'] ?? 0) > 0)
+                                        <span data-group-badge="{{ $groupKey }}" class="absolute -right-2 -top-2 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-[1.1rem] text-center ring-2 ring-slate-800">{{ $group['badge'] > 99 ? '99+' : $group['badge'] }}</span>
+                                    @endif
+                                </span>
                                 <span class="nav-label nav-group-label text-[11px] font-semibold uppercase tracking-wide flex-1 text-left flex items-center gap-1.5 {{ $tone['dot'] }}">
                                     {{ $group['label'] }}
                                     @if (!empty($group['preLaunch']))
                                         <span class="normal-case font-normal text-amber-400/90">· pre-launch</span>
                                     @endif
+                                    @if (($group['badge'] ?? 0) > 0)<span class="sr-only"> ({{ $group['badge'] }} new)</span>@endif
                                 </span>
                                 <span class="nav-label shrink-0"><x-icon name="chevron-down" class="chevron w-3.5 h-3.5" /></span>
                             </button>
@@ -183,7 +188,7 @@
                             @foreach ($group['items'] as $item)
                                 @php $isCurrent = $item['current']; @endphp
                                 <a href="{{ $item['url'] }}"
-                                   title="{{ $item['label'] }}{{ ($item['alert'] ?? 0) > 0 ? ' — '.$item['alert'].' overdue' : '' }}"
+                                   title="{{ $item['label'] }}{{ ($item['badge'] ?? 0) > 0 ? ' — '.$item['badge'].' new' : '' }}{{ ($item['alert'] ?? 0) > 0 ? ' — '.$item['alert'].' overdue' : '' }}"
                                    @if ($isCurrent) aria-current="page" @endif
                                    @class([
                                        'nav-item h-11 rounded-lg flex items-center gap-3 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
@@ -191,11 +196,14 @@
                                        'text-gray-400 hover:bg-slate-700 hover:text-white' => !$isCurrent,
                                    ])>
                                     <span class="relative shrink-0"><x-icon :name="$item['icon']" />
-                                        @if (($item['alert'] ?? 0) > 0)
+                                        @if (($item['badge'] ?? 0) > 0)
+                                            {{-- Admin Inbox (owner 2026-11-30): how many new items wait on this page. --}}
+                                            <span data-nav-badge="{{ $item['route'] }}" class="absolute -right-2 -top-2 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-[1.1rem] text-center ring-2 ring-slate-800" aria-hidden="true">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                                        @elseif (($item['alert'] ?? 0) > 0)
                                             <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-slate-800" aria-hidden="true"></span>
                                         @endif
                                     </span>
-                                    <span class="nav-label text-sm">{{ $item['label'] }}@if (($item['alert'] ?? 0) > 0)<span class="sr-only"> ({{ $item['alert'] }} overdue)</span>@endif</span>
+                                    <span class="nav-label text-sm">{{ $item['label'] }}@if (($item['badge'] ?? 0) > 0)<span class="sr-only"> ({{ $item['badge'] }} new)</span>@endif @if (($item['alert'] ?? 0) > 0)<span class="sr-only"> ({{ $item['alert'] }} overdue)</span>@endif</span>
                                 </a>
                             @endforeach
                         </div>

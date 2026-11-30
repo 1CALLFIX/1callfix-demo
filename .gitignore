@@ -46,3 +46,6 @@ storage/backups/
 
 # POS app (pos.1callfix.com) lives in this folder on the server; never part of this repo
 /pos/
+
+# Google OAuth key files (owner keeps them; never in git)
+client_secret_*.json

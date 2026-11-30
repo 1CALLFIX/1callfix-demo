@@ -141,7 +141,8 @@ class ApplyForm extends Component
         // Coming back to the form in the same browser for the same mobile and role (back/forward between /partners and
         // the sign-up) is the same application, not a new attempt: the lead row is updated in place, so it is not
         // counted. Counting it is what locked real applicants out for up to 10 minutes (owner report 2026-10-15).
-        if (! $this->isReturningApplicant($national)) {
+        $returning = $this->isReturningApplicant($national);
+        if (! $returning) {
             if ($this->isThrottled('partner-lead', $national, maxPerIdentifier: SiteControls::partnerFormPerMobile(), maxPerIp: 30)) {
                 return;
             }
@@ -167,6 +168,11 @@ class ApplyForm extends Component
             $this->error = 'Something went wrong. Please try again.';
 
             return;
+        }
+
+        // Admin Inbox (owner 2026-11-30): the team sees every new lead; a back/forward revisit is not a new one.
+        if (! $returning) {
+            app(\App\Services\AdminInbox::class)->partnerLead($lead);
         }
 
         if ($card['hands_off']) {
