@@ -214,6 +214,9 @@ class AppServiceProvider extends ServiceProvider
         // responds with {"status":"up"|"down"} — no stack trace, no
         // connection string, nothing sensitive), only reports it via
         // Laravel's own report() the framework route already calls.
+        // Owner 2026-11-30 (Zoho: 53% hard bounces): never send to an address that cannot receive mail (test logins).
+        Event::listen(\Illuminate\Mail\Events\MessageSending::class, [\App\Support\UndeliverableEmail::class, 'filter']);
+
         Event::listen(function (\Illuminate\Foundation\Events\DiagnosingHealth $event) {
             \Illuminate\Support\Facades\DB::connection()->getPdo();
             \Illuminate\Support\Facades\Queue::connection()->size();
