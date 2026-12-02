@@ -3,7 +3,7 @@
         <div>
             <h1 class="text-xl font-semibold">How-to videos</h1>
             <p class="text-sm text-gray-500">Paste a YouTube link: the video stays on YouTube, so the app stays light. Customers see them on the
-                <a href="{{ route('customer.videos') }}" target="_blank" class="text-blue-600 underline">Videos page</a>; partners and riders also in their app (More → How-to videos, and "Watch how" on Go live).
+                <a href="{{ route('customer.videos') }}" target="_blank" class="text-blue-600 underline">How-to videos page</a>; partners and riders also in their app (More → How-to videos, and "Watch how" on Go live).
                 Upload the video to the 1CallFix YouTube channel first (Unlisted is fine).</p>
         </div>
     </div>

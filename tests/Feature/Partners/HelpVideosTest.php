@@ -98,10 +98,35 @@ class HelpVideosTest extends TestCase
         $this->get(route('customer.videos', ['for' => 'rider']))->assertOk()->assertSeeHtml('data-testid="videos-empty"');
     }
 
+    public function test_the_page_lives_at_how_to_videos_and_search_engines_see_each_video(): void
+    {
+        // /videos is a real folder on the server (public/videos: Shorts ending clips), so the page cannot live there.
+        $this->assertSame('/how-to-videos', route('customer.videos', [], false));
+        $this->assertStringContainsString('RewriteRule ^videos/?$ /how-to-videos [L,R=301]', file_get_contents(public_path('.htaccess')));
+
+        // Empty: not indexed, not in the sitemap.
+        $this->get(route('customer.videos'))->assertOk()->assertSee('noindex', false);
+        $this->get('/sitemap-static.xml')->assertOk()->assertDontSee('/how-to-videos', false);
+
+        $this->video();
+        $html = $this->get(route('customer.videos'))->assertOk()->assertDontSee('noindex', false)
+            ->assertSee('"@type":"VideoObject"', false)->assertSee('"embedUrl":"https://www.youtube.com/embed/dQw4w9WgXcQ"', false)
+            ->assertSeeHtml('data-testid="help-video-youtube"')->assertSee('https://www.youtube.com/watch?v=dQw4w9WgXcQ', false)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/"uploadDate":"\d{4}-\d{2}-\d{2}T/', $html);
+        $this->get('/sitemap-static.xml')->assertOk()->assertSee('/how-to-videos', false);
+    }
+
     public function test_the_menu_and_help_page_link_to_videos_only_once_there_are_some(): void
     {
         $this->get(route('customer.help'))->assertOk()->assertDontSeeHtml('data-testid="help-videos-link"');
+        // Adding a video clears the ready-made public pages, so the link shows at once (not after the page cache ends).
+        $before = \App\Support\PageCache::key('/help', 'en', 'web');
+        \App\Support\PageCache::put($before, ['html' => 'old help page', 'session' => []]);
         $this->video();
+        $after = \App\Support\PageCache::key('/help', 'en', 'web');
+        $this->assertNotSame($before, $after);
+        $this->assertNull(\App\Support\PageCache::get($after));
         $this->get(route('customer.help'))->assertOk()->assertSeeHtml('data-testid="help-videos-link"')->assertSee(route('customer.videos'), false);
     }
 

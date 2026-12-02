@@ -458,7 +458,9 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureIsSeller::class, \App\Http
 // database/seeders/LegalContentSeeder.php's own docblock).
 Route::get('/help', [PageController::class, 'help'])->name('customer.help');
 // How-to videos (owner 2026-12-02): YouTube links from Admin → Website & Pages → How-to videos; ?for=partner / rider.
-Route::get('/videos', [\App\Http\Controllers\HelpVideoController::class, 'index'])->name('customer.videos');
+// Not /videos: public/videos/ is a real folder (the Shorts ending clips), which the web server serves before Laravel;
+// public/.htaccess sends /videos here instead.
+Route::get('/how-to-videos', [\App\Http\Controllers\HelpVideoController::class, 'index'])->name('customer.videos');
 Route::get('/how-it-works', [PageController::class, 'howItWorks'])->name('customer.how-it-works');
 // Owner 2026-11-08: "Get the app" page + the printable link in the QR code (/app?go=1 → Play Store on Android).
 Route::get('/app', \App\Livewire\Customer\GetApp::class)->middleware('page.cache')->name('customer.get-app');

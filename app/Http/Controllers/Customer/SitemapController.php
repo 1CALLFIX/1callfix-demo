@@ -93,6 +93,10 @@ class SitemapController extends Controller
         $add($this->abs(route('customer.offers', [], false)), null, '0.6');
         $add($this->abs(route('customer.how-it-works', [], false)), null, '0.5');
         $add($this->abs(route('customer.help', [], false)), null, '0.5');
+        // How-to videos (2026-12-02): only once there is a video, so an empty page is never listed.
+        if ($newest = \App\Models\HelpVideo::where('is_active', true)->max('updated_at')) {
+            $add($this->abs(route('customer.videos', [], false)), \Illuminate\Support\Carbon::parse($newest), '0.6');
+        }
         $add($this->abs(route('customer.partners', [], false)), null, '0.5');
         $add($this->abs(route('customer.get-app', [], false)), null, '0.6');
         // Owner 2026-11-07: listed only while switched on (a page that 404s never goes into the sitemap).
