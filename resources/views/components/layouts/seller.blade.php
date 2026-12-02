@@ -36,6 +36,7 @@
          seller with the portal closed. --}}
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/push-notifications.js'])
     @livewireStyles
+    <x-photo-zoom />
 </head>
 <body class="min-h-full bg-slate-50 text-slate-900 antialiased flex flex-col">
     <a href="#seller-main" class="skip-link">Skip to main content</a>

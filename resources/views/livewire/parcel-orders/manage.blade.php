@@ -104,11 +104,11 @@
                     </p>
                 @endif
                 @if ($order->safetyPhotos->isNotEmpty())
-                    <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div data-zoom-gallery class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
                         @foreach ($order->safetyPhotos as $photo)
                             <figure class="text-xs text-gray-600">
                                 <a href="{{ route('admin.parcel-orders.safety-photos.show', $photo->id) }}" target="_blank" rel="noopener">
-                                    <img src="{{ route('admin.parcel-orders.safety-photos.show', $photo->id) }}" alt="Safety photo: {{ \App\Services\Parcel\ParcelSettings::SAFETY_PHOTO_STAGES[$photo->stage] ?? $photo->stage }}" class="h-28 w-full rounded object-cover border">
+                                    <img data-zoom src="{{ route('admin.parcel-orders.safety-photos.show', $photo->id) }}" alt="Safety photo: {{ \App\Services\Parcel\ParcelSettings::SAFETY_PHOTO_STAGES[$photo->stage] ?? $photo->stage }}" class="h-28 w-full rounded object-cover border">
                                 </a>
                                 <figcaption class="mt-1">
                                     <span class="font-medium">{{ \App\Services\Parcel\ParcelSettings::SAFETY_PHOTO_STAGES[$photo->stage] ?? $photo->stage }}</span>

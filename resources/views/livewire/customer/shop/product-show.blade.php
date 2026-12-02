@@ -38,14 +38,18 @@
                 $stockNow = $selected ? (int) $selected->stock : (int) $product->stock;
             @endphp
             <div x-data="{ shown: 0 }">
-                <div class="relative -mx-4 aspect-square overflow-hidden border-b border-slate-200 bg-white sm:mx-0 sm:rounded-3xl sm:border">
+                <div data-zoom-gallery class="relative -mx-4 aspect-square overflow-hidden border-b border-slate-200 bg-white sm:mx-0 sm:rounded-3xl sm:border">
                     {{-- ♡ + Share on the photo's corner (owner 2026-11-07, Flipkart / Amazon pattern) --}}
                     <x-customer.item-actions :item="'product:'.$product->id" :title="$product->name" :image="$product->image_urls[0] ?? null" class="absolute right-3 top-3 z-10" />
                     @forelse ($images as $i => $src)
-                        <img src="{{ $src }}" alt="{{ $product->name }}" x-show="shown === {{ $i }}" @if ($i > 0) style="display:none" @endif class="h-full w-full object-contain">
+                        <img data-zoom="lens" tabindex="0" role="button" src="{{ $src }}" alt="{{ $product->name }}" x-show="shown === {{ $i }}" @if ($i > 0) style="display:none" loading="lazy" @endif class="h-full w-full object-contain">
                     @empty
                         <span class="flex h-full w-full items-center justify-center text-6xl font-bold text-slate-200">{{ mb_substr($product->name, 0, 1) }}</span>
                     @endforelse
+                    @if ($images !== [])
+                        {{-- Photo zoom (owner 2026-12-01): point with a mouse, tap on a phone --}}
+                        <span class="cf-zoom-chip" aria-hidden="true" data-testid="zoom-chip"><x-icon name="magnifying-glass" class="h-4 w-4 text-blue-600" /><span data-touch>{{ $t('zoom.tap') }}</span><span data-mouse>{{ $t('zoom.point') }}</span></span>
+                    @endif
                 </div>
                 @if (count($images) > 1)
                     <div class="mt-2 flex gap-2 overflow-x-auto">

@@ -66,6 +66,7 @@ final class SiteText
         'careers' => 'Careers page',
         'membership' => 'Membership page (value banner)',
         'popularity' => 'Popularity line under item photos (people viewing, orders)',
+        'zoom' => 'Photo zoom (full-screen photo, every module)',
         'unsubscribe' => 'Unsubscribe page (app invitation emails)',
         'app_update' => 'Update the app screen (Android apps, Settings → App Upgrade)',
     ];
@@ -84,6 +85,14 @@ final class SiteText
         'unsubscribe.button' => ['unsubscribe', 'Button', 'Stop the emails', 'ఇమెయిల్స్ ఆపండి'],
         'unsubscribe.done' => ['unsubscribe', 'After unsubscribing', 'Done. You will not get these emails again.', 'పూర్తయింది. మీకు ఈ ఇమెయిల్స్ ఇక రావు.'],
         'unsubscribe.home' => ['unsubscribe', 'Link back to the site', 'Go to 1CallFix', '1CallFix కు వెళ్ళండి'],
+        // Photo zoom (owner 2026-12-01, Flipkart / Amazon pattern), every module.
+        'zoom.tap' => ['zoom', 'Chip on a product photo (phones)', 'Tap to zoom', 'పెద్దదిగా చూడటానికి తాకండి'],
+        'zoom.point' => ['zoom', 'Chip on a product photo (computers)', 'Point to zoom', 'పెద్దదిగా చూడటానికి మౌస్ ఉంచండి'],
+        'zoom.hint' => ['zoom', 'Full-screen photo: how to zoom', 'Pinch or double-tap to zoom', 'జూమ్ చేయడానికి రెండు వేళ్లతో లాగండి లేదా రెండుసార్లు తాకండి'],
+        'zoom.hint_mouse' => ['zoom', 'Full-screen photo: how to zoom (computers)', 'Click to zoom', 'జూమ్ చేయడానికి క్లిక్ చేయండి'],
+        'zoom.close' => ['zoom', 'Full-screen photo: close button', 'Close', 'మూసివేయండి'],
+        'zoom.previous' => ['zoom', 'Full-screen photo: previous arrow (screen readers)', 'Previous photo', 'ముందు ఫోటో'],
+        'zoom.next' => ['zoom', 'Full-screen photo: next arrow (screen readers)', 'Next photo', 'తర్వాతి ఫోటో'],
         // Popularity line under item photos (owner 2026-11-21, Amazon / OLX pattern). Real counts only.
         'popularity.viewed_hour' => ['popularity', 'People who viewed this item in the past hour (:n)', ':n people viewed this in the past hour', 'గత గంటలో :n మంది దీన్ని చూశారు'],
         'popularity.viewed_day' => ['popularity', 'People who viewed this item in the past 24 hours (:n)', ':n people viewed this in the past 24 hours', 'గత 24 గంటల్లో :n మంది దీన్ని చూశారు'],

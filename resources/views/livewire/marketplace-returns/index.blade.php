@@ -38,7 +38,7 @@
                         @endif
                         @if ($isFood && $r->field_worker_id)<span class="block text-xs text-gray-500">Rider: {{ $r->deliveryWorker?->user?->name ?? '#'.$r->field_worker_id }} · {{ $strikes[$r->field_worker_id] ?? 0 }} strike(s) in {{ $strikeDays }} days</span>@endif
                         <span class="block max-w-xs text-xs text-gray-600">{{ \Illuminate\Support\Str::limit($r->description, 120) }}</span>
-                        <span class="mt-1 flex gap-1">@foreach ($r->photoUrls() as $src)<a href="{{ $src }}" target="_blank" rel="noopener"><img src="{{ $src }}" alt="Return photo" class="h-10 w-10 rounded object-cover"></a>@endforeach</span>
+                        <span data-zoom-gallery class="mt-1 flex gap-1">@foreach ($r->photoUrls() as $src)<a href="{{ $src }}" target="_blank" rel="noopener"><img data-zoom src="{{ $src }}" alt="Return photo" class="h-10 w-10 rounded object-cover"></a>@endforeach</span>
                     </td>
                     <td class="px-4 py-2 text-right tabular-nums">₹{{ number_format((float) $r->refund_amount, 2) }}<span class="block text-xs text-gray-500">to {{ $r->refund_destination === 'original' ? 'original method' : 'wallet' }}</span></td>
                     <td class="px-4 py-2">

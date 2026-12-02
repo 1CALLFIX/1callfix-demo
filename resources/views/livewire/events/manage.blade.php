@@ -74,7 +74,7 @@
         </div>
 
         @if ($event->coverUrl())
-            <img src="{{ $event->coverUrl() }}" alt="Event cover" class="mb-4 aspect-video w-full max-w-xl rounded-lg object-cover">
+            <img data-zoom tabindex="0" role="button" src="{{ $event->coverUrl() }}" alt="Event cover" class="mb-4 aspect-video w-full max-w-xl rounded-lg object-cover">
         @endif
 
         <x-ui.card class="mb-4">

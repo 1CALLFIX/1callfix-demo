@@ -40,12 +40,12 @@
                             <tr class="border-t align-top">
                                 <td class="py-1 pr-3">{{ ['name' => 'Name', 'about' => 'Description', 'address_line' => 'Address', 'lat' => 'Map latitude', 'lng' => 'Map longitude', 'cover_image' => 'Cover photo', 'photos' => 'Photos'][$field] ?? $field }}</td>
                                 <td class="py-1 pr-3 text-gray-500">
-                                    @if ($field === 'cover_image' && $hall->coverUrl()) <img src="{{ $hall->coverUrl() }}" alt="" class="h-16 rounded"> @else {{ \Illuminate\Support\Str::limit($fmt($hall->getAttribute($field)), 160) }} @endif
+                                    @if ($field === 'cover_image' && $hall->coverUrl()) <img data-zoom tabindex="0" role="button" src="{{ $hall->coverUrl() }}" alt="Photo" class="h-16 rounded"> @else {{ \Illuminate\Support\Str::limit($fmt($hall->getAttribute($field)), 160) }} @endif
                                 </td>
                                 <td class="py-1">
-                                    @if ($field === 'cover_image') <img src="{{ \App\Models\Hall::imageUrl($new) }}" alt="" class="h-16 rounded">
+                                    @if ($field === 'cover_image') <img data-zoom tabindex="0" role="button" src="{{ \App\Models\Hall::imageUrl($new) }}" alt="Photo" class="h-16 rounded">
                                     @elseif ($field === 'photos')
-                                        <div class="flex flex-wrap gap-1">@foreach ((array) $new as $p) <img src="{{ \App\Models\Hall::imageUrl($p) }}" alt="" class="h-12 w-12 rounded object-cover"> @endforeach</div>
+                                        <div class="flex flex-wrap gap-1">@foreach ((array) $new as $p) <img data-zoom tabindex="0" role="button" src="{{ \App\Models\Hall::imageUrl($p) }}" alt="Photo" class="h-12 w-12 rounded object-cover"> @endforeach</div>
                                     @else {{ \Illuminate\Support\Str::limit($fmt($new), 160) }} @endif
                                 </td>
                             </tr>
@@ -60,11 +60,11 @@
         @endif
 
         @if ($hall->coverUrl())
-            <img src="{{ $hall->coverUrl() }}" alt="Hall cover" class="mb-2 aspect-video w-full max-w-xl rounded-lg object-cover">
+            <img data-zoom tabindex="0" role="button" src="{{ $hall->coverUrl() }}" alt="Hall cover" class="mb-2 aspect-video w-full max-w-xl rounded-lg object-cover">
         @endif
         @if ($hall->photoUrls())
-            <div class="mb-4 flex flex-wrap gap-2">
-                @foreach ($hall->photoUrls() as $url) <img src="{{ $url }}" alt="" class="h-20 w-28 rounded object-cover" loading="lazy"> @endforeach
+            <div data-zoom-gallery class="mb-4 flex flex-wrap gap-2">
+                @foreach ($hall->photoUrls() as $url) <img data-zoom tabindex="0" role="button" src="{{ $url }}" alt="Photo" class="h-20 w-28 rounded object-cover" loading="lazy"> @endforeach
             </div>
         @endif
 

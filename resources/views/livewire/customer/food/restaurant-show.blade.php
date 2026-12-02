@@ -120,7 +120,7 @@
                             <div class="flex w-28 shrink-0 flex-col items-center">
                                 @if ($image)
                                     <div class="relative">
-                                        <img src="{{ $image }}" alt="{{ $d->name }}" loading="lazy" class="h-24 w-28 rounded-xl object-cover">
+                                        <img data-zoom tabindex="0" role="button" src="{{ $image }}" alt="{{ $d->name }}" loading="lazy" class="h-24 w-28 rounded-xl object-cover">
                                         {{-- ♡ + Share on the dish photo's corner (owner 2026-11-07) --}}
                                         <x-customer.item-actions small :item="'product:'.$d->id" :title="$d->name.' · '.$store->name" :image="$image" :hash="'dish-'.$d->id" class="absolute right-1 top-1 gap-1" />
                                     </div>

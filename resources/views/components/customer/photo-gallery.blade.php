@@ -5,13 +5,12 @@
             go(k) { this.i = (k + this.n) % this.n; this.$refs.strip?.children[this.i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' }); } }"
          @keydown.escape.window="open = false" data-testid="photo-gallery">
         <div class="relative">
-            <ul x-ref="strip" class="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="{{ \App\Support\SiteText::get('hall.show.photos') }}"
+            <ul x-ref="strip" data-zoom-gallery class="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="{{ \App\Support\SiteText::get('hall.show.photos') }}"
                 @scroll.debounce.100ms="i = Math.round($el.scrollLeft / $el.clientWidth)">
                 @forelse ($photos as $idx => $p)
                     <li class="w-full shrink-0 snap-start">
-                        <button type="button" class="block w-full" @click="i = {{ $idx }}; open = true">
-                            <img src="{{ $p }}" alt="{{ $title }} {{ $idx + 1 }}" class="aspect-[3/2] w-full rounded-2xl object-cover sm:aspect-[16/7]" @if ($idx > 0) loading="lazy" @endif>
-                        </button>
+                        {{-- Tap: full screen with zoom (owner 2026-12-01, public/js/photo-zoom.js) --}}
+                        <img data-zoom tabindex="0" role="button" src="{{ $p }}" alt="{{ $title }} {{ $idx + 1 }}" class="aspect-[3/2] w-full rounded-2xl object-cover sm:aspect-[16/7]" @if ($idx > 0) loading="lazy" @endif>
                     </li>
                 @empty
                     <li class="aspect-[3/2] w-full rounded-2xl bg-slate-100"></li>
@@ -41,9 +40,9 @@
             <div x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-50 overflow-y-auto bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="{{ \App\Support\SiteText::get('hall.show.photos') }}">
                 <div class="mx-auto max-w-4xl">
                     <div class="sticky top-0 flex justify-end py-2"><button type="button" @click="open = false" class="min-h-11 rounded-full bg-white px-5 font-semibold">{{ \App\Support\SiteText::get('hall.show.close') }} ✕</button></div>
-                    <ul class="space-y-3">
+                    <ul class="space-y-3" data-zoom-gallery>
                         @foreach ($photos as $idx => $p)
-                            <li><img src="{{ $p }}" alt="{{ $title }} {{ $idx + 1 }}" loading="lazy" class="w-full rounded-xl"></li>
+                            <li><img data-zoom tabindex="0" role="button" src="{{ $p }}" alt="{{ $title }} {{ $idx + 1 }}" loading="lazy" class="w-full rounded-xl"></li>
                         @endforeach
                     </ul>
                 </div>

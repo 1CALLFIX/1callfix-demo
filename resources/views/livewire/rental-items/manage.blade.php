@@ -56,9 +56,9 @@
             </x-ui.card>
         @endif
 
-        @if ($item->coverUrl()) <img src="{{ $item->coverUrl() }}" alt="Item cover" class="mb-2 aspect-video w-full max-w-xl rounded-lg object-cover"> @endif
+        @if ($item->coverUrl()) <img data-zoom tabindex="0" role="button" src="{{ $item->coverUrl() }}" alt="Item cover" class="mb-2 aspect-video w-full max-w-xl rounded-lg object-cover"> @endif
         @if ($item->photoUrls())
-            <div class="mb-4 flex flex-wrap gap-2">@foreach ($item->photoUrls() as $url) <img src="{{ $url }}" alt="" class="h-20 w-28 rounded object-cover" loading="lazy"> @endforeach</div>
+            <div data-zoom-gallery class="mb-4 flex flex-wrap gap-2">@foreach ($item->photoUrls() as $url) <img data-zoom tabindex="0" role="button" src="{{ $url }}" alt="Photo" class="h-20 w-28 rounded object-cover" loading="lazy"> @endforeach</div>
         @endif
         @if ($item->about) <x-ui.card class="mb-4"><h3 class="mb-2 font-semibold">A few words</h3><p class="whitespace-pre-line text-sm text-gray-700">{{ $item->about }}</p></x-ui.card> @endif
 

@@ -151,7 +151,7 @@
                         <a href="{{ route('admin.kyc.documents.provider', $doc->id) }}" target="_blank"
                            class="block hover:bg-gray-50 transition">
                             @if (str_starts_with($doc->mime_type ?? '', 'image/'))
-                                <img src="{{ route('admin.kyc.documents.provider', $doc->id) }}"
+                                <img data-zoom src="{{ route('admin.kyc.documents.provider', $doc->id) }}"
                                      alt="{{ str_replace('_', ' ', $doc->type) }} document preview"
                                      class="w-full h-24 object-cover bg-gray-100" loading="lazy">
                             @else

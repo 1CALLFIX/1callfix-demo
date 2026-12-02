@@ -28,7 +28,7 @@
                         <span class="block max-w-xs text-xs text-gray-600">{{ \Illuminate\Support\Str::limit($c->description, 120) }}</span>
                         <span class="mt-1 flex gap-1">
                             @foreach ($c->photos ?? [] as $i => $path)
-                                <a href="{{ route('admin.parcel-claims.photo', [$c->id, $i]) }}" target="_blank" rel="noopener" class="text-xs text-blue-700 underline">Photo {{ $i + 1 }}</a>
+                                <a data-zoom href="{{ route('admin.parcel-claims.photo', [$c->id, $i]) }}" target="_blank" rel="noopener" class="text-xs text-blue-700 underline">Photo {{ $i + 1 }}</a>
                             @endforeach
                         </span>
                     </td>

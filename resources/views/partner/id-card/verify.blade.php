@@ -20,7 +20,7 @@
         @if ($c)
             <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 text-center">
                 @if ($c['photo'])
-                    <img src="{{ $c['photo'] }}" alt="Photo of {{ $c['name'] }}" class="mx-auto h-40 w-32 rounded-xl object-cover">
+                    <img data-zoom tabindex="0" role="button" src="{{ $c['photo'] }}" alt="Photo of {{ $c['name'] }}" class="mx-auto h-40 w-32 rounded-xl object-cover">
                 @endif
                 <p class="mt-3 text-xl font-bold">{{ $c['name'] }}</p>
                 <p class="text-sm font-semibold text-blue-700">{{ $c['work'] }}</p>

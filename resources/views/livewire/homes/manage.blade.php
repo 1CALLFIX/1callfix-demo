@@ -42,12 +42,12 @@
                             <tr class="border-t align-top">
                                 <td class="py-1 pr-3">{{ ['about' => 'Description', 'address_line' => 'Address', 'landmark' => 'Landmark', 'lat' => 'Map latitude', 'lng' => 'Map longitude', 'cover_image' => 'Cover photo', 'photos' => 'Photos'][$field] ?? $field }}</td>
                                 <td class="py-1 pr-3 text-gray-500">
-                                    @if ($field === 'cover_image' && $home->coverUrl()) <img src="{{ $home->coverUrl() }}" alt="" class="h-16 rounded"> @else {{ \Illuminate\Support\Str::limit($fmt($home->getAttribute($field)), 160) }} @endif
+                                    @if ($field === 'cover_image' && $home->coverUrl()) <img data-zoom tabindex="0" role="button" src="{{ $home->coverUrl() }}" alt="Photo" class="h-16 rounded"> @else {{ \Illuminate\Support\Str::limit($fmt($home->getAttribute($field)), 160) }} @endif
                                 </td>
                                 <td class="py-1">
-                                    @if ($field === 'cover_image') <img src="{{ \App\Models\HouseListing::imageUrl($new) }}" alt="" class="h-16 rounded">
+                                    @if ($field === 'cover_image') <img data-zoom tabindex="0" role="button" src="{{ \App\Models\HouseListing::imageUrl($new) }}" alt="Photo" class="h-16 rounded">
                                     @elseif ($field === 'photos')
-                                        <div class="flex flex-wrap gap-1">@foreach ((array) $new as $p) <img src="{{ \App\Models\HouseListing::imageUrl($p) }}" alt="" class="h-12 w-12 rounded object-cover"> @endforeach</div>
+                                        <div class="flex flex-wrap gap-1">@foreach ((array) $new as $p) <img data-zoom tabindex="0" role="button" src="{{ \App\Models\HouseListing::imageUrl($p) }}" alt="Photo" class="h-12 w-12 rounded object-cover"> @endforeach</div>
                                     @else {{ \Illuminate\Support\Str::limit($fmt($new), 160) }} @endif
                                 </td>
                             </tr>
@@ -61,9 +61,9 @@
             </x-ui.card>
         @endif
 
-        @if ($home->coverUrl()) <img src="{{ $home->coverUrl() }}" alt="Property cover" class="mb-2 aspect-video w-full max-w-xl rounded-lg object-cover"> @endif
+        @if ($home->coverUrl()) <img data-zoom tabindex="0" role="button" src="{{ $home->coverUrl() }}" alt="Property cover" class="mb-2 aspect-video w-full max-w-xl rounded-lg object-cover"> @endif
         @if ($home->photoUrls())
-            <div class="mb-4 flex flex-wrap gap-2">@foreach ($home->photoUrls() as $url) <img src="{{ $url }}" alt="" class="h-20 w-28 rounded object-cover" loading="lazy"> @endforeach</div>
+            <div data-zoom-gallery class="mb-4 flex flex-wrap gap-2">@foreach ($home->photoUrls() as $url) <img data-zoom tabindex="0" role="button" src="{{ $url }}" alt="Photo" class="h-20 w-28 rounded object-cover" loading="lazy"> @endforeach</div>
         @endif
         @if ($home->amenities) <x-ui.card class="mb-4"><h3 class="mb-2 font-semibold">Facilities</h3><p class="text-sm text-gray-700">{{ implode(' · ', $home->amenities) }}</p></x-ui.card> @endif
         @if ($home->rule_list) <x-ui.card class="mb-4"><h3 class="mb-2 font-semibold">House rules</h3><p class="text-sm text-gray-700">{{ implode(' · ', $home->rule_list) }}</p></x-ui.card> @endif

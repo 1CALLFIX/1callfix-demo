@@ -49,8 +49,8 @@
         @forelse ($roomCards as $rc)
             <li class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 @if ($rc['photos'] !== [])
-                    <div class="flex gap-1 overflow-x-auto">
-                        @foreach ($rc['photos'] as $p) <img src="{{ $p }}" alt="{{ $rc['room']->name }}" class="h-36 w-56 shrink-0 object-cover" loading="lazy"> @endforeach
+                    <div class="flex gap-1 overflow-x-auto" data-zoom-gallery>
+                        @foreach ($rc['photos'] as $p) <img data-zoom tabindex="0" role="button" src="{{ $p }}" alt="{{ $rc['room']->name }}" class="h-36 w-56 shrink-0 object-cover" loading="lazy"> @endforeach
                     </div>
                 @endif
                 <div class="grid gap-4 p-4 sm:grid-cols-[1fr_auto]">

@@ -22,7 +22,7 @@
 
                 <div class="flex gap-3 pr-10">
                     <div class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
-                        @if ($image)<img src="{{ $image }}" alt="" class="h-full w-full object-cover">
+                        @if ($image)<img data-zoom tabindex="0" role="button" src="{{ $image }}" alt="{{ $product->name }}" class="h-full w-full object-cover">
                         @else<span class="flex h-full w-full items-center justify-center text-2xl font-bold text-slate-300">{{ mb_substr($product->name, 0, 1) }}</span>@endif
                     </div>
                     <div class="min-w-0">

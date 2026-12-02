@@ -57,9 +57,9 @@
                                 @foreach (['old_values', 'new_values'] as $side)
                                     <td class="py-2 pr-3">
                                         @if ($f === 'images')
-                                            <div class="flex flex-wrap gap-1.5">
+                                            <div data-zoom-gallery class="flex flex-wrap gap-1.5">
                                                 @forelse ($c->{$side}['images'] ?? [] as $img)
-                                                    <img src="{{ $photo($img) }}" alt="" class="h-16 w-16 rounded-lg border object-cover">
+                                                    <img data-zoom tabindex="0" role="button" src="{{ $photo($img) }}" alt="Photo" class="h-16 w-16 rounded-lg border object-cover">
                                                 @empty
                                                     <span class="text-slate-400">No photos</span>
                                                 @endforelse

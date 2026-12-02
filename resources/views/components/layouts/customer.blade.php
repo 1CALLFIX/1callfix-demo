@@ -121,6 +121,7 @@
             };
         </script>
     @endif
+    <x-photo-zoom />
 </head>
 @php $pageModule = \App\Support\ModuleTheme::forRoute(request()->route()?->getName()); @endphp
 <body class="min-h-full bg-white text-slate-900 antialiased flex flex-col" @if ($pageModule) style="{{ \App\Support\ModuleTheme::style($pageModule) }}" data-module="{{ $pageModule }}" @endif>

@@ -71,6 +71,7 @@
         .skip-link { position: absolute; left: -9999px; top: 0; z-index: 50; }
         .skip-link:focus { left: 0.5rem; top: 0.5rem; }
     </style>
+    <x-photo-zoom />
 </head>
 @php
     // The side menu lives in App\Support\AdminNav (owner request 2026-11-03: grouped by section and by module).

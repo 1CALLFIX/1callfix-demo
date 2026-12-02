@@ -33,7 +33,7 @@
                     </div>
                     <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{{ $isRestaurant && $r->status === 'received' ? 'Accepted' : ucfirst($r->status) }}</span>
                 </div>
-                <div class="mt-2 flex gap-2">@foreach ($r->photoUrls() as $src)<a href="{{ $src }}" target="_blank" rel="noopener"><img src="{{ $src }}" alt="Return photo" class="h-16 w-16 rounded-lg object-cover"></a>@endforeach</div>
+                <div data-zoom-gallery class="mt-2 flex gap-2">@foreach ($r->photoUrls() as $src)<a href="{{ $src }}" target="_blank" rel="noopener"><img data-zoom src="{{ $src }}" alt="Return photo" class="h-16 w-16 rounded-lg object-cover"></a>@endforeach</div>
                 @if ($isRestaurant && $r->restaurant_respond_by)
                     {{-- Food problem rules 2026-11-03: the restaurant agrees or disputes before the deadline. --}}
                     @php $answer = $r->restaurantAnswer(); @endphp
