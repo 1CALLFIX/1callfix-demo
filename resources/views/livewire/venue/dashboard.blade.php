@@ -6,6 +6,8 @@
     </div>
 
     <x-partner.certificate-card app="venue" />
+    {{-- Owner 2026-12-02: "My documents", always one tap away (this app has no More screen). --}}
+    <x-partner.my-documents />
 
     @if ($halls->contains('status', 'approved') && ! $moduleLive)
         <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900" data-testid="halls-opening-soon">

@@ -29,6 +29,12 @@ class Manage extends Component
     /** E-commerce Phase 1: '' | pending | approved | rejected (shops sellers opened through /partners). */
     public string $approvalFilter = '';
 
+    /** Owner 2026-12-02: the shop whose owner's documents block approval, so the error can link to them. */
+    public ?int $docsStoreId = null;
+
+    /** The shop just made with "Create Store": its owner gets the Go live link (message, plus a WhatsApp button). */
+    public ?int $newStoreId = null;
+
     public ?int $rejectStoreId = null;
     public string $rejectNote = '';
 
@@ -118,7 +124,7 @@ class Manage extends Component
             return;
         }
 
-        Store::create([
+        $store = Store::create([
             'provider_id' => $this->providerId, 'franchise_id' => $zone->franchise_id, 'zone_id' => $zone->id,
             'module' => $this->module, 'name' => $this->name, 'address_line' => $this->addressLine,
             'lat' => $this->lat, 'lng' => $this->lng, 'phone' => $this->phone ?: null,
@@ -126,6 +132,18 @@ class Manage extends Component
         ]);
 
         $this->reset(['providerId', 'zoneId', 'name', 'addressLine', 'lat', 'lng', 'phone']);
+        $this->newStoreId = $store->id;
+        $owner = $store->provider()->with('user')->first();
+        // Owner 2026-12-02: a shop made here told its owner nothing. Until their documents are approved, the owner
+        // gets "upload your documents" with the Go live link (message channels as set in Notifications).
+        if ($owner?->user && $owner->kyc_status !== 'approved') {
+            rescue(fn () => $owner->user->notify(new \App\Notifications\KycNotification('store_added',
+                \App\Notifications\Support\ChannelResolver::resolve(array_filter(['zone_id' => $zone->id, 'franchise_id' => $zone->franchise_id])),
+                ['store' => $store->name, 'place' => $store->isRestaurant() ? 'restaurant' : 'shop'])));
+            session()->flash('message', "Store created. We sent {$owner->user->name} the link to upload their documents.");
+
+            return;
+        }
         session()->flash('message', 'Store created.');
     }
 
@@ -172,8 +190,10 @@ class Manage extends Component
         $store = $this->scopedStoresQuery()->find($storeId);
         abort_if(! $store, 404);
 
+        $this->docsStoreId = null;
         if ($store->provider?->kyc_status !== 'approved') {
-            session()->flash('error', "Approve {$store->provider?->user?->name}'s documents first (Providers → KYC), then the shop.");
+            $this->docsStoreId = $store->id;
+            session()->flash('error', "Approve {$store->provider?->user?->name}'s documents first, then the shop.");
 
             return;
         }
@@ -229,6 +249,9 @@ class Manage extends Component
             'zones' => Zone::where('is_active', true)->orderBy('name')->get(),
             'modules' => Modules::ALL,
             'pendingApprovals' => $this->scopedStoresQuery()->where('approval_status', 'pending')->count(),
+            'canSeeProviders' => auth()->user()->hasPermissionAnywhere('providers.view'),
+            'docsStore' => $this->docsStoreId ? $this->scopedStoresQuery()->find($this->docsStoreId) : null,
+            'newStore' => $this->newStoreId ? $this->scopedStoresQuery()->find($this->newStoreId) : null,
         ])->layout('layouts.admin', ['title' => 'Stores']);
     }
 }

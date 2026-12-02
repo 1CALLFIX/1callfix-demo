@@ -6,6 +6,8 @@
     </div>
 
     <x-partner.certificate-card app="hotel" />
+    {{-- Owner 2026-12-02: "My documents", always one tap away (this app has no More screen). --}}
+    <x-partner.my-documents />
 
     @if ($hotel->approval_status === 'pending')
         <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-testid="hotel-pending">

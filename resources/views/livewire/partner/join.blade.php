@@ -2,7 +2,8 @@
     $step = fn (bool $done, int $n) => $done
         ? '<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white" aria-label="Done">&check;</span>'
         : '<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-700">'.$n.'</span>';
-    $docLabel = ['pending' => ['Checking', 'bg-amber-100 text-amber-800'], 'approved' => ['Approved', 'bg-emerald-100 text-emerald-800'], 'rejected' => ['Please upload again', 'bg-red-100 text-red-800']];
+    // Owner 2026-12-02: the same ✅ Approved / ⏳ Checking / ❌ Re-upload / ➕ Missing as "My documents" everywhere.
+    $docLabel = \App\Support\Partners\MyDocuments::LABELS;
 ?>
 <div class="mx-auto max-w-2xl px-4 py-6 sm:py-10" data-testid="partner-join">
     <h1 class="text-2xl font-bold tracking-tight">Go live</h1>
@@ -34,15 +35,15 @@
                     @if (count($groups) > 1) <p class="mt-3 text-xs font-semibold uppercase text-slate-500">{{ $g['title'] }}</p> @endif
                     <ul class="mt-2 divide-y divide-slate-100">
                         @foreach ($g['rows'] as $row)
-                            @php $doc = $row['doc']; $req = $row['req']; @endphp
+                            @php $doc = $row['doc']; $req = $row['req']; $badge = $docLabel[$row['state']] ?? null; @endphp
                             @php $isPhoto = $req->document_type === \App\Services\Partners\IdCardService::PHOTO; @endphp
                             <li class="flex flex-wrap items-center justify-between gap-2 py-2.5" id="doc-{{ $g['key'] }}-{{ $req->document_type }}">
                                 <div class="min-w-0">
                                     <p class="text-sm font-medium text-slate-900">{{ $req->label }} @unless ($req->is_required)<span class="font-normal text-slate-500">(if you have it)</span>@endunless</p>
-                                    @if ($doc)
-                                        <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold {{ $docLabel[$doc->status][1] ?? 'bg-slate-100 text-slate-700' }}">{{ $docLabel[$doc->status][0] ?? ucfirst($doc->status) }}</span>
-                                        @if ($doc->status === 'rejected' && $doc->rejection_reason) <p class="mt-0.5 text-xs text-red-700">{{ $doc->rejection_reason }}</p> @endif
+                                    @if ($badge)
+                                        <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge[2] }}" data-testid="doc-state-{{ $row['state'] }}">{{ $badge[0] }} {{ $badge[1] }}</span>
                                     @endif
+                                    @if ($doc && $doc->status === 'rejected' && $doc->rejection_reason) <p class="mt-0.5 text-xs text-red-700">{{ $doc->rejection_reason }}</p> @endif
                                 </div>
                                 @if (! $doc || $doc->status === 'rejected')
                                     <label class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-blue-600 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">

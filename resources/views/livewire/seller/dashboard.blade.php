@@ -67,8 +67,9 @@
     @if ($store->approval_status === 'pending')
         <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <p class="font-semibold">Your shop is waiting for approval.</p>
-            <p class="mt-1">Add your products now — they are ready the moment we approve your shop.
-                Documents: <span class="font-medium">{{ ucfirst($kycStatus ?? 'pending') }}</span>.</p>
+            <p class="mt-1">Add your products now — they are ready the moment we approve your shop.</p>
+            {{-- Owner 2026-12-02: "Documents: Pending" had no button; the upload is one tap from here. --}}
+            <x-partner.my-documents variant="inline" />
         </div>
     @elseif ($store->approval_status === 'rejected')
         <div class="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">

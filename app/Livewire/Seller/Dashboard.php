@@ -85,13 +85,11 @@ class Dashboard extends Component
     public function render()
     {
         $store = $this->shop()->load(['franchise', 'hours']);
-        $seller = $this->seller();
         // booked(): unpaid online orders are not orders (NO PAYMENT, NO BOOKING, owner 2026-11-07).
         $today = MarketplaceOrder::where('store_id', $store->id)->booked()->whereDate('created_at', today());
 
         return view('livewire.seller.dashboard', [
             'store' => $store,
-            'kycStatus' => $seller->kyc_status,
             'moduleLive' => $this->shopModuleLive($store),
             'ordersToday' => (clone $today)->count(),
             'salesToday' => (float) (clone $today)->where('status', 'completed')->sum('subtotal'),

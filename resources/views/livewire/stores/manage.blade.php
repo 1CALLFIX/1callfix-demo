@@ -1,9 +1,13 @@
 <div>
     @if (session('message'))
-        <div class="mb-4 bg-green-50 text-green-700 text-sm px-4 py-2 rounded" data-flash>{{ session('message') }}</div>
+        <div class="mb-4 bg-green-50 text-green-700 text-sm px-4 py-2 rounded" data-flash>{{ session('message') }}
+            @if ($newStore) <x-shop.owner-documents-links :store="$newStore" :can-see-providers="$canSeeProviders" class="mt-2" /> @endif
+        </div>
     @endif
     @if (session('error'))
-        <div class="mb-4 bg-red-50 text-red-700 text-sm px-4 py-2 rounded">{{ session('error') }}</div>
+        <div class="mb-4 bg-red-50 text-red-700 text-sm px-4 py-2 rounded">{{ session('error') }}
+            @if ($docsStore) <x-shop.owner-documents-links :store="$docsStore" :can-see-providers="$canSeeProviders" class="mt-2" /> @endif
+        </div>
     @endif
     @if ($pendingApprovals > 0)
         <button type="button" wire:click="$set('approvalFilter', 'pending')" class="mb-4 block w-full rounded border border-amber-300 bg-amber-50 px-4 py-2 text-left text-sm text-amber-900">
@@ -113,6 +117,7 @@
                         @if ($s->approval_status === 'pending')
                             <x-ui.badge color="amber">Waiting</x-ui.badge>
                             <span class="block text-xs text-gray-500">Documents: {{ ucfirst($s->provider?->kyc_status ?? 'pending') }}</span>
+                            @unless ($s->trashed())<x-shop.owner-documents-links :store="$s" :can-see-providers="$canSeeProviders" class="mt-1" />@endunless
                             @unless ($s->trashed())
                                 <span class="mt-1 flex gap-2">
                                     <x-ui.button variant="ghost" wire:click="approveStore({{ $s->id }})">Approve</x-ui.button>

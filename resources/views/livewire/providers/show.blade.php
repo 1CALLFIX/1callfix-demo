@@ -130,8 +130,15 @@
         <p class="text-xs text-gray-400">{{ str_replace('_', ' ', $withdrawalReason) }}@if($provider->kyc_deadline_at) &middot; KYC deadline: {{ app(\App\Services\TimezoneResolver::class)->format($provider->kyc_deadline_at, $provider->franchise, 'd M Y') }}@endif</p>
     </x-ui.card>
 
-    <x-ui.card class="mb-6">
-        <div class="font-semibold mb-2">Submitted Documents ({{ $provider->currentDocuments->count() }})</div>
+    <x-ui.card class="mb-6 scroll-mt-20" id="documents">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="font-semibold">Submitted Documents ({{ $provider->currentDocuments->count() }})</div>
+            {{-- Owner 2026-12-02: send the owner their upload link in one tap (WhatsApp opens with the message typed). --}}
+            @if ($provider->kyc_status !== 'approved' && ($goLiveWa = \App\Support\Partners\GoLiveLink::whatsappUrl($provider->user?->phone)))
+                <a href="{{ $goLiveWa }}" target="_blank" rel="noopener" data-testid="send-upload-link"
+                   class="inline-flex min-h-10 items-center rounded bg-green-600 px-3 text-sm font-medium text-white hover:bg-green-700">📲 Send upload link</a>
+            @endif
+        </div>
         @if ($provider->currentDocuments->isEmpty())
             <x-ui.empty-state icon="document-text" title="No documents uploaded yet" />
         @else

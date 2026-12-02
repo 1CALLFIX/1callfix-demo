@@ -56,6 +56,8 @@ class KycNotification extends Notification implements ShouldQueue
             'withdrawal_restored' => ['subject' => 'Withdrawals restored', 'body' => 'Your withdrawal eligibility has been restored.'],
             // Partners part B (owner 2026-11-12): plain-language messages through joining.
             'joined' => ['subject' => 'Welcome to 1CallFix', 'body' => 'You have joined. To go live, upload your documents and set up what customers will see — open "Go live" in your partner app.'],
+            // Owner 2026-12-02: an admin added a shop for this partner (Admin → Stores → New Store).
+            'store_added' => ['subject' => 'Upload your documents to go live', 'body' => 'Your '.($this->context['place'] ?? 'shop').' "'.($this->context['store'] ?? '').'" is added on 1CallFix. To go live, upload your documents: sign in with your mobile number and open "Go live".'],
             'documents_in' => ['subject' => 'We have your documents', 'body' => 'Thank you — all your documents are in. We are checking them and will tell you as soon as you are approved.'],
             'document_rejected' => ['subject' => 'Please upload a document again', 'body' => 'We could not accept your '.($this->context['document'] ?? 'document').': '.($this->context['reason'] ?? 'it was not clear').'. Please upload it again from "Go live".'],
             'kyc_approved' => ['subject' => 'You are approved', 'body' => 'You are approved. Customers can now find you on 1CallFix.'],
@@ -72,12 +74,18 @@ class KycNotification extends Notification implements ShouldQueue
         $mail = (new MailMessage)->subject($copy['subject'])->line($copy['body']);
 
         // The joining messages open "Go live" straight away.
-        return in_array($this->event, ['joined', 'document_rejected'], true) ? $mail->action('Go live', route('partner.join')) : $mail;
+        return $this->opensGoLive() ? $mail->action('Go live', \App\Support\Partners\GoLiveLink::url()) : $mail;
+    }
+
+    /** The joining messages carry the Go live link: it signs the partner in with a code and opens the upload page. */
+    private function opensGoLive(): bool
+    {
+        return in_array($this->event, ['joined', 'store_added', 'document_rejected'], true);
     }
 
     public function toSms($notifiable): string
     {
-        return $this->copy()['body'];
+        return $this->copy()['body'].($this->opensGoLive() ? ' '.\App\Support\Partners\GoLiveLink::url() : '');
     }
 
     public function toPush($notifiable): array

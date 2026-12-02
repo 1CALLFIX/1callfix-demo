@@ -19,6 +19,9 @@
         @if ($subtitle)<p class="mt-0.5 text-sm font-medium text-slate-600">{{ $subtitle }}</p>@endif
     </div>
 
+    {{-- Owner 2026-12-02: documents were not in More. Every app using this menu shows them here, near the top. --}}
+    <x-partner.my-documents />
+
     @if ($tiles)
         <div class="grid grid-cols-3 gap-3">
             @foreach ($tiles as $t)

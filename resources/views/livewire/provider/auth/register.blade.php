@@ -29,8 +29,7 @@
             {{-- Field associates release A: assisted sign-up done; the associate is still signed in. --}}
             @php
                 $ownerDigits = preg_replace('/\D/', '', (string) $verifiedPhoneE164);
-                $ownerLink = route('customer.login', ['intended' => '/partner/join']);
-                $ownerText = "Your {$place} \"{$storeName}\" is signed up on {$platformName}. To go live, sign in with your mobile number (we send you a code) and upload your documents: {$ownerLink}";
+                $ownerText = \App\Support\Partners\GoLiveLink::message($storeName, $place);
             @endphp
             <div role="status" class="space-y-4 text-sm text-slate-700" data-testid="assisted-done">
                 <div class="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-3 text-emerald-800">

@@ -5,6 +5,7 @@ namespace App\Livewire\Partner;
 use App\Models\FieldWorker;
 use App\Models\Provider;
 use App\Services\Kyc\KycDocumentService;
+use App\Support\Partners\MyDocuments;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -36,14 +37,12 @@ class Join extends Component
 
     private function provider(): ?Provider
     {
-        return auth()->user()->providerProfile()->with('franchise')->first();
+        return MyDocuments::provider(auth()->user());
     }
 
     private function rider(): ?FieldWorker
     {
-        $fw = auth()->user()->fieldWorkerProfile()->with('franchise')->first();
-
-        return $fw && $fw->hasCapability('parcel_rider') ? $fw : null;
+        return MyDocuments::rider(auth()->user());
     }
 
     /** Upload one document as soon as it is picked: no separate save button. */
@@ -86,26 +85,7 @@ class Join extends Component
     /** @return list<array{key: string, title: string, subject: Provider|FieldWorker, rows: \Illuminate\Support\Collection, missing: int, status: string}> */
     private function groups(): array
     {
-        $kyc = app(KycDocumentService::class);
-        $out = [];
-        foreach (['provider' => $this->provider(), 'rider' => $this->rider()] as $key => $subject) {
-            if (! $subject) {
-                continue;
-            }
-            $docs = $subject->currentDocuments()->get()->keyBy('type');
-            $rows = $kyc->requirementsForSubject($subject, $subject->franchise?->country_id)
-                ->map(fn ($req) => ['req' => $req, 'doc' => $docs->get($req->document_type)]);
-            $out[] = [
-                'key' => $key,
-                'title' => $key === 'rider' ? 'Delivery rider' : 'Your business',
-                'subject' => $subject,
-                'rows' => $rows,
-                'missing' => count($kyc->missingRequiredForSubmission($subject, $subject->franchise?->country_id)),
-                'status' => (string) $subject->kyc_status,
-            ];
-        }
-
-        return $out;
+        return MyDocuments::groups(auth()->user());
     }
 
     /**
