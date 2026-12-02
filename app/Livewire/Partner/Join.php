@@ -215,21 +215,14 @@ class Join extends Component
             'approved' => $approved,
             'setUp' => $setUp,
             'done' => 1 + (int) $allDocs + (int) $setUp + (int) $approved,
+            // Owner 2026-12-02: "▶ Watch how", the joining / documents video from Admin → How-to videos (YouTube, loads on tap).
+            'howVideo' => $approved ? null : \App\Support\HelpVideos::first($this->provider() ? 'partner' : 'rider', ['documents', 'join']),
         ])->layout($this->portalLayout(), ['title' => 'Go live']);
     }
 
     /** The partner's own portal frame (hotel, shop / restaurant, rider), never another role's tabs. */
     private function portalLayout(): string
     {
-        $u = auth()->user();
-
-        return match (true) {
-            $u->holdsPartnerRole('hotel') && ! $u->holdsPartnerRole('service') => 'components.layouts.hotel',
-            $u->holdsPartnerRole('events') && ! $u->holdsPartnerRole('service') && ! $u->holdsPartnerRole('commerce') => 'components.layouts.organiser',
-            ($u->holdsPartnerRole('halls') || $u->holdsPartnerRole('homes') || $u->holdsPartnerRole('vehicles')) && ! $u->holdsPartnerRole('service') && ! $u->holdsPartnerRole('commerce') => 'components.layouts.venue',
-            $u->holdsPartnerRole('commerce') && ! $u->holdsPartnerRole('service') => 'components.layouts.seller',
-            $u->holdsPartnerRole('parcel') && ! $u->providerProfile()->exists() => 'components.layouts.rider',
-            default => 'components.layouts.provider',
-        };
+        return \App\Support\Partners\PortalLayout::for(auth()->user());
     }
 }

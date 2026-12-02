@@ -291,6 +291,8 @@ Route::middleware('guest')->group(function () {
 Route::get('/provider/register', ProviderRegister::class)->name('provider.register');
 // Join in 2 minutes (owner 2026-11-12): "Finish joining" — the one checklist (documents, set-up, approval) for every partner.
 Route::get('/partner/join', \App\Livewire\Partner\Join::class)->middleware(['auth', \App\Http\Middleware\EnsureAccountNotSuspended::class])->name('partner.join');
+// The same videos inside the partner and rider apps, in the partner's own app frame.
+Route::get('/partner/videos', [\App\Http\Controllers\HelpVideoController::class, 'partner'])->middleware(['auth', \App\Http\Middleware\EnsureAccountNotSuspended::class])->name('partner.videos');
 // Owner 2026-11-26: what a 1CallFix ID card's QR opens — a live check, Active or Not active (public, never indexed).
 Route::get('/verify/{token}', [\App\Http\Controllers\Partner\IdCardController::class, 'verify'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:60,1')->name('partner.verify');
 
@@ -455,6 +457,8 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureIsSeller::class, \App\Http
 // legal text itself is never authored or altered here (see
 // database/seeders/LegalContentSeeder.php's own docblock).
 Route::get('/help', [PageController::class, 'help'])->name('customer.help');
+// How-to videos (owner 2026-12-02): YouTube links from Admin → Website & Pages → How-to videos; ?for=partner / rider.
+Route::get('/videos', [\App\Http\Controllers\HelpVideoController::class, 'index'])->name('customer.videos');
 Route::get('/how-it-works', [PageController::class, 'howItWorks'])->name('customer.how-it-works');
 // Owner 2026-11-08: "Get the app" page + the printable link in the QR code (/app?go=1 → Play Store on Android).
 Route::get('/app', \App\Livewire\Customer\GetApp::class)->middleware('page.cache')->name('customer.get-app');

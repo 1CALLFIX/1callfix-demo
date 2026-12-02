@@ -10,6 +10,13 @@
             </p>
         </header>
 
+        {{-- How-to videos (owner 2026-12-02): watching is often easier than reading. --}}
+        @if (\App\Support\HelpVideos::has('customer'))
+            <a href="{{ route('customer.videos') }}" class="mt-6 flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 text-base font-semibold text-rose-900 hover:bg-rose-100" data-testid="help-videos-link">
+                <span>🎬 {{ \App\Support\SiteText::get('videos.menu') }}</span><span aria-hidden="true">→</span>
+            </a>
+        @endif
+
         @forelse ($faqGroups as $category => $faqs)
             <section aria-labelledby="faq-group-{{ \Illuminate\Support\Str::slug($category) }}" class="mt-12">
                 <h2 id="faq-group-{{ \Illuminate\Support\Str::slug($category) }}"

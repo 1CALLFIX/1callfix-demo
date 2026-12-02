@@ -142,6 +142,8 @@ Route::middleware(['auth', \Illuminate\Session\Middleware\AuthenticateSession::c
         Route::get('/homepage-signup', \App\Livewire\SiteControls\Manage::class)->name('admin.site-controls');
         // Partners part B (2026-11-12): the documents each kind of business uploads. Super Admin only, checked in the component.
         Route::get('/partner-documents', \App\Livewire\PartnerDocuments\Manage::class)->name('admin.partner-documents');
+        // How-to videos (owner 2026-12-02): YouTube links for customers, partners and riders. site_controls.manage, checked in the component.
+        Route::get('/help-videos', \App\Livewire\HelpVideos\Manage::class)->name('admin.help-videos');
         // Owner rule 2026-10-31: every customer-facing word, English + Telugu. Super Admin only, checked in the component.
         Route::get('/homepage-sections', \App\Livewire\HomeSections\Manage::class)->name('admin.home-sections');
         Route::get('/website-text', \App\Livewire\SiteText\Manage::class)->name('admin.site-text');

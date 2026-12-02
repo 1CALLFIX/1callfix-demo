@@ -162,6 +162,10 @@
                                 $more[] = [$t('app.rate'), $rateUrl, 'trophy'];
                             }
                             $more[] = [$t('header.menu.contact'), route('customer.contact'), 'phone'];
+                            // How-to videos (owner 2026-12-02): once Admin → How-to videos has any for customers.
+                            if (\App\Support\HelpVideos::has('customer')) {
+                                $more[] = [$t('videos.menu'), route('customer.videos'), 'play'];
+                            }
                             $more[] = [$t('header.menu.help'), route('customer.help'), 'chat'];
                             $groups[] = [$t('header.menu.group_more'), $more];
                             $callHref = \App\Support\InfoPages\ContactDetails::telHref();

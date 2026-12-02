@@ -9,6 +9,13 @@
     <h1 class="text-2xl font-bold tracking-tight">Go live</h1>
     <p class="mt-1 text-sm text-slate-600">A few steps, in any order. Customers see you once we approve you.</p>
 
+    @if ($howVideo)
+        <div class="mt-4" data-testid="join-watch-how">
+            <p class="mb-2 text-sm font-semibold text-rose-800">{{ \App\Support\SiteText::get('videos.watch_how') }}</p>
+            <x-help-video :video="$howVideo" />
+        </div>
+    @endif
+
     {{-- Progress (partners part B) --}}
     <div class="mt-4" data-testid="join-progress">
         <div class="flex items-center justify-between text-sm font-medium text-slate-700"><span>{{ $done }} of 4 done</span>@if ($done === 4)<span class="text-emerald-700">You are live</span>@endif</div>
