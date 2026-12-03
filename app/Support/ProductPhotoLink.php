@@ -17,6 +17,28 @@ final class ProductPhotoLink
         return collect(preg_split('/[|;\n]+/', (string) $cell))->map(fn ($v) => trim($v))->filter()->unique()->values()->all();
     }
 
+    /**
+     * The file name (without extension) our copy of a linked photo gets (php artisan images:copy-remote): the same
+     * link always gives the same name, so a sheet uploaded again with the old link can be matched to our copy.
+     */
+    public static function copyName(string $link): string
+    {
+        return sha1(trim($link));
+    }
+
+    /** The path of our copy of $link among a product's current $images, or null when it has none. */
+    public static function ownCopy(?array $images, string $link): ?string
+    {
+        $name = self::copyName($link);
+        foreach ($images ?? [] as $path) {
+            if (is_string($path) && ! preg_match('#^([a-z]+:)?//#i', $path) && pathinfo($path, PATHINFO_FILENAME) === $name) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
     /** Why this link cannot be a product photo, or null when it can. */
     public static function problem(string $link): ?string
     {

@@ -100,6 +100,8 @@ class SellerProductSheet
                     foreach ($links as $link) {
                         if ($own->has($link)) {
                             $images[] = $own[$link];
+                        } elseif ($copy = \App\Support\ProductPhotoLink::ownCopy($product?->images, $link)) {
+                            $images[] = $copy; // the old postimg / ImgBB link of a photo already copied to 1CallFix
                         } elseif ($problem = \App\Support\ProductPhotoLink::problem($link)) {
                             $photoProblem ??= $problem;
                         } else {

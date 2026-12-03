@@ -279,4 +279,18 @@ class BulkAddProductsTest extends TestCase
         $this->assertSame(['https://i.postimg.cc/Xy9/basmati.png'], Product::where('name', 'Basmati Rice')->sole()->image_urls);
         $this->assertFalse(Product::where('name', 'Steel Plate')->exists(), 'a page link is refused, not saved as a broken photo');
     }
+
+    public function test_the_old_postimg_link_of_a_photo_copied_to_1callfix_keeps_the_copy(): void
+    {
+        $store = $this->w['store'];
+        $link = 'https://i.postimg.cc/Ab12Cd/bottle.jpg';
+        $copy = 'products/'.$store->id.'/'.\App\Support\ProductPhotoLink::copyName($link).'.jpg'; // php artisan images:copy-remote
+        $bottle = Product::create(['store_id' => $store->id, 'name' => 'Steel Bottle', 'price' => 200, 'stock' => 5, 'tax_percent' => 0, 'is_approved' => true, 'images' => [$copy]]);
+
+        $upload = UploadedFile::fake()->createWithContent('old.csv', "id,name,price,discount_percent,stock,show,photos\n{$bottle->id},Steel Bottle,200,,5,yes,{$link}\n");
+        Livewire::actingAs($this->w['owner']->user)->test(Products::class)->set('sheet', $upload)->call('uploadSheet');
+
+        $this->assertSame([$copy], $bottle->fresh()->images, 'not sent back to postimg');
+        $this->assertSame(0, PendingChange::pending()->count(), 'nothing new to approve');
+    }
 }

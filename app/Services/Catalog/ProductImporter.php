@@ -141,6 +141,13 @@ class ProductImporter extends CatalogImporter
 
         $externalId = $this->resolveOwnExternalId($row);
 
+        // A file uploaded again with the old postimg / ImgBB link of a photo already copied to 1CallFix
+        // (php artisan images:copy-remote) keeps our copy instead of going back to the free host.
+        if ($externalId !== null && $images->isNotEmpty()) {
+            $current = Product::where('external_id', $externalId)->value('images');
+            $images = $images->map(fn ($link) => \App\Support\ProductPhotoLink::ownCopy(is_array($current) ? $current : null, $link) ?? $link)->values();
+        }
+
         $attributes = [
             'store_id' => $store->id,
             'marketplace_category_id' => $categoryId,
