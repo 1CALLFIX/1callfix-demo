@@ -384,4 +384,11 @@ class SellerPortalTest extends TestCase
 
         $this->actingAs($this->sellerUser())->get(route('admin.marketplace-orders.settings'))->assertForbidden();
     }
+
+    public function test_the_logo_row_wraps_on_a_phone(): void
+    {
+        // Owner 2026-12-04 (set-up videos): the logo row made the Shop details screen wider than the phone.
+        Livewire::actingAs($this->sellerUser())->test(Shop::class)
+            ->assertSeeHtml('class="mt-1 flex min-w-0 flex-wrap items-center gap-3" data-testid="logo-row"');
+    }
 }

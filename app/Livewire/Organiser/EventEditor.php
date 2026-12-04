@@ -153,6 +153,13 @@ class EventEditor extends Component
         ];
     }
 
+    /** "Remove the location": the map pin is optional (set with "Use my current location", never typed). */
+    public function clearLocation(): void
+    {
+        $this->lat = '';
+        $this->lng = '';
+    }
+
     /** Save as a draft (or keep a "Needs changes" event editable). Returns the event, or null when it cannot be changed. */
     public function save(): ?Event
     {

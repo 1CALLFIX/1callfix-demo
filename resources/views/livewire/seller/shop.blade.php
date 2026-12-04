@@ -63,13 +63,15 @@
                 </label>
                 <div class="text-sm">
                     <span class="font-medium">Logo</span>
-                    <div class="mt-1 flex items-center gap-3">
+                    {{-- flex-wrap + max-w-full: on a phone the file box and size hint go to the next line instead of
+                         making the whole screen wider than the phone (seen in the set-up videos, 2026-12-04). --}}
+                    <div class="mt-1 flex min-w-0 flex-wrap items-center gap-3" data-testid="logo-row">
                         @if ($logo && method_exists($logo, 'isPreviewable') && $logo->isPreviewable())
-                            <img src="{{ $logo->temporaryUrl() }}" alt="" class="h-12 w-12 rounded-lg object-cover">
+                            <img src="{{ $logo->temporaryUrl() }}" alt="" class="h-12 w-12 shrink-0 rounded-lg object-cover">
                         @elseif ($store->logo_url)
-                            <img src="{{ $store->logo_url }}" alt="" class="h-12 w-12 rounded-lg object-cover">
+                            <img src="{{ $store->logo_url }}" alt="" class="h-12 w-12 shrink-0 rounded-lg object-cover">
                         @endif
-                        <input type="file" wire:model="logo" accept="image/jpeg,image/png,image/webp" class="text-sm">
+                        <input type="file" wire:model="logo" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm">
                         <x-ui.image-size use="store_logo" />
                     </div>
                     @error('logo') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
@@ -83,7 +85,7 @@
                         @elseif ($store->cover_url)
                             <img src="{{ $store->cover_url }}" alt="" class="h-20 w-40 rounded-lg object-cover">
                         @endif
-                        <input type="file" wire:model="cover" accept="image/jpeg,image/png,image/webp" class="text-sm" data-testid="cover-input">
+                        <input type="file" wire:model="cover" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm" data-testid="cover-input">
                         <x-ui.image-size use="store_cover" />
                     </div>
                     @error('cover') <span class="text-sm text-red-700">{{ $message }}</span> @enderror

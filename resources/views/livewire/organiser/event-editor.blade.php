@@ -104,17 +104,23 @@
                 <input id="e-addr" type="text" wire:model="venueAddress" class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base">
                 @error('venueAddress') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label for="e-lat" class="block text-sm font-medium text-slate-900">Map latitude <span class="font-normal text-slate-500">(optional)</span></label>
-                    <input id="e-lat" type="text" inputmode="decimal" wire:model="lat" class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base">
-                    @error('lat') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="e-lng" class="block text-sm font-medium text-slate-900">Map longitude <span class="font-normal text-slate-500">(optional)</span></label>
-                    <input id="e-lng" type="text" inputmode="decimal" wire:model="lng" class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base">
-                    @error('lng') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
-                </div>
+            {{-- Ease-of-use rule: never ask anyone to type latitude / longitude. One tap at the venue, optional. --}}
+            <div x-data="{ busy: false, err: '' }">
+                <p class="text-sm font-medium text-slate-900">Venue on the map <span class="font-normal text-slate-500">(optional)</span></p>
+                <button type="button" x-bind:disabled="busy" class="mt-1.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 font-semibold text-amber-900 hover:border-amber-500" data-testid="event-locate"
+                    x-on:click="busy = true; err = ''; navigator.geolocation ? navigator.geolocation.getCurrentPosition(
+                        (p) => { $wire.set('lat', String(p.coords.latitude)); $wire.set('lng', String(p.coords.longitude)); busy = false },
+                        () => { err = 'Location is off. Allow location for this app and try again.'; busy = false },
+                        { enableHighAccuracy: true, timeout: 15000 }) : (err = 'This phone cannot share its location.', busy = false)">
+                    📍 <span x-show="busy">Finding you…</span><span x-show="! busy">{{ $lat !== '' ? 'Location saved ✓ (tap to update)' : 'Use my current location' }}</span>
+                </button>
+                <p class="mt-1 text-xs text-slate-500">Stand at the venue and tap, so people get the right directions. You can skip this.</p>
+                @if ($lat !== '')
+                    <button type="button" wire:click="clearLocation" class="mt-1 min-h-11 text-sm font-medium text-slate-600 underline">Remove the location</button>
+                @endif
+                <p x-show="err" x-text="err" class="mt-1.5 text-sm text-red-700"></p>
+                @error('lat') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
+                @error('lng') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
         </section>
 

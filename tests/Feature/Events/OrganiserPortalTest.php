@@ -253,4 +253,22 @@ class OrganiserPortalTest extends TestCase
         $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
         $this->assertFalse($organiser->fresh()->is_active);
     }
+
+    public function test_the_venue_is_put_on_the_map_with_one_tap_never_typed(): void
+    {
+        [$user] = $this->organiser('approved');
+
+        $page = Livewire::actingAs($user)->test(EventEditor::class)
+            ->assertSee('Use my current location')->assertDontSee('Map latitude')->assertDontSee('Map longitude');
+
+        // The button fills these from the phone (it cannot type them); saving keeps the pin.
+        $this->fillEvent($page)->set('lat', '14.4426')->set('lng', '79.9865')->call('save')->assertHasNoErrors()
+            ->assertSee('Location saved');
+        $event = Event::firstOrFail();
+        $this->assertEqualsWithDelta(14.4426, (float) $event->lat, 0.0001);
+
+        // Optional: it can be taken off again.
+        $page->call('clearLocation')->assertSee('Use my current location')->call('save')->assertHasNoErrors();
+        $this->assertNull($event->fresh()->lat);
+    }
 }
