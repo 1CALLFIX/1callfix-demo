@@ -23,6 +23,7 @@ use Livewire\WithFileUploads;
 class RentItemEditor extends Component
 {
     use WithFileUploads;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     /** Which kind of post this editor makes (PostTypes). */
     protected string $deal = PostTypes::RENT;
@@ -234,6 +235,31 @@ class RentItemEditor extends Component
         }
         session()->flash(RentItems::noticeKeyFor($this->deal), 'Sent! We will check "'.$item->name.'" and put it up, usually within a day.');
         $this->redirectRoute(PostTypes::route($this->deal, 'mine'), navigate: true);
+    }
+
+    /** "Speak to fill" (2026-12-05): "Sony camera, 800 rupees a day, 5000 deposit" / "Samsung fridge, 8000 rupees, good condition". */
+    protected function voiceForm(): array
+    {
+        $sale = $this->sale();
+        $fields = [
+            'name' => ['prop' => 'name', 'label' => 'Name', 'type' => 'text', 'main' => true, 'max' => 80, 'hint' => 'What it is, with the brand when said, e.g. "Sony Camera"'],
+            'category' => ['prop' => 'category', 'label' => 'Kind', 'type' => 'choice', 'options' => self::voiceOptions($this->choices($this->key('categories'), [])), 'hint' => 'The best-fitting kind, even when not said'],
+            'condition' => ['prop' => 'condition', 'label' => 'Condition', 'type' => 'choice', 'options' => self::voiceOptions($this->choices($this->key('conditions'), []))],
+            'price' => ['prop' => 'price', 'label' => 'Price', 'type' => 'number', 'main' => true, 'hint' => 'In rupees'],
+            'about' => ['prop' => 'about', 'label' => 'About it', 'type' => 'text', 'max' => 2000, 'hint' => 'Only what they said about it (age, size, what comes with it), in short sentences'],
+            'negotiable' => ['prop' => 'negotiable', 'label' => 'Price can be discussed', 'type' => 'bool', 'hint' => 'true only when they said the price can be discussed / negotiable'],
+            'delivery' => ['prop' => 'canDeliver', 'label' => 'Delivery', 'type' => 'bool', 'hint' => 'true only when they said they can deliver'],
+        ];
+        if (! $sale) {
+            $fields['per'] = ['prop' => 'priceUnit', 'label' => 'Per day / hour', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('items.price_units', [])), 'hint' => 'What the price is for'];
+            $fields['deposit'] = ['prop' => 'deposit', 'label' => 'Deposit', 'type' => 'number', 'hint' => 'Only when said'];
+        }
+
+        return [
+            'kind' => $sale ? 'a used thing to sell' : 'a thing to rent out',
+            'example' => $sale ? 'Samsung fridge, 8000 rupees, good condition' : 'Sony camera, 800 rupees a day, 5000 deposit',
+            'fields' => $fields,
+        ];
     }
 
     public function render()

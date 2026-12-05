@@ -22,6 +22,7 @@ use Livewire\Livewire;
 use Tests\Feature\Rbac\RbacTestHelpers;
 use Tests\Feature\Support\BookingFixtureHelpers;
 use Tests\Feature\Support\HotelFixtureHelpers;
+use Tests\Feature\Support\FakesVoiceReader;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,7 @@ use Tests\TestCase;
  */
 class HotelPartnerPortalTest extends TestCase
 {
+    use FakesVoiceReader;
     use RefreshDatabase;
     use RbacTestHelpers;
     use BookingFixtureHelpers;
@@ -246,5 +248,22 @@ class HotelPartnerPortalTest extends TestCase
 
         $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
         $this->assertFalse($hotel->fresh()->is_active);
+    }
+
+    /** Owner 2026-12-05: speak the room; the form fills; nothing is saved until Save. */
+    public function test_a_room_is_filled_by_voice_and_saved_only_on_save(): void
+    {
+        [$owner, $hotel] = $this->hotelOwner();
+        $this->fakeVoice([['name' => 'Deluxe AC', 'price' => 2500, 'weekend_price' => null, 'rooms' => 5, 'adults' => 2, 'children' => null,
+            'beds' => '1 king bed', 'meals' => 'breakfast', 'description' => null]]);
+
+        $page = Livewire::actingAs($owner)->test(Rooms::class)->call('add')->assertSee('Say the room')
+            ->call('voiceFill', 'deluxe AC room 2500 rupees a night 2 adults 5 rooms with breakfast')
+            ->assertSet('roomName', 'Deluxe AC')->assertSet('price', '2500')->assertSet('inventory', '5')
+            ->assertSet('beds', '1 king bed')->assertSet('mealPlan', 'breakfast')->assertSee('Filled: Room name, Price per night');
+        $this->assertNull($hotel->roomTypes()->firstWhere('name', 'Deluxe AC'));
+
+        $page->call('save')->assertHasNoErrors();
+        $this->assertSame(5, (int) $hotel->roomTypes()->firstWhere('name', 'Deluxe AC')->total_inventory);
     }
 }

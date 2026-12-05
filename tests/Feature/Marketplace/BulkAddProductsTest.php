@@ -101,7 +101,7 @@ class BulkAddProductsTest extends TestCase
         $polo = CatalogItem::where('name', 'T-Shirt Polo')->sole();
         Product::create(['store_id' => $this->w['store']->id, 'name' => 'T-Shirt Polo', 'price' => 400, 'stock' => 1, 'tax_percent' => 0]);
 
-        $c = $this->seller()->set('category', 'Clothing')->assertSee('T-Shirt Round Neck')->assertSee('In your shop')
+        $c = $this->seller()->set('tab', 'list')->set('category', 'Clothing')->assertSee('T-Shirt Round Neck')->assertSee('In your shop')
             ->call('pickItem', $round->id)->assertCount('rows', 1)
             ->call('addAll')->assertHasErrors(['rows.c'.$round->id.'.price', 'rows.c'.$round->id.'.stock'])
             ->set('rows.c'.$round->id.'.price', '299')->set('rows.c'.$round->id.'.stock', '12')

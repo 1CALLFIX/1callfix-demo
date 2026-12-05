@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Rbac\RbacTestHelpers;
 use Tests\Feature\Support\BookingFixtureHelpers;
+use Tests\Feature\Support\FakesVoiceReader;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
  */
 class HallPortalTest extends TestCase
 {
+    use FakesVoiceReader;
     use RefreshDatabase;
     use RbacTestHelpers;
     use BookingFixtureHelpers;
@@ -369,5 +371,18 @@ Band till 9 PM")->call('save');
 
         $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
         $this->assertSame(0, Hall::whereIn('id', $halls->pluck('id'))->where('is_active', true)->count());
+    }
+
+    /** Owner 2026-12-05: speak the hall; yes / no and facilities fill too, only from the list. */
+    public function test_a_hall_is_filled_by_voice(): void
+    {
+        [$user, $hall] = $this->owner();
+        $this->fakeVoice([['name' => 'Sri Lakshmi Function Hall', 'type' => 'Function hall', 'seating' => 500, 'floating' => null, 'ac' => true,
+            'parking' => 50, 'rooms' => null, 'deposit' => null, 'amenities' => ['Dining hall', 'Helipad'], 'address' => null, 'about' => null]]);
+
+        Livewire::actingAs($user)->test(HallEditor::class, ['hallId' => $hall->id])->assertSee('Say your hall')
+            ->call('voiceFill', 'sri lakshmi function hall 500 people sitting AC dining hall parking for 50 cars')
+            ->assertSet('hallType', 'Function hall')->assertSet('seating', '500')->assertSet('isAc', true)
+            ->assertSet('parking', '50')->assertSet('amenities', ['Dining hall']);
     }
 }

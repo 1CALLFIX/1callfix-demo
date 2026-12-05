@@ -11,6 +11,7 @@
 import './geolocation';
 import './carousel';
 import './search-bar';
+import './voice-fill';
 import './password-toggle';
 import './places-autocomplete';
 import './address-map';

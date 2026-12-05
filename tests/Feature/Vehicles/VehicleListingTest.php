@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\Rbac\RbacTestHelpers;
 use Tests\Feature\Support\LiveCity;
+use Tests\Feature\Support\FakesVoiceReader;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
  */
 class VehicleListingTest extends TestCase
 {
+    use FakesVoiceReader;
     use RefreshDatabase;
     use LiveCity;
     use RbacTestHelpers;
@@ -411,5 +413,18 @@ class VehicleListingTest extends TestCase
         $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
         $this->assertSame(0, VehicleListing::whereIn('id', $vehicles->pluck('id'))->where('is_active', true)->count());
         $this->assertSame('suspended', $owner->fresh()->status);
+    }
+
+    /** Owner 2026-12-05: speak the vehicle; the taps fill from the words. */
+    public function test_a_vehicle_is_filled_by_voice(): void
+    {
+        $vehicle = $this->draft();
+        $this->fakeVoice([['kind' => 'Car', 'make' => 'Maruti', 'model' => 'Swift Dzire', 'year' => 2020, 'fuel' => 'Petrol', 'gear' => 'Manual',
+            'seats' => 5, 'driver' => ['Self-drive'], 'price_day' => 2500, 'price_hour' => null, 'deposit' => null, 'km' => null, 'features' => [], 'about' => null]]);
+
+        Livewire::actingAs($vehicle->provider->user)->test(VehicleEditor::class, ['listingId' => $vehicle->id])->assertSee('Say your vehicle')
+            ->call('voiceFill', 'swift dzire car 2020 petrol manual 5 seats self drive 2500 a day')
+            ->assertSet('kind', 'Car')->assertSet('model', 'Swift Dzire')->assertSet('year', '2020')->assertSet('fuel', 'Petrol')
+            ->assertSet('driverOptions', ['Self-drive'])->assertSet('priceDay', '2500');
     }
 }

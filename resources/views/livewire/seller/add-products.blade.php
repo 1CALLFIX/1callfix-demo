@@ -2,20 +2,28 @@
     {{-- Owner 2026-11-03: add many products at once - from the 1CallFix list or from a photo - then check and add. --}}
     <div>
         <a href="{{ route('seller.products') }}" wire:navigate class="text-sm font-medium text-blue-700">← Products</a>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">Add many products</h1>
-        <p class="text-sm text-slate-600">Pick from our list or take a photo of your price list. You check the price and stock before anything is added.</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ $isRestaurant ? 'Add many dishes' : 'Add many products' }}</h1>
+        <p class="text-sm text-slate-600">Say them, pick from our list or take a photo of your {{ $isRestaurant ? 'menu' : 'price list' }}. You check everything before it is added.</p>
     </div>
 
     @if ($flashMessage)
         <div role="status" @class(['rounded-lg px-4 py-2.5 text-sm', 'bg-emerald-50 text-emerald-800' => $flashType === 'success', 'bg-red-50 text-red-800' => $flashType !== 'success'])>{{ $flashMessage }}</div>
     @endif
 
-    <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm sm:max-w-md" role="tablist">
-        <button type="button" role="tab" aria-selected="{{ $tab === 'list' ? 'true' : 'false' }}" wire:click="$set('tab', 'list')" @class(['min-h-11 rounded-lg px-3 font-semibold', 'bg-white shadow-sm text-slate-900' => $tab === 'list', 'text-slate-600' => $tab !== 'list'])>From our list</button>
-        <button type="button" role="tab" aria-selected="{{ $tab === 'photo' ? 'true' : 'false' }}" wire:click="$set('tab', 'photo')" @class(['min-h-11 rounded-lg px-3 font-semibold', 'bg-white shadow-sm text-slate-900' => $tab === 'photo', 'text-slate-600' => $tab !== 'photo'])>From a photo</button>
+    {{-- 2026-12-05: three ways, each with its own colour and icon; speaking comes first. --}}
+    <div class="grid grid-cols-3 gap-2 text-sm sm:max-w-xl" role="tablist">
+        @foreach (['voice' => ['🎤', 'Speak', 'border-purple-600 bg-purple-50 text-purple-800'], 'list' => ['📋', 'From our list', 'border-blue-600 bg-blue-50 text-blue-800'], 'photo' => ['📷', 'From a photo', 'border-orange-500 bg-orange-50 text-orange-800']] as $key => [$icon, $label, $on])
+            <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $key }}')"
+                    @class(['flex min-h-16 flex-col items-center justify-center rounded-xl border-2 px-2 font-bold', $on => $tab === $key, 'border-slate-200 bg-white text-slate-600' => $tab !== $key])>
+                <span class="text-xl" aria-hidden="true">{{ $icon }}</span>{{ $label }}
+            </button>
+        @endforeach
     </div>
 
-    @if ($tab === 'list')
+    @if ($tab === 'voice')
+        <x-voice-fill :of="$this" :many="true" :title="$isRestaurant ? 'Say your menu' : 'Say your products'"
+                      :example="$isRestaurant ? 'Chicken biryani 180, veg biryani 150, egg fried rice 120' : 'Titan watch 2500, Fastrack watch 1800, Casio watch 3200'" />
+    @elseif ($tab === 'list')
         <x-ui.card>
             <div class="grid gap-3 sm:grid-cols-3">
                 <label class="block text-sm"><span class="font-medium">Category</span>
@@ -96,7 +104,7 @@
             @if ($rows)<button type="button" wire:click="clearRows" class="text-sm text-slate-500 underline">Clear the list</button>@endif
         </div>
         @if ($rows === [])
-            <p class="mt-2 text-sm text-slate-500">Items you pick or read from a photo show here. Fill in the price and how many you have, then add them all at once.</p>
+            <p class="mt-2 text-sm text-slate-500">Items you say, pick or read from a photo show here. {{ $isRestaurant ? 'Check the price and tap veg or non-veg' : 'Fill in the price and how many you have' }}, then add them all at once.</p>
         @else
             <div class="mt-3 space-y-2" data-testid="rows">
                 @foreach ($rows as $key => $row)
@@ -105,6 +113,7 @@
                             <input type="text" wire:model="rows.{{ $key }}.name" maxlength="150" aria-label="Name" class="block min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm">
                             @error("rows.$key.name") <span class="text-xs text-red-700">{{ $message }}</span> @enderror
                             @if ($row['from'] === 'photo')<span class="text-[11px] text-slate-400">from photo</span>@endif
+                            @if ($row['from'] === 'voice')<span class="text-[11px] text-purple-500">🎤 said</span>@endif
                         </div>
                         <select wire:model="rows.{{ $key }}.category_id" aria-label="Category" class="block min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm">
                             <option value="">Category…</option>
@@ -114,6 +123,24 @@
                             <input type="text" inputmode="decimal" wire:model="rows.{{ $key }}.price" placeholder="Price ₹" aria-label="Price" class="block min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm">
                             @error("rows.$key.price") <span class="text-xs text-red-700">{{ $message }}</span> @enderror
                         </div>
+                        @if ($isRestaurant)
+                            {{-- A dish has no stock; veg / egg / non-veg by one tap. --}}
+                            <div class="sm:col-span-2">
+                                <div class="flex gap-1" role="group" aria-label="Veg or non-veg">
+                                    @foreach ($foodTypes as $type => $label)
+                                        <button type="button" wire:click="setFoodType('{{ $key }}', '{{ $type }}')" aria-pressed="{{ ($row['food_type'] ?? '') === $type ? 'true' : 'false' }}"
+                                                @class(['inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border-2 px-1 text-xs font-bold',
+                                                    'border-emerald-600 bg-emerald-50 text-emerald-800' => ($row['food_type'] ?? '') === $type && $type === 'veg',
+                                                    'border-amber-600 bg-amber-50 text-amber-800' => ($row['food_type'] ?? '') === $type && $type === 'egg',
+                                                    'border-red-600 bg-red-50 text-red-800' => ($row['food_type'] ?? '') === $type && $type === 'non_veg',
+                                                    'border-slate-200 text-slate-600' => ($row['food_type'] ?? '') !== $type])>
+                                            <x-food-mark :type="$type" /> {{ $label }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                                @error("rows.$key.food_type") <span class="text-xs text-red-700">{{ $message }}</span> @enderror
+                            </div>
+                        @else
                         <div>
                             <input type="text" inputmode="numeric" wire:model="rows.{{ $key }}.stock" placeholder="Stock" aria-label="Stock" class="block min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm">
                             @error("rows.$key.stock") <span class="text-xs text-red-700">{{ $message }}</span> @enderror
@@ -125,12 +152,15 @@
                                 @foreach ($units as $u)<option value="{{ $u }}">{{ $u }}</option>@endforeach
                             </select>
                         </div>
+                        @endif
                         <button type="button" wire:click="removeRow('{{ $key }}')" class="min-h-10 rounded-lg px-2 text-sm text-red-700 hover:bg-red-50" aria-label="Take {{ $row['name'] }} off the list">×</button>
                         @if ($errors->has("rows.$key.unit_value") || $errors->has("rows.$key.unit"))<p class="text-xs text-red-700 sm:col-span-6">{{ $errors->first("rows.$key.unit_value") ?: $errors->first("rows.$key.unit") }}</p>@endif
                     </div>
                 @endforeach
             </div>
-            <x-ui.button type="button" wire:click="addAll" wire:loading.attr="disabled" class="mt-3" data-testid="add-all">Add {{ count($rows) }} products</x-ui.button>
+            <div class="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+                <button type="button" wire:click="addAll" wire:loading.attr="disabled" class="min-h-12 w-full rounded-xl bg-emerald-600 px-5 text-base font-extrabold text-white shadow hover:bg-emerald-700 sm:w-auto" data-testid="add-all">✓ Add {{ count($rows) }} {{ $isRestaurant ? 'dishes' : 'products' }}</button>
+            </div>
         @endif
     </x-ui.card>
 </div>

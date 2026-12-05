@@ -20,6 +20,8 @@
     @if ($showForm)
         <form wire:submit="save" class="space-y-4 rounded-2xl border border-blue-200 bg-white p-4 sm:p-5">
             <h2 class="text-base font-semibold">{{ $editingId ? 'Edit room' : 'New room' }}</h2>
+            {{-- 2026-12-05 (owner): speak it instead of typing; the boxes below fill in. --}}
+            <x-voice-fill :of="$this" title="Say the room" example="Deluxe AC room, 2500 rupees a night, 2 adults, 5 rooms, with breakfast" />
             <div>
                 <label for="r-name" class="block text-sm font-medium text-slate-900">Room name</label>
                 <input id="r-name" type="text" wire:model="roomName" class="{{ $inp }}" placeholder="Deluxe AC">

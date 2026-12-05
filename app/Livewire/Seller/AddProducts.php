@@ -3,6 +3,7 @@
 namespace App\Livewire\Seller;
 
 use App\Jobs\ReadProductPhotoJob;
+use App\Livewire\Concerns\FillsByVoice;
 use App\Livewire\Seller\Concerns\InteractsWithSeller;
 use App\Models\CatalogItem;
 use App\Models\MarketplaceCategory;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductPhotoScan;
 use App\Services\ActivityLogger;
 use App\Services\Ai\ProductPhotoReader;
+use App\Support\FoodSettings;
 use App\Support\MarketplaceSettings;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,11 +30,13 @@ class AddProducts extends Component
 {
     use InteractsWithSeller;
     use WithFileUploads;
+    use FillsByVoice;
 
     private const MAX_ROWS = 100;
     private const MAX_PHOTOS = 3;
 
-    public string $tab = 'list';
+    /** 2026-12-05: speaking the list comes first — the easiest way for anyone. */
+    public string $tab = 'voice';
 
     // ── from our list ──
     public string $category = '';
@@ -43,8 +47,80 @@ class AddProducts extends Component
     public array $photos = [];
     public ?int $scanId = null;
 
-    /** The list to check: key => [name, category_id, price, stock, unit_value, unit, from]. */
+    /** The list to check: key => [name, category_id, price, stock, unit_value, unit, food_type, from]. */
     public array $rows = [];
+
+    /** 2026-12-05: a whole list said at once ("Chicken biryani 180, veg biryani 150, …") joins the list to check. */
+    protected function voiceForm(): array
+    {
+        $store = $this->shop();
+        $restaurant = $store->isRestaurant();
+        $fields = [
+            'name' => ['prop' => 'name', 'label' => 'Name', 'type' => 'text', 'main' => true, 'max' => 150,
+                'hint' => $restaurant ? 'The dish name' : 'The product name as a customer would search it, with the brand when said'],
+            'price' => ['prop' => 'price', 'label' => 'Price', 'type' => 'number', 'main' => true, 'hint' => 'Selling price in rupees for one'],
+            'category' => ['prop' => 'category_id', 'label' => 'Category', 'type' => 'choice', 'options' => $this->categoryLabels($store),
+                'hint' => 'The best-fitting category for this item, even when they did not say one'],
+        ];
+        if ($restaurant) {
+            $fields['food_type'] = ['prop' => 'food_type', 'label' => 'Veg / non-veg', 'type' => 'choice', 'options' => FoodSettings::FOOD_TYPES,
+                'hint' => 'From what they said, or clear from the dish (chicken, mutton, fish, prawn = non_veg; egg dishes = egg; paneer, dal, veg = veg)'];
+        } else {
+            $units = MarketplaceSettings::lines('marketplace.product_units');
+            $fields['stock'] = ['prop' => 'stock', 'label' => 'Stock', 'type' => 'number', 'hint' => 'How many they have of this item, only when said'];
+            $fields['unit_value'] = ['prop' => 'unit_value', 'label' => 'Size', 'type' => 'number', 'hint' => 'What one item is, e.g. 500 for 500 g; only when said'];
+            $fields['unit'] = ['prop' => 'unit', 'label' => 'Unit', 'type' => 'choice', 'options' => array_combine($units, $units), 'hint' => 'Unit of the size, only when said'];
+        }
+
+        return [
+            'kind' => $restaurant ? 'dishes for their restaurant menu' : 'products for their shop',
+            'example' => $restaurant ? 'Chicken biryani 180, veg biryani 150, egg fried rice 120' : 'Titan watch 2500, Fastrack watch 1800, Casio watch 3200',
+            'many' => true,
+            'fields' => $fields,
+        ];
+    }
+
+    /** Each item said becomes one row of the list to check. */
+    protected function applyVoice(array $items, array $form): array
+    {
+        $added = 0;
+        foreach ($items as $item) {
+            if (count($this->rows) >= self::MAX_ROWS || ($item['name'] ?? null) === null) {
+                continue;
+            }
+            $this->rows['v'.substr(md5(uniqid('', true)), 0, 10)] = [
+                'name' => $item['name'], 'category_id' => $item['category'] ?? null,
+                'price' => isset($item['price']) ? (string) $item['price'] : '',
+                'stock' => isset($item['stock']) ? (string) (int) $item['stock'] : '',
+                'unit_value' => isset($item['unit_value'], $item['unit']) ? (string) $item['unit_value'] : '',
+                'unit' => isset($item['unit_value'], $item['unit']) ? (string) $item['unit'] : '',
+                'food_type' => (string) ($item['food_type'] ?? ''), 'from' => 'voice',
+            ];
+            $added++;
+        }
+
+        return $added ? [$added === 1 ? '1 item' : "{$added} items"] : [];
+    }
+
+    protected function voiceFilledMessage(array $filled): string
+    {
+        return 'Added '.$filled[0].' to the list below. Check the prices, then tap the green Add button.';
+    }
+
+    /** id => "Parent › Name" of the categories this shop can use. */
+    private function categoryLabels($store): array
+    {
+        return MarketplaceCategory::with('parent')->where('module', $store->module)->where('is_active', true)->orderBy('name')->get()
+            ->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name.' › ' : '').$c->name])->sort()->all();
+    }
+
+    /** A tap on the veg / egg / non-veg chip of a row. */
+    public function setFoodType(string $key, string $type): void
+    {
+        if (isset($this->rows[$key]) && array_key_exists($type, FoodSettings::FOOD_TYPES)) {
+            $this->rows[$key]['food_type'] = $type;
+        }
+    }
 
     public string $flashMessage = '';
     public string $flashType = 'success';
@@ -72,7 +148,7 @@ class AddProducts extends Component
 
             return;
         }
-        $this->rows[$key] = ['name' => $item->name, 'category_id' => $item->marketplace_category_id, 'price' => '', 'stock' => '', 'unit_value' => '', 'unit' => '', 'from' => 'list'];
+        $this->rows[$key] = ['name' => $item->name, 'category_id' => $item->marketplace_category_id, 'price' => '', 'stock' => '', 'unit_value' => '', 'unit' => '', 'food_type' => '', 'from' => 'list'];
     }
 
     public function removeRow(string $key): void
@@ -150,7 +226,7 @@ class AddProducts extends Component
             $this->rows['p'.$scan->id.'_'.$i] = [
                 'name' => $item['name'], 'category_id' => $item['category_id'] ?? null,
                 'price' => $item['price'] !== null ? (string) $item['price'] : '', 'stock' => $item['quantity'] !== null ? (string) $item['quantity'] : '',
-                'unit_value' => $item['unit_value'] !== null ? (string) (float) $item['unit_value'] : '', 'unit' => (string) ($item['unit'] ?? ''), 'from' => 'photo',
+                'unit_value' => $item['unit_value'] !== null ? (string) (float) $item['unit_value'] : '', 'unit' => (string) ($item['unit'] ?? ''), 'food_type' => '', 'from' => 'photo',
             ];
             $added++;
         }
@@ -166,16 +242,22 @@ class AddProducts extends Component
 
             return;
         }
+        $restaurant = $store->isRestaurant();
         $units = MarketplaceSettings::lines('marketplace.product_units');
         $rules = [];
         foreach (array_keys($this->rows) as $key) {
             $rules["rows.$key.name"] = ['required', 'string', 'min:2', 'max:150'];
             $rules["rows.$key.price"] = ['required', 'numeric', 'min:1', 'max:10000000'];
-            $rules["rows.$key.stock"] = ['required', 'integer', 'min:0', 'max:1000000'];
+            if ($restaurant) {
+                // A dish is not counted stock ("Sold out today" is the switch); it must say veg, egg or non-veg (Food F1).
+                $rules["rows.$key.food_type"] = ['required', 'in:'.implode(',', array_keys(FoodSettings::FOOD_TYPES))];
+            } else {
+                $rules["rows.$key.stock"] = ['required', 'integer', 'min:0', 'max:1000000'];
+            }
             $rules["rows.$key.unit_value"] = ['nullable', 'numeric', 'gt:0', 'max:100000', "required_with:rows.$key.unit"];
             $rules["rows.$key.unit"] = ['nullable', 'in:'.implode(',', $units), "required_with:rows.$key.unit_value"];
         }
-        $this->validate($rules, [], collect(array_keys($this->rows))->flatMap(fn ($k) => [
+        $this->validate($rules, ['rows.*.food_type.required' => 'Tap veg, egg or non-veg.'], collect(array_keys($this->rows))->flatMap(fn ($k) => [
             "rows.$k.name" => 'name', "rows.$k.price" => 'price', "rows.$k.stock" => 'stock', "rows.$k.unit_value" => 'amount', "rows.$k.unit" => 'unit',
         ])->all());
 
@@ -186,7 +268,8 @@ class AddProducts extends Component
         $skipped = [];
         foreach ($this->rows as $key => $row) {
             $name = trim($row['name']);
-            if (($word = MarketplaceSettings::blockedWordIn($name)) !== null) {
+            // A restaurant sells food: the shop's blocked words (food, medicine …) are for Commerce only, as in Products.
+            if (! $restaurant && ($word = MarketplaceSettings::blockedWordIn($name)) !== null) {
                 $skipped[] = "{$name} (“{$word}” cannot be sold)";
 
                 continue;
@@ -202,9 +285,10 @@ class AddProducts extends Component
                 'marketplace_category_id' => in_array((int) $row['category_id'], $validCategories, true) ? (int) $row['category_id'] : null,
                 'name' => $name,
                 'price' => round((float) $row['price'], 2),
-                'stock' => (int) $row['stock'],
-                'unit_value' => $row['unit_value'] === '' ? null : round((float) $row['unit_value'], 3),
-                'unit' => $row['unit'] === '' ? null : $row['unit'],
+                'stock' => $restaurant ? Products::RESTAURANT_STOCK : (int) $row['stock'],
+                'unit_value' => $restaurant || $row['unit_value'] === '' ? null : round((float) $row['unit_value'], 3),
+                'unit' => $restaurant || $row['unit'] === '' ? null : $row['unit'],
+                'food_type' => $restaurant ? $row['food_type'] : null,
                 'tax_percent' => 0,
                 'is_active' => true,
                 'is_approved' => ! $needsApproval,
@@ -269,12 +353,13 @@ class AddProducts extends Component
             'subCategories' => $subCategories,
             'list' => $list,
             'have' => $have,
-            'shopCategories' => MarketplaceCategory::with('parent')->where('module', $store->module)->where('is_active', true)->orderBy('name')->get()
-                ->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name.' › ' : '').$c->name])->sort(),
+            'shopCategories' => $this->categoryLabels($store),
             'units' => MarketplaceSettings::lines('marketplace.product_units'),
             'photoOn' => MarketplaceSettings::on('marketplace.photo_list_enabled') && ProductPhotoReader::configured(),
             'scan' => $this->scanId ? ProductPhotoScan::find($this->scanId) : null,
             'maxPhotos' => self::MAX_PHOTOS,
+            'isRestaurant' => $store->isRestaurant(),
+            'foodTypes' => FoodSettings::FOOD_TYPES,
         ])->layout('components.layouts.seller', ['title' => 'Add many products']);
     }
 }

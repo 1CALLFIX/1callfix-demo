@@ -199,6 +199,10 @@ return [
             // AI_DRIVER, which only drives the admin narrative). Shop Settings can switch it off and cap it per day.
             'photo_model' => env('ANTHROPIC_PHOTO_MODEL', 'claude-opus-5-5'),
             'photo_timeout' => env('ANTHROPIC_PHOTO_TIMEOUT_SECONDS', 100),
+            // "Speak to fill" on every add-item form (2026-12-05): short text in, form fields out. On whenever
+            // ANTHROPIC_API_KEY is set; without it a simple reader fills the name and price.
+            'voice_model' => env('ANTHROPIC_VOICE_MODEL', 'claude-haiku-5-5'),
+            'voice_timeout' => env('ANTHROPIC_VOICE_TIMEOUT_SECONDS', 30),
         ],
     ],
 

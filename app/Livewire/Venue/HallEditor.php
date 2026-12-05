@@ -24,6 +24,7 @@ class HallEditor extends Component
 {
     use InteractsWithHalls;
     use WithFileUploads;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     public const MAX_SLOTS = 6;
 
@@ -470,6 +471,28 @@ class HallEditor extends Component
         }
 
         return $groups;
+    }
+
+    /** "Speak to fill" (2026-12-05): "Sri Lakshmi function hall, 500 people sitting, AC, parking for 50 cars". */
+    protected function voiceForm(): array
+    {
+        return [
+            'kind' => 'a function hall',
+            'example' => 'Sri Lakshmi function hall, 500 people sitting, AC, parking for 50 cars',
+            'fields' => [
+                'name' => ['prop' => 'name', 'label' => 'Hall name', 'type' => 'text', 'main' => true, 'max' => 150],
+                'type' => ['prop' => 'hallType', 'label' => 'Kind of hall', 'type' => 'choice', 'options' => self::voiceOptions(HallSettings::lines('hall.types')), 'hint' => 'The best-fitting kind'],
+                'seating' => ['prop' => 'seating', 'label' => 'People sitting', 'type' => 'number', 'main' => true],
+                'floating' => ['prop' => 'floating', 'label' => 'People standing', 'type' => 'number', 'hint' => 'Floating / standing capacity, only when said'],
+                'ac' => ['prop' => 'isAc', 'label' => 'AC', 'type' => 'bool', 'hint' => 'true when they said AC, false for non-AC, otherwise null'],
+                'parking' => ['prop' => 'parking', 'label' => 'Car parking', 'type' => 'number', 'hint' => 'How many cars can park'],
+                'rooms' => ['prop' => 'rooms', 'label' => 'Rooms', 'type' => 'number', 'hint' => 'Rooms for guests or the family, only when said'],
+                'deposit' => ['prop' => 'deposit', 'label' => 'Deposit', 'type' => 'number', 'hint' => 'Refundable deposit in rupees, only when said'],
+                'amenities' => ['prop' => 'amenities', 'label' => 'Facilities', 'type' => 'multi', 'options' => self::voiceOptions(HallSettings::amenityList())],
+                'address' => ['prop' => 'addressLine', 'label' => 'Address', 'type' => 'text', 'max' => 500, 'hint' => 'Street, area and city, only when said'],
+                'about' => ['prop' => 'about', 'label' => 'About the hall', 'type' => 'text', 'max' => 3000, 'hint' => 'Only what they said about it, in short sentences'],
+            ],
+        ];
     }
 
     public function render()

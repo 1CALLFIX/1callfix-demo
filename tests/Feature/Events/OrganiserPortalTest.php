@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Rbac\RbacTestHelpers;
 use Tests\Feature\Support\BookingFixtureHelpers;
+use Tests\Feature\Support\FakesVoiceReader;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
  */
 class OrganiserPortalTest extends TestCase
 {
+    use FakesVoiceReader;
     use RefreshDatabase;
     use RbacTestHelpers;
     use BookingFixtureHelpers;
@@ -270,5 +272,20 @@ class OrganiserPortalTest extends TestCase
         // Optional: it can be taken off again.
         $page->call('clearLocation')->assertSee('Use my current location')->call('save')->assertHasNoErrors();
         $this->assertNull($event->fresh()->lat);
+    }
+
+    /** Owner 2026-12-05: speak the event; the form and the first ticket fill; a kind not on the list is left empty. */
+    public function test_an_event_is_filled_by_voice(): void
+    {
+        [$user] = $this->organiser('approved');
+        $start = now('Asia/Kolkata')->addDays(30)->setTime(19, 0)->format('Y-m-d\TH:i');
+        $this->fakeVoice([['title' => 'Music Night', 'category' => 'Not a kind', 'starts' => $start, 'ends' => null, 'venue' => 'Sri Krishna Hall',
+            'address' => null, 'min_age' => null, 'ticket_price' => 300, 'ticket_count' => 200, 'description' => null]]);
+
+        Livewire::actingAs($user)->test(EventEditor::class)->assertSee('Say the event')
+            ->call('voiceFill', 'music night on 25 december at 7 pm at sri krishna hall ticket 300 rupees 200 tickets')
+            ->assertSet('title', 'Music Night')->assertSet('category', '')->assertSet('startsAt', $start)
+            ->assertSet('venueName', 'Sri Krishna Hall')->assertSet('tickets.0.price', '300')->assertSet('tickets.0.quantity', '200');
+        $this->assertSame(0, \App\Models\Event::count());
     }
 }

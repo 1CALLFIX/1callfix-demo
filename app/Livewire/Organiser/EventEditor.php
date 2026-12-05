@@ -26,6 +26,7 @@ class EventEditor extends Component
 {
     use InteractsWithOrganiser;
     use WithFileUploads;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     public const MAX_TICKET_TYPES = 10;
 
@@ -306,6 +307,27 @@ class EventEditor extends Component
         ActivityLogger::logModel(auth()->user(), $event, 'Draft event deleted (organiser portal)');
         $event->delete();
         $this->redirectRoute('organiser.events', navigate: true);
+    }
+
+    /** "Speak to fill" (2026-12-05): "Music night on 25 December at 7 pm at Sri Krishna hall, ticket 300 rupees, 200 tickets". */
+    protected function voiceForm(): array
+    {
+        return [
+            'kind' => 'an event with tickets',
+            'example' => 'Music night on 25 December at 7 pm at Sri Krishna hall, ticket 300 rupees, 200 tickets',
+            'fields' => [
+                'title' => ['prop' => 'title', 'label' => 'Event name', 'type' => 'text', 'main' => true, 'max' => 150],
+                'category' => ['prop' => 'category', 'label' => 'Kind of event', 'type' => 'choice', 'options' => self::voiceOptions(EventSettings::lines('event.categories')), 'hint' => 'The best-fitting kind'],
+                'starts' => ['prop' => 'startsAt', 'label' => 'Starts', 'type' => 'datetime'],
+                'ends' => ['prop' => 'endsAt', 'label' => 'Ends', 'type' => 'datetime', 'hint' => 'Only when said; "3 hours" after the start counts'],
+                'venue' => ['prop' => 'venueName', 'label' => 'Venue', 'type' => 'text', 'max' => 150, 'hint' => 'The name of the place'],
+                'address' => ['prop' => 'venueAddress', 'label' => 'Address', 'type' => 'text', 'max' => 500, 'hint' => 'Street, area and city, only when said'],
+                'min_age' => ['prop' => 'minAge', 'label' => 'Age limit', 'type' => 'choice', 'options' => ['18' => '18+', '21' => '21+']],
+                'ticket_price' => ['prop' => 'tickets.0.price', 'label' => 'Ticket price', 'type' => 'number', 'main' => true],
+                'ticket_count' => ['prop' => 'tickets.0.quantity', 'label' => 'Number of tickets', 'type' => 'number', 'hint' => 'How many tickets can be sold'],
+                'description' => ['prop' => 'description', 'label' => 'About the event', 'type' => 'text', 'max' => 3000, 'hint' => 'Only what they said about it (artists, what happens), in short sentences'],
+            ],
+        ];
     }
 
     public function render()

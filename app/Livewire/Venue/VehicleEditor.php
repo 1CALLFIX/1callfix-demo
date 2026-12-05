@@ -30,6 +30,7 @@ class VehicleEditor extends Component
 {
     use InteractsWithHalls;
     use WithFileUploads;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     /** Seat buttons; the owner can still type another number. */
     public const SEAT_CHOICES = [2, 4, 5, 7, 9, 12];
@@ -413,6 +414,31 @@ class VehicleEditor extends Component
         ActivityLogger::logModel(auth()->user(), $vehicle, 'Waiting vehicle change withdrawn (Rental portal)');
         $this->mount($vehicle->id);
         $this->notice = 'Change withdrawn.';
+    }
+
+    /** "Speak to fill" (2026-12-05): "Swift Dzire car 2020, petrol, manual, 5 seats, 2500 rupees a day". */
+    protected function voiceForm(): array
+    {
+        return [
+            'kind' => 'a vehicle for rent',
+            'example' => 'Swift Dzire car 2020, petrol, manual, 5 seats, 2500 rupees a day',
+            'fields' => [
+                'kind' => ['prop' => 'kind', 'label' => 'Kind of vehicle', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('vehicles.kinds', []))],
+                'make' => ['prop' => 'make', 'label' => 'Company', 'type' => 'text', 'max' => 60, 'hint' => 'The maker, e.g. Maruti, Hyundai, Honda'],
+                'model' => ['prop' => 'model', 'label' => 'Model', 'type' => 'text', 'max' => 60, 'main' => true, 'hint' => 'e.g. Swift Dzire, Creta, Activa'],
+                'year' => ['prop' => 'year', 'label' => 'Year', 'type' => 'number'],
+                'fuel' => ['prop' => 'fuel', 'label' => 'Fuel', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('vehicles.fuels', []))],
+                'gear' => ['prop' => 'transmission', 'label' => 'Gear', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('vehicles.transmissions', []))],
+                'seats' => ['prop' => 'seats', 'label' => 'Seats', 'type' => 'number'],
+                'driver' => ['prop' => 'driverOptions', 'label' => 'Self-drive / driver', 'type' => 'multi', 'options' => self::voiceOptions($this->choices('vehicles.driver_options', []))],
+                'price_day' => ['prop' => 'priceDay', 'label' => 'Price per day', 'type' => 'number', 'main' => true],
+                'price_hour' => ['prop' => 'priceHour', 'label' => 'Price per hour', 'type' => 'number', 'hint' => 'Only when said'],
+                'deposit' => ['prop' => 'deposit', 'label' => 'Deposit', 'type' => 'number', 'hint' => 'Only when said'],
+                'km' => ['prop' => 'kmPerDay', 'label' => 'Km per day', 'type' => 'number', 'hint' => 'Free km per day, only when said'],
+                'features' => ['prop' => 'features', 'label' => 'Features', 'type' => 'multi', 'options' => self::voiceOptions($this->choices('vehicles.features', []))],
+                'about' => ['prop' => 'about', 'label' => 'About the vehicle', 'type' => 'text', 'max' => 3000, 'hint' => 'Only what they said about it, in short sentences'],
+            ],
+        ];
     }
 
     public function render()

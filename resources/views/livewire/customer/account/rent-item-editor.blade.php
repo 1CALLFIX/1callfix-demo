@@ -44,6 +44,8 @@
     @if ($notice) <div role="status" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" data-testid="item-notice">{{ $notice }}</div> @endif
 
     <fieldset @disabled(! $editable || ($blocked && ! $item) || ($zones->isEmpty() && ! $item)) class="space-y-5">
+        {{-- 2026-12-05 (owner): speak it instead of typing; the boxes below fill in. --}}
+        <x-voice-fill :of="$this" title="Say what it is" :example="$sale ? 'Samsung fridge, 8000 rupees, good condition' : 'Sony camera, 800 rupees a day, 5000 deposit'" />
         {{-- 1. Photos --}}
         <section class="space-y-4 rounded-2xl border-2 border-fuchsia-100 bg-white p-4 sm:p-6">
             <div class="flex items-center gap-3"><span class="{{ $step('bg-fuchsia-600') }}">1</span><h2 class="text-lg font-semibold">Photos</h2></div>

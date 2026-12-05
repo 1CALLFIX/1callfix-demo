@@ -5,8 +5,8 @@
         <h1 class="text-2xl font-bold tracking-tight">{{ $isRestaurant ? 'Menu' : 'Products' }}</h1>
         @unless ($creating)
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('seller.products.add-many') }}" wire:navigate class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-blue-600 px-3 text-sm font-bold text-blue-700 hover:bg-blue-50" data-testid="add-many"><x-icon name="photo" class="h-4 w-4" /> Add many (list or photo)</a>
-                <x-ui.button wire:click="startCreate">{{ $isRestaurant ? 'Add a dish' : 'Add a product' }}</x-ui.button>
+                <a href="{{ route('seller.products.add-many') }}" wire:navigate class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-2 border-blue-600 px-3 text-sm font-bold text-blue-700 hover:bg-blue-50" data-testid="add-many">🎤 Add many (speak, list or photo)</a>
+                <x-ui.button wire:click="startCreate">{{ $isRestaurant ? '＋ Add a dish' : '＋ Add a product' }}</x-ui.button>
             </div>
         @endunless
     </div>
@@ -23,6 +23,9 @@
             @elseif ($editingId)
                 <p class="mt-1 text-xs text-slate-500">Price, discount, stock and "show to customers" change at once. A new name, photos, description or category is checked by 1CallFix first; customers see the old ones until then.</p>
             @endif
+            {{-- 2026-12-05 (owner): speak it instead of typing — the boxes below fill in. --}}
+            <x-voice-fill :of="$this" class="mt-3" :title="$isRestaurant ? 'Say the dish' : 'Say the product'"
+                          :example="$isRestaurant ? 'Chicken biryani, 180 rupees, non-veg' : 'Titan watch, 2500 rupees, 3 pieces'" />
             <form wire:submit="save" class="mt-4 grid gap-4 sm:grid-cols-2">
                 <label class="block text-sm sm:col-span-2">
                     <span class="font-medium">Name</span>
@@ -134,9 +137,13 @@
                     @error('uploads.*') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="flex gap-2 sm:col-span-2">
-                    <x-ui.button type="submit" wire:loading.attr="disabled">{{ $editingId ? 'Save changes' : 'Add product' }}</x-ui.button>
-                    <x-ui.button type="button" variant="secondary" wire:click="cancel">Cancel</x-ui.button>
+                {{-- The Save bar stays at the bottom of the phone (ease-of-use rule). --}}
+                <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:col-span-2 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+                    <x-ui.button type="submit" wire:loading.attr="disabled" class="min-h-12 flex-1 sm:flex-none">{{ $editingId ? 'Save changes' : ($isRestaurant ? '✓ Add dish' : '✓ Add product') }}</x-ui.button>
+                    @unless ($editingId)
+                        <x-ui.button type="button" variant="secondary" wire:click="saveAndNext" wire:loading.attr="disabled" class="min-h-12 flex-1 sm:flex-none" data-testid="save-and-next">✓ Save and add next</x-ui.button>
+                    @endunless
+                    <x-ui.button type="button" variant="secondary" wire:click="cancel" class="min-h-12">Cancel</x-ui.button>
                 </div>
             </form>
         </x-ui.card>

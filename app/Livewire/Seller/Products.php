@@ -30,8 +30,52 @@ class Products extends Component
     use InteractsWithSeller;
     use WithFileUploads;
     use WithPagination;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     private const MAX_PHOTOS = 5;
+
+    /** "Save and add next" (2026-12-05): after adding, a fresh form opens straight away for the next one. */
+    public bool $addNext = false;
+
+    protected function voiceForm(): array
+    {
+        $store = $this->shop();
+        $restaurant = $store->isRestaurant();
+        $categories = MarketplaceCategory::with('parent:id,name')->where('module', $store->module)->where('is_active', true)->get(['id', 'name', 'parent_id'])
+            ->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name.' › ' : '').$c->name])->all();
+        $fields = [
+            'name' => ['prop' => 'name', 'label' => 'Name', 'type' => 'text', 'main' => true, 'max' => 150,
+                'hint' => $restaurant ? 'The dish name' : 'The product name as a customer would search it, with the brand when said'],
+            'price' => ['prop' => 'price', 'label' => 'Price', 'type' => 'number', 'main' => true, 'hint' => 'Selling price in rupees for one'],
+            'category' => ['prop' => 'categoryId', 'label' => 'Category', 'type' => 'choice', 'int' => true, 'options' => $categories,
+                'hint' => 'The best-fitting category for this item, even when they did not say one'],
+            'description' => ['prop' => 'description', 'label' => 'Description', 'type' => 'text', 'max' => 3000,
+                'hint' => 'Only details they said (size, colour, material, what is inside, serves how many), as one or two short sentences'],
+            'discount' => ['prop' => 'discountPercent', 'label' => 'Discount', 'type' => 'number', 'hint' => 'Discount percent, only when they said a discount or "off"'],
+        ];
+        if ($restaurant) {
+            $fields['food_type'] = ['prop' => 'foodType', 'label' => 'Veg / non-veg', 'type' => 'choice', 'options' => FoodSettings::FOOD_TYPES,
+                'hint' => 'From what they said, or clear from the dish (chicken, mutton, fish, prawn = non_veg; egg dishes = egg; paneer, dal, veg = veg)'];
+        } elseif (! $this->editingHasChoices) {
+            $fields['stock'] = ['prop' => 'stock', 'label' => 'In stock', 'type' => 'number', 'hint' => 'How many they have, only when said (pieces, numbers, "stock")'];
+        }
+
+        return [
+            'kind' => $restaurant ? 'a dish for their restaurant menu' : 'a product for their shop',
+            'example' => $restaurant ? 'Chicken biryani, 180 rupees, non-veg' : 'Titan watch, 2500 rupees, 3 pieces',
+            'fields' => $fields,
+        ];
+    }
+
+    public function saveAndNext(): void
+    {
+        $this->addNext = true;
+        try {
+            $this->save();
+        } finally {
+            $this->addNext = false;
+        }
+    }
 
     /** Food F1: a new dish gets this many portions; the order flow (F2) stops counting restaurant stock. */
     public const RESTAURANT_STOCK = 9999;
@@ -254,7 +298,12 @@ class Products extends Component
         }
 
         $this->dispatch('seller-scroll-top'); // so the seller sees "Saved."
+        $next = $this->addNext && $product->wasRecentlyCreated;
         $this->resetForm();
+        if ($next) {
+            $this->creating = true; // "Save and add next": a fresh form, the mic ready for the next one
+            $this->flashMessage .= ' Now add the next one.';
+        }
     }
 
     /** 2026-11-03: the seller's products as a CSV that opens in Excel. */
@@ -351,6 +400,7 @@ class Products extends Component
         $this->isActive = true;
         $this->creating = false;
         $this->resetErrorBag();
+        $this->voiceClear();
     }
 
     private function flash(string $message, string $type): void

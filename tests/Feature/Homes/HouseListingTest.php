@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\Rbac\RbacTestHelpers;
 use Tests\Feature\Support\LiveCity;
+use Tests\Feature\Support\FakesVoiceReader;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,7 @@ use Tests\TestCase;
  */
 class HouseListingTest extends TestCase
 {
+    use FakesVoiceReader;
     use RefreshDatabase;
     use LiveCity;
     use RbacTestHelpers;
@@ -453,5 +455,18 @@ class HouseListingTest extends TestCase
         $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
         $this->assertSame(0, HouseListing::whereIn('id', $homes->pluck('id'))->where('is_active', true)->count());
         $this->assertSame('suspended', $owner->fresh()->status);
+    }
+
+    /** Owner 2026-12-05: speak the home; taps and the date fill from the words. */
+    public function test_a_home_is_filled_by_voice(): void
+    {
+        $home = $this->draft();
+        $this->fakeVoice([['type' => 'Flat / apartment', 'size' => '2 BHK', 'rent' => 12000, 'deposit' => 50000, 'maintenance' => null, 'area' => null,
+            'floor' => null, 'facing' => null, 'furnishing' => 'Semi-furnished', 'available' => now()->addDays(5)->toDateString(), 'landmark' => null, 'about' => null]]);
+
+        Livewire::actingAs($home->provider->user)->test(HomeEditor::class, ['listingId' => $home->id])->assertSee('Say your home')
+            ->call('voiceFill', '2 BHK flat 12000 rent 50000 deposit semi furnished available next week')
+            ->assertSet('homeType', 'Flat / apartment')->assertSet('size', '2 BHK')->assertSet('rent', '12000')
+            ->assertSet('furnishing', 'Semi-furnished')->assertSet('availableFrom', now()->addDays(5)->toDateString());
     }
 }

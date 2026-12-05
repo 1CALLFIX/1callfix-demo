@@ -116,6 +116,8 @@
     @if ($notice) <div role="status" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" data-testid="vehicle-notice">{{ $notice }}</div> @endif
 
     <fieldset @disabled(! $editable) class="space-y-5">
+        {{-- 2026-12-05 (owner): speak it instead of typing; the boxes below fill in. --}}
+        <x-voice-fill :of="$this" title="Say your vehicle" example="Swift Dzire car 2020, petrol, manual, 5 seats, 2500 rupees a day" />
         {{-- 1. The vehicle --}}
         <section class="space-y-4 rounded-2xl border-2 border-blue-100 bg-white p-4 sm:p-6">
             <div class="flex items-center gap-3"><span class="{{ $step('bg-blue-600') }}">1</span><h2 class="text-lg font-semibold">Your vehicle</h2></div>

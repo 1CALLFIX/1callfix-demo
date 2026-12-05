@@ -48,6 +48,8 @@
     @if ($notice) <div role="status" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" data-testid="event-notice">{{ $notice }}</div> @endif
 
     <fieldset @disabled(! $editable) class="space-y-5">
+        {{-- 2026-12-05 (owner): speak it instead of typing; the boxes below fill in. --}}
+        <x-voice-fill :of="$this" title="Say the event" example="Music night on 25 December at 7 pm at Sri Krishna hall, ticket 300 rupees, 200 tickets" />
         <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <h2 class="font-semibold">The event</h2>
             <div>

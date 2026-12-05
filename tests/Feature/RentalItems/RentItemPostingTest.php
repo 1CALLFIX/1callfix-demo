@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\Support\LiveCity;
+use Tests\Feature\Support\FakesVoiceReader;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
  */
 class RentItemPostingTest extends TestCase
 {
+    use FakesVoiceReader;
     use RefreshDatabase;
     use LiveCity;
 
@@ -159,5 +161,17 @@ class RentItemPostingTest extends TestCase
         Livewire::actingAs($other)->test(RentItems::class)->call('renew', $item->id);
         $this->assertTrue($item->fresh()->is_active);
         $this->assertSame($item->expires_at->toDateTimeString(), $item->fresh()->expires_at->toDateTimeString());
+    }
+
+    /** Owner 2026-12-05: speak the thing to rent out; the form fills. */
+    public function test_a_thing_to_rent_is_filled_by_voice(): void
+    {
+        $this->fakeVoice([['name' => 'JBL Party Speaker', 'category' => 'Sound and lights', 'condition' => 'Good', 'price' => 600, 'about' => null,
+            'negotiable' => null, 'delivery' => true, 'per' => 'Day', 'deposit' => 2000]]);
+
+        Livewire::actingAs($this->me)->test(RentItemEditor::class)->assertSee('Say what it is')
+            ->call('voiceFill', 'jbl party speaker 600 rupees a day 2000 deposit I can deliver')
+            ->assertSet('name', 'JBL Party Speaker')->assertSet('category', 'Sound and lights')->assertSet('price', '600')
+            ->assertSet('priceUnit', 'Day')->assertSet('deposit', '2000')->assertSet('canDeliver', true);
     }
 }

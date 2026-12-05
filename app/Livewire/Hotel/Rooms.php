@@ -21,6 +21,7 @@ class Rooms extends Component
 {
     use InteractsWithHotel;
     use WithFileUploads;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     public const MAX_PHOTOS = 6;
 
@@ -162,6 +163,27 @@ class Rooms extends Component
     {
         $this->reset('editingId', 'showForm', 'roomName', 'roomDescription', 'beds', 'maxAdults', 'maxChildren', 'inventory', 'price', 'weekendPrice', 'mealPlan', 'nonRefundablePercent', 'newPhotos');
         $this->resetValidation();
+        $this->voiceClear();
+    }
+
+    /** "Speak to fill" (2026-12-05): "Deluxe AC room, 2500 a night, 2 adults, 5 rooms, with breakfast". */
+    protected function voiceForm(): array
+    {
+        return [
+            'kind' => 'a kind of room in their hotel',
+            'example' => 'Deluxe AC room, 2500 rupees a night, 2 adults, 5 rooms, with breakfast',
+            'fields' => [
+                'name' => ['prop' => 'roomName', 'label' => 'Room name', 'type' => 'text', 'main' => true, 'max' => 100, 'hint' => 'For example "Deluxe AC", "Standard Non-AC", "Family Suite"'],
+                'price' => ['prop' => 'price', 'label' => 'Price per night', 'type' => 'number', 'main' => true, 'hint' => 'Normal price for one night in rupees'],
+                'weekend_price' => ['prop' => 'weekendPrice', 'label' => 'Weekend price', 'type' => 'number', 'hint' => 'Only when they said a different weekend price'],
+                'rooms' => ['prop' => 'inventory', 'label' => 'How many rooms', 'type' => 'number', 'hint' => 'How many rooms of this kind they have'],
+                'adults' => ['prop' => 'maxAdults', 'label' => 'Adults', 'type' => 'number', 'hint' => 'Most adults in one room'],
+                'children' => ['prop' => 'maxChildren', 'label' => 'Children', 'type' => 'number', 'hint' => 'Most children in one room'],
+                'beds' => ['prop' => 'beds', 'label' => 'Beds', 'type' => 'text', 'max' => 100, 'hint' => 'For example "1 king bed" or "2 single beds"'],
+                'meals' => ['prop' => 'mealPlan', 'label' => 'Meals', 'type' => 'choice', 'options' => self::MEAL_PLANS],
+                'description' => ['prop' => 'roomDescription', 'label' => 'About the room', 'type' => 'text', 'max' => 2000, 'hint' => 'Only details they said (AC, TV, balcony, view, size), as one or two short sentences'],
+            ],
+        ];
     }
 
     public function render()

@@ -31,6 +31,7 @@ class HomeEditor extends Component
 {
     use InteractsWithHalls;
     use WithFileUploads;
+    use \App\Livewire\Concerns\FillsByVoice;
 
     #[Locked]
     public ?int $listingId = null;
@@ -420,6 +421,31 @@ class HomeEditor extends Component
         ActivityLogger::logModel(auth()->user(), $home, 'Waiting home change withdrawn (Rental portal)');
         $this->mount($home->id);
         $this->notice = 'Change withdrawn.';
+    }
+
+    /** "Speak to fill" (2026-12-05): "2 BHK flat, 12000 rent, 50000 deposit, semi furnished, east facing". */
+    protected function voiceForm(): array
+    {
+        $scope = $this->scope();
+
+        return [
+            'kind' => 'a home or shop for rent',
+            'example' => '2 BHK flat, 12000 rent, 50000 deposit, semi furnished, east facing',
+            'fields' => [
+                'type' => ['prop' => 'homeType', 'label' => 'Kind of home', 'type' => 'choice', 'options' => self::voiceOptions(array_merge($this->choices('homes.types', []), HomeSettings::listIn('homes.commercial_types', $scope)))],
+                'size' => ['prop' => 'size', 'label' => 'Size', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('homes.sizes', [])), 'hint' => 'BHK size'],
+                'rent' => ['prop' => 'rent', 'label' => 'Rent', 'type' => 'number', 'main' => true, 'hint' => 'Rent per month in rupees'],
+                'deposit' => ['prop' => 'deposit', 'label' => 'Deposit', 'type' => 'number', 'hint' => 'Advance / deposit in rupees ("5 months" = 5 times the rent)'],
+                'maintenance' => ['prop' => 'maintenance', 'label' => 'Maintenance', 'type' => 'number', 'hint' => 'Monthly maintenance in rupees, only when said'],
+                'area' => ['prop' => 'area', 'label' => 'Area', 'type' => 'number', 'hint' => 'Built-up area in '.HomeSettings::areaUnit($scope).', only when said'],
+                'floor' => ['prop' => 'floor', 'label' => 'Floor', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('homes.floors', []))],
+                'facing' => ['prop' => 'facing', 'label' => 'Facing', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('homes.facing', []))],
+                'furnishing' => ['prop' => 'furnishing', 'label' => 'Furnishing', 'type' => 'choice', 'options' => self::voiceOptions($this->choices('homes.furnishing', []))],
+                'available' => ['prop' => 'availableFrom', 'label' => 'Available from', 'type' => 'date', 'hint' => '"Now" or "immediately" is today'],
+                'landmark' => ['prop' => 'landmark', 'label' => 'Landmark', 'type' => 'text', 'max' => 160, 'hint' => 'A well-known place nearby, only when said'],
+                'about' => ['prop' => 'about', 'label' => 'About the home', 'type' => 'text', 'max' => 3000, 'hint' => 'Only what they said about it, in short sentences'],
+            ],
+        ];
     }
 
     public function render()
