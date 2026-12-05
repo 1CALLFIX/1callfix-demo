@@ -169,9 +169,16 @@ const NativeSpeech = inNativeApp && window.Capacitor?.isPluginAvailable?.('Speec
     ? window.Capacitor.Plugins?.SpeechRecognition
     : null;
 const SpeechRecognition = inNativeApp ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
-if (SpeechRecognition || NativeSpeech) {
-    document.documentElement.classList.add('cf-voice');
+// A Livewire page change (wire:navigate, e.g. the partner bottom bar) copies the new page's <html> attributes over
+// ours, which dropped cf-voice and hid every mic until a full reload (found 2026-12-05 filming speak-to-fill), so
+// it is set again after each one.
+function markVoice() {
+    if (SpeechRecognition || NativeSpeech) {
+        document.documentElement.classList.add('cf-voice');
+    }
 }
+markVoice();
+document.addEventListener('livewire:navigated', markVoice);
 
 // One go of listening in the app: ask for the microphone the first time, then Google's own "Speak now" box
 // listens and closes by itself. Resolves with the words, '' when nothing was heard, or throws 'blocked'.
