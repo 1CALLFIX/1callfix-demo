@@ -14,8 +14,8 @@ use Throwable;
  *
  * A form describes its fields (see FillsByVoice::voiceForm): key => [prop, label, type, options?, hint?, main?], where
  * type is text | number | choice | multi | bool | date | datetime. Claude reads the words when ANTHROPIC_API_KEY is set (same
- * request shape as ProductPhotoReader); without a key, or when the call fails, a simple reader takes the first amount
- * as the price and the rest as the name, so the mic always does something useful.
+ * request shape as ProductPhotoReader); without a key, or when the call fails, the free rules of PlainVoiceReader fill
+ * the name, the price and whatever else they recognise, so the mic always does something useful at no cost.
  *
  * @return list<array<string, mixed>> one entry per item said, values already checked against the form (null = not said)
  */
@@ -213,39 +213,12 @@ class VoiceItemReader
     }
 
     /**
-     * No AI: "Titan watch 2500 rupees" → name "Titan watch", price 2500. In a list form, items are split at commas, new
-     * lines, "next" and "and then". Only the form's main text field and main number field are filled.
+     * No AI: the free rules in PlainVoiceReader ("Titan watch 2500 rupees 3 pieces" → name, price and stock).
      *
      * @return list<array<string, mixed>>
      */
     public function simpleRead(array $form, string $words): array
     {
-        $textKey = collect($form['fields'])->filter(fn ($f) => $f['type'] === 'text' && ! empty($f['main']))->keys()->first();
-        $numberKey = collect($form['fields'])->filter(fn ($f) => $f['type'] === 'number' && ! empty($f['main']))->keys()->first();
-        $parts = ($form['many'] ?? false)
-            ? preg_split('/\s*(?:[,;\n]|\bnext\b|\band then\b)\s*/iu', $words)
-            : [$words];
-
-        $items = [];
-        foreach ($parts as $part) {
-            $part = trim((string) $part);
-            if ($part === '') {
-                continue;
-            }
-            $item = [];
-            if ($numberKey && preg_match('/(?:₹|rs\.?\s*)?(\d[\d,]*(?:\.\d+)?)/iu', $part, $m)) {
-                $item[$numberKey] = (float) str_replace(',', '', $m[1]);
-                $part = str_replace($m[0], ' ', $part);
-            }
-            $name = trim(preg_replace(['/\b(?:rupees?|rs|only|price|is|at|for)\b|₹|\/-/iu', '/\s+/u'], ['', ' '], $part), " \t-:,.");
-            if ($textKey && $name !== '') {
-                $item[$textKey] = mb_convert_case($name, MB_CASE_TITLE, 'UTF-8');
-            }
-            if ($item !== []) {
-                $items[] = $item;
-            }
-        }
-
-        return $items;
+        return app(PlainVoiceReader::class)->read($form, $words);
     }
 }

@@ -266,4 +266,17 @@ class HotelPartnerPortalTest extends TestCase
         $page->call('save')->assertHasNoErrors();
         $this->assertSame(5, (int) $hotel->roomTypes()->firstWhere('name', 'Deluxe AC')->total_inventory);
     }
+
+    public function test_without_the_ai_key_the_free_reader_still_fills_a_room_by_voice(): void
+    {
+        config(['services.ai.anthropic.api_key' => '']);
+        \Illuminate\Support\Facades\Http::fake();
+        [$owner] = $this->hotelOwner();
+
+        Livewire::actingAs($owner)->test(Rooms::class)->call('add')
+            ->call('voiceFill', 'Deluxe AC room with breakfast twenty five hundred per night 2 adults 1 king size bed 5 rooms')
+            ->assertSet('roomName', 'Deluxe AC Room')->assertSet('price', '2500')->assertSet('inventory', '5')
+            ->assertSet('maxAdults', '2')->assertSet('beds', '1 king bed')->assertSet('mealPlan', 'breakfast');
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+    }
 }
