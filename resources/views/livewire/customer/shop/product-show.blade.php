@@ -67,6 +67,15 @@
             <div>
                 <a href="{{ route('customer.shop.store', [$city->slug, $store->slug]) }}" wire:navigate class="text-sm font-semibold uppercase tracking-wide text-[var(--mod-ink)]">{{ $store->name }}</a>
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $product->name }}</h1>
+                {{-- Shop types (owner 2026-12-06): brand, model, warranty, and a pharmacy's "prescription needed". --}}
+                @if ($product->brand || $product->model || $product->warranty || $product->needs_prescription)
+                    <div class="mt-2 flex flex-wrap gap-2 text-xs" data-testid="product-facts">
+                        @if ($product->brand)<span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{{ $t('shop.product.brand') }}: <b>{{ $product->brand }}</b></span>@endif
+                        @if ($product->model)<span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{{ $t('shop.product.model') }}: <b>{{ $product->model }}</b></span>@endif
+                        @if ($product->warranty)<span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">🛡️ {{ $t('shop.product.warranty') }}: <b>{{ $product->warranty }}</b></span>@endif
+                        @if ($product->needs_prescription)<span class="rounded-full bg-red-50 px-3 py-1 font-semibold text-red-800">℞ {{ $t('shop.product.prescription') }}</span>@endif
+                    </div>
+                @endif
 
                 {{-- Shop Phase A 2026-11-02: price block like the big marketplaces: offer price, % off, the price before,
                      "Inclusive of all taxes", the unit, and the online-only offer note. --}}

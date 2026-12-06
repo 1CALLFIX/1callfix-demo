@@ -158,6 +158,16 @@
         <label class="flex items-center gap-2 text-sm mb-3">
             <input type="checkbox" wire:model="editPrescriptionRequired"> Requires prescription upload (Pharmacy)
         </label>
+        <label class="block text-sm mb-3">
+            <span class="font-medium">Kind of shop</span>
+            <select wire:model="editShopType" class="mt-1 border rounded px-3 py-2 text-sm w-full" data-testid="edit-shop-type">
+                <option value="">Not chosen</option>
+                @foreach (\App\Support\ShopTypes::TYPES as $key => $t)
+                    <option value="{{ $key }}">{{ $t['icon'] }} {{ $t['label'] }}{{ $showEditModal && ! \App\Support\ShopTypes::isOpen($key) ? ' (not open yet)' : '' }}</option>
+                @endforeach
+            </select>
+            @error('editShopType') <span class="text-red-700">{{ $message }}</span> @enderror
+        </label>
         <x-slot:footer>
             <x-ui.button variant="secondary" wire:click="closeEditModal">Cancel</x-ui.button>
             <x-ui.button wire:click="saveEdit">Save</x-ui.button>

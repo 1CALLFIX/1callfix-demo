@@ -15,6 +15,18 @@
         <div role="status" @class(['rounded-lg px-4 py-2.5 text-sm', 'bg-emerald-50 text-emerald-800' => $flashType === 'success', 'bg-red-50 text-red-800' => $flashType !== 'success'])>{{ $flashMessage }}</div>
     @endif
 
+    {{-- Owner 2026-12-06 (target: 90% add products without help): asked once, after the first product. --}}
+    @if ($askHelp)
+        <div class="rounded-2xl border-2 border-violet-200 bg-violet-50 p-4" data-testid="help-question">
+            <p class="font-semibold text-violet-950">Quick question: did anyone help you add your first product?</p>
+            <p class="mt-0.5 text-sm text-violet-900">Your answer helps us make adding products easier for every shop.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" wire:click="answerHelp('self')" class="min-h-11 rounded-lg bg-violet-700 px-4 text-sm font-bold text-white">No, I did it myself</button>
+                <button type="button" wire:click="answerHelp('helped')" class="min-h-11 rounded-lg border-2 border-violet-300 bg-white px-4 text-sm font-bold text-violet-800">Yes, someone helped me</button>
+            </div>
+        </div>
+    @endif
+
     @if ($creating)
         <x-ui.card>
             <h2 class="text-lg font-semibold">{{ $isRestaurant ? ($editingId ? 'Edit dish' : 'New dish') : ($editingId ? 'Edit product' : 'New product') }}</h2>
@@ -23,10 +35,14 @@
             @elseif ($editingId)
                 <p class="mt-1 text-xs text-slate-500">Price, discount, stock and "show to customers" change at once. A new name, photos, description or category is checked by 1CallFix first; customers see the old ones until then.</p>
             @endif
+            @if ($needsShopType && ! $editingId)
+                @include('livewire.seller.partials.shop-type-picker')
+            @else
             {{-- 2026-12-05 (owner): speak it instead of typing — the boxes below fill in. --}}
             <x-voice-fill :of="$this" class="mt-3" :title="$isRestaurant ? 'Say the dish' : 'Say the product'"
-                          :example="$isRestaurant ? 'Chicken biryani, 180 rupees, non-veg' : 'Titan watch, 2500 rupees, 3 pieces'" />
+                          :example="$isRestaurant ? 'Chicken biryani, 180 rupees, non-veg' : $typeInfo['example']" />
             <form wire:submit="save" class="mt-4 grid gap-4 sm:grid-cols-2">
+                @if ($isRestaurant)
                 <label class="block text-sm sm:col-span-2">
                     <span class="font-medium">Name</span>
                     <input type="text" wire:model="name" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" placeholder="What customers search for">
@@ -98,6 +114,9 @@
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" wire:model="isActive" class="h-5 w-5 rounded border-slate-300"> <span class="font-medium">Show to customers</span>
                 </label>
+                @else
+                    @include('livewire.seller.partials.product-quick-fields')
+                @endif
 
                 <div class="sm:col-span-2">
                     <p class="text-sm font-medium">Photos <span class="font-normal text-slate-500">(up to {{ $maxPhotos }})</span></p>
@@ -146,6 +165,7 @@
                     <x-ui.button type="button" variant="secondary" wire:click="cancel" class="min-h-12">Cancel</x-ui.button>
                 </div>
             </form>
+            @endif
         </x-ui.card>
     @endif
 
@@ -222,6 +242,7 @@
                         @endif
                         <div class="flex gap-3 text-xs">
                             <button type="button" wire:click="edit({{ $p->id }})" class="font-medium text-blue-700">Edit</button>
+                            <button type="button" wire:click="copy({{ $p->id }})" class="font-medium text-blue-700" data-testid="copy-{{ $p->id }}">Copy</button>
                             <a href="{{ route('seller.products.choices', $p->id) }}" wire:navigate class="font-medium text-blue-700">Units &amp; choices</a>
                             <button type="button" wire:click="toggleActive({{ $p->id }})" class="font-medium text-slate-600">{{ $p->is_active ? 'Hide' : 'Show' }}</button>
                             <button type="button" wire:click="delete({{ $p->id }})" wire:confirm="Remove {{ $p->name }}?" class="font-medium text-red-700">Remove</button>

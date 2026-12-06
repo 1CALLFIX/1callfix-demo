@@ -48,6 +48,9 @@ class Shop extends Component
     /** E-commerce Phase 5: printed on the seller's tax invoices. */
     public string $gstin = '';
     public string $pan = '';
+    /** Shop types (owner 2026-12-06, App\Support\ShopTypes): what the shop sells, and a pharmacy's drug licence number. */
+    public string $shopType = '';
+    public string $drugLicence = '';
 
     /** Food F1 (restaurants only). */
     public string $fssai = '';
@@ -77,6 +80,8 @@ class Shop extends Component
         $this->freeDeliveryAbove = $store->free_delivery_above_amount !== null ? (string) (float) $store->free_delivery_above_amount : '';
         $this->gstin = (string) $store->gstin;
         $this->pan = (string) $store->pan;
+        $this->shopType = (string) $store->shop_type;
+        $this->drugLicence = (string) $store->drug_licence;
         if ($store->isRestaurant()) {
             $this->fssai = (string) $store->fssai_number;
             $this->cuisines = $store->cuisineList();
@@ -91,7 +96,7 @@ class Shop extends Component
 
         // A change waiting for approval shows in the form, so saving other details never drops it.
         if ($pending = app(PendingChangeService::class)->pendingFor($store)) {
-            foreach (['address_line' => 'addressLine', 'gstin' => 'gstin', 'pan' => 'pan', 'fssai_number' => 'fssai'] as $field => $prop) {
+            foreach (['address_line' => 'addressLine', 'gstin' => 'gstin', 'pan' => 'pan', 'fssai_number' => 'fssai', 'drug_licence' => 'drugLicence'] as $field => $prop) {
                 if (array_key_exists($field, $pending->new_values)) {
                     $this->{$prop} = (string) $pending->new_values[$field];
                 }
@@ -146,6 +151,9 @@ class Shop extends Component
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'gstin' => ['nullable', 'string', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/'],
             'pan' => ['nullable', 'string', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
+            // A closed kind (pharmacy) can be kept when an admin set it, never picked here.
+            'shopType' => ['nullable', 'in:'.implode(',', array_unique(array_filter([...\App\Support\ShopTypes::pickable(),$store->shop_type])))],
+            'drugLicence' => ['nullable', 'string', 'max:60'],
         ], ['gstin.regex' => 'Enter the 15-character GSTIN in capitals.', 'pan.regex' => 'Enter the 10-character PAN in capitals.'], ['addressLine' => 'address', 'minimumOrder' => 'minimum order', 'deliveryFee' => 'delivery fee', 'freeDeliveryAbove' => 'free delivery above']);
 
         if ($store->isRestaurant()) {
@@ -172,6 +180,10 @@ class Shop extends Component
             'gstin' => strtoupper(trim($this->gstin)) ?: null,
             'pan' => strtoupper(trim($this->pan)) ?: null,
         ];
+        if (! $store->isRestaurant()) {
+            $fields['shop_type'] = $this->shopType ?: null;
+            $fields['drug_licence'] = ($this->shopType === 'pharmacy' ? strtoupper(trim($this->drugLicence)) : '') ?: null;
+        }
         if ($this->logo) {
             if ($store->logo && ! str_contains($store->logo, '://')) {
                 Storage::disk('public')->delete($store->logo);

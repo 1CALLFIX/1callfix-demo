@@ -53,6 +53,8 @@ class Manage extends Component
     public bool $editIsActive = true;
     public bool $editIsOpen = true;
     public bool $editPrescriptionRequired = false;
+    /** Shop types (owner 2026-12-06): what the shop sells; decides its Add a product form. */
+    public string $editShopType = '';
 
     public function mount(): void
     {
@@ -157,6 +159,7 @@ class Manage extends Component
         $this->editIsActive = $store->is_active;
         $this->editIsOpen = $store->is_open;
         $this->editPrescriptionRequired = $store->prescription_required;
+        $this->editShopType = (string) $store->shop_type;
         $this->showEditModal = true;
     }
 
@@ -170,11 +173,22 @@ class Manage extends Component
         $store = $this->scopedStoresQuery()->find($this->editStoreId);
         abort_if(! $store, 404);
 
-        $this->validate(['editName' => 'required|string|max:255']);
+        $this->validate([
+            'editName' => 'required|string|max:255',
+            'editShopType' => ['nullable', 'in:'.implode(',', array_keys(\App\Support\ShopTypes::TYPES))],
+        ]);
+        // Pharmacy stays closed until Shop Settings opens it (owner 2026-12-06): a live shop cannot become one before.
+        if ($this->editShopType !== '' && $this->editShopType !== (string) $store->shop_type
+            && $store->approval_status === 'approved' && ! \App\Support\ShopTypes::isOpen($this->editShopType)) {
+            $this->addError('editShopType', 'Pharmacy shops are not open yet (Shop Settings).');
+
+            return;
+        }
 
         $store->update([
             'name' => $this->editName, 'is_active' => $this->editIsActive,
             'is_open' => $this->editIsOpen, 'prescription_required' => $this->editPrescriptionRequired,
+            'shop_type' => $store->isRestaurant() ? $store->shop_type : ($this->editShopType ?: null),
         ]);
 
         $this->showEditModal = false;
@@ -201,6 +215,18 @@ class Manage extends Component
         // Food F1: no restaurant is approved without its FSSAI licence while Food Settings needs it.
         if ($store->missingFssai()) {
             session()->flash('error', "{$store->name} has no FSSAI licence number yet. The restaurant adds it on its Restaurant page, then approve.");
+
+            return;
+        }
+
+        // Pharmacy (owner 2026-12-06): closed until Shop Settings opens it, and never without its drug licence number.
+        if ($store->shop_type && ! \App\Support\ShopTypes::isOpen($store->shop_type)) {
+            session()->flash('error', "{$store->name} is a pharmacy. Pharmacy shops are not open yet (Shop Settings → Pharmacy shops can open).");
+
+            return;
+        }
+        if ($store->shop_type === 'pharmacy' && blank($store->drug_licence)) {
+            session()->flash('error', "{$store->name} has no drug licence number yet. The shop adds it in Shop details, then approve.");
 
             return;
         }

@@ -74,6 +74,7 @@ class AdminNav
                 'items' => [
                     ['label' => 'Shop Orders', 'route' => 'admin.marketplace-orders.index', 'params' => ['moduleFilter' => 'shop'], 'icon' => 'clipboard', 'permission' => 'marketplace_orders.view'],
                     ['label' => 'Stores', 'route' => 'admin.stores.index', 'icon' => 'building', 'permission' => 'stores.manage'],
+                    ['label' => 'Shop ease report', 'route' => 'admin.shop-ease', 'icon' => 'chart-bar', 'permission' => 'stores.manage'],
                     ['label' => 'Products', 'route' => 'admin.products.index', 'icon' => 'wrench', 'permission' => 'products.manage'],
                     ['label' => 'Marketplace Categories', 'route' => 'admin.marketplace-categories.index', 'icon' => 'wrench', 'permission' => 'marketplace_categories.manage'],
                     ['label' => 'Changes to approve', 'route' => 'admin.change-approvals.index', 'icon' => 'check-circle', 'permission' => 'products.manage'],

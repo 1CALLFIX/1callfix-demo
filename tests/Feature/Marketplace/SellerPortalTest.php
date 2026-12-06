@@ -241,6 +241,7 @@ class SellerPortalTest extends TestCase
     {
         \Illuminate\Support\Facades\Storage::fake('public');
         $img = fn (string $n) => \Illuminate\Http\UploadedFile::fake()->image($n, 400, 400);
+        $this->w['store']->update(['shop_type' => 'general']); // a shop with no kind is asked "What do you sell?" first
         $c = Livewire::actingAs($this->sellerUser())->test(Products::class)->call('startCreate')
             ->assertSee('Add photo')->assertDontSee('Choose Files')
             ->set('newUploads', [$img('a.jpg'), $img('b.jpg')])->assertCount('uploads', 2)

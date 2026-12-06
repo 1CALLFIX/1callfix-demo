@@ -690,6 +690,11 @@ final class SiteText
         'shop.promise.delivery' => ['shop', 'Delivery promise (:time, e.g. 6:30 PM)', 'Delivered by about :time today', 'ఈరోజు సుమారు :time కల్లా డెలివరీ'],
         'shop.promise.pickup' => ['shop', 'Pickup promise (:time)', 'Ready to collect by about :time', 'సుమారు :time కల్లా తీసుకోవడానికి సిద్ధం'],
         'shop.product.about' => ['shop', 'Description heading', 'About this item', 'ఈ వస్తువు గురించి'],
+        // Shop types (owner 2026-12-06): the few details each kind of shop gives.
+        'shop.product.brand' => ['shop', 'Brand label', 'Brand', 'బ్రాండ్'],
+        'shop.product.model' => ['shop', 'Model label', 'Model', 'మోడల్'],
+        'shop.product.warranty' => ['shop', 'Warranty label', 'Warranty', 'వారంటీ'],
+        'shop.product.prescription' => ['shop', 'Prescription needed badge', 'Prescription needed', 'ప్రిస్క్రిప్షన్ అవసరం'],
         'shop.product.sold_by' => ['shop', 'Trust line 1 (:shop, :city)', 'Sold and packed by :shop, :city.', ':city లోని :shop అమ్మి, ప్యాక్ చేస్తుంది.'],
         'shop.product.delivered_by' => ['shop', 'Trust line 2', 'Delivered by a 1CallFix rider with a code you give at the door, or pick it up at the shop.', 'మీరు ఇంటి వద్ద ఇచ్చే కోడ్‌తో 1CallFix రైడర్ డెలివరీ చేస్తారు, లేదా షాప్ వద్ద తీసుకోండి.'],
         'shop.product.returns' => ['shop', 'Trust line 3 (:days)', 'Damaged or wrong item? Return it within :days days of delivery.', 'దెబ్బతిన్న లేదా తప్పు వస్తువా? డెలివరీ అయిన :days రోజుల్లో తిరిగి ఇవ్వండి.'],

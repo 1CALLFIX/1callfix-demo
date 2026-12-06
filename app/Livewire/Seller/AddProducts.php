@@ -51,6 +51,15 @@ class AddProducts extends Component
     /** The list to check: key => [name, category_id, price, stock, unit_value, unit, food_type, from]. */
     public array $rows = [];
 
+    /** When this page opened (server clock): the Ease report times adding many (owner 2026-12-06, 10 products in 15 minutes). */
+    #[\Livewire\Attributes\Locked]
+    public ?int $openedAt = null;
+
+    public function mount(): void
+    {
+        $this->openedAt = now()->getTimestamp();
+    }
+
     /** 2026-12-05: a whole list said at once ("Chicken biryani 180, veg biryani 150, …") joins the list to check. */
     protected function voiceForm(): array
     {
@@ -300,12 +309,22 @@ class AddProducts extends Component
                 'tax_percent' => 0,
                 'is_active' => true,
                 'is_approved' => ! $waits,
+                'added_via' => in_array($row['from'] ?? '', ['voice', 'list', 'photo'], true) ? $row['from'] : 'many',
             ]);
             $existing->put(mb_strtolower($name), true);
             $added[] = $product->id;
             unset($this->rows[$key]);
         }
-        ActivityLogger::logModel(auth()->user(), $store, 'Seller added products in bulk', ['added' => count($added), 'skipped' => count($skipped)]);
+        // The Ease report (owner 2026-12-06): the time since this page opened, or since the last batch, shared by the
+        // products added now. Over an hour = the page was left open, not counted.
+        $elapsed = $this->openedAt !== null ? now()->getTimestamp() - $this->openedAt : null;
+        if ($added && $elapsed !== null && $elapsed >= 0 && $elapsed <= 3600) {
+            Product::whereIn('id', $added)->update(['add_seconds' => intdiv($elapsed, count($added))]);
+        }
+        if ($added) {
+            $this->openedAt = now()->getTimestamp();
+        }
+        ActivityLogger::logModel(auth()->user(), $store, 'Seller added products in bulk', ['added' => count($added), 'skipped' => count($skipped), 'seconds' => $elapsed]);
 
         $message = count($added).' products added'.match (true) {
             $waiting === 0 => '.',

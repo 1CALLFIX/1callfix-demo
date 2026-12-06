@@ -6,7 +6,7 @@
     @once
         <script src="{{ asset('js/social-share.js') }}?v={{ config('app.version') }}" defer data-navigate-once></script>
     @endonce
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-4" data-share-my-business>
+    <section id="share-my-business" class="mt-6 scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4" data-share-my-business>
         <h2 class="text-base font-bold text-slate-900">📣 Share your business</h2>
         <p class="mt-1 text-sm text-slate-600">Post your page on your WhatsApp, Facebook or Instagram. More shares bring more orders.</p>
         <div class="mt-3 space-y-3">

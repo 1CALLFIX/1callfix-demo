@@ -29,6 +29,8 @@ class Store extends Model
         'name', 'slug', 'description', 'logo', 'cover_image',
         'address_line', 'lat', 'lng', 'phone', 'gstin', 'pan',
         'is_open', 'is_active', 'prescription_required',
+        // Shop types (2026-12-06, AppSupportShopTypes) and a pharmacy's drug licence number.
+        'shop_type', 'drug_licence',
         'approval_status', 'approval_note', 'approved_at', 'approved_by',
         'tax_percent', 'minimum_order_amount', 'delivery_fee_flat', 'free_delivery_above_amount',
         // Food F1 (restaurants)
@@ -42,6 +44,7 @@ class Store extends Model
         'is_open' => 'boolean',
         'is_active' => 'boolean',
         'prescription_required' => 'boolean',
+        'first_add_help_at' => 'datetime',
         'approved_at' => 'datetime',
         'busy_until' => 'datetime',
         'prep_minutes' => 'integer',

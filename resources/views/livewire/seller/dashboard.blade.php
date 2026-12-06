@@ -100,12 +100,8 @@
         </a>
     @endif
 
-    @if ($productCount === 0)
-        <x-ui.card>
-            <p class="font-semibold">Add your first product</p>
-            <p class="mt-1 text-sm text-slate-600">Name, price, stock and a photo is all it takes.</p>
-            <a href="{{ route('seller.products', ['new' => 1]) }}" wire:navigate class="mt-3 inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white">Add a product</a>
-        </x-ui.card>
+    @if ($firstSteps)
+        @include('livewire.seller.partials.first-steps')
     @endif
 
     @if ($lowStock->isNotEmpty())

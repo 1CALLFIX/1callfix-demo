@@ -220,6 +220,8 @@ Route::middleware(['auth', \Illuminate\Session\Middleware\AuthenticateSession::c
         Route::get('/hall-bookings', \App\Livewire\HallBookings\Index::class)->name('admin.hall-bookings.index');
         Route::get('/hall-damage-claims', \App\Livewire\Halls\DamageClaims::class)->name('admin.hall-damage-claims.index');
         Route::get('/stores', StoresManage::class)->name('admin.stores.index');
+        // Shop ease report (owner 2026-12-06): one product in 5 min, ten in 15 min, 90% without help.
+        Route::get('/shop-ease', \App\Livewire\Stores\ShopEase::class)->name('admin.shop-ease');
         Route::get('/marketplace-categories', MarketplaceCategoriesManage::class)->name('admin.marketplace-categories.index');
         Route::get('/products', ProductsManage::class)->name('admin.products.index');
         Route::get('/change-approvals', \App\Livewire\MarketplaceOrders\ChangeApprovals::class)->name('admin.change-approvals.index');

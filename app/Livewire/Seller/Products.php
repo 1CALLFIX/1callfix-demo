@@ -11,7 +11,9 @@ use App\Services\Catalog\ProductApproval;
 use App\Services\PendingChangeService;
 use App\Support\FoodSettings;
 use App\Support\MarketplaceSettings;
+use App\Support\ShopTypes;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -31,7 +33,9 @@ class Products extends Component
     use InteractsWithSeller;
     use WithFileUploads;
     use WithPagination;
-    use \App\Livewire\Concerns\FillsByVoice;
+    use \App\Livewire\Concerns\FillsByVoice {
+        voiceFilledMessage as private voiceFilledText;
+    }
 
     private const MAX_PHOTOS = 5;
 
@@ -61,9 +65,33 @@ class Products extends Component
             $fields['stock'] = ['prop' => 'stock', 'label' => 'In stock', 'type' => 'number', 'hint' => 'How many they have, only when said (pieces, numbers, "stock")'];
         }
 
+        // Shop types (2026-12-06): the boxes this kind of shop sees first can be said too.
+        $type = ShopTypes::of($store);
+        $info = ShopTypes::get($type);
+        if (! $restaurant) {
+            if (ShopTypes::has($type, 'brand')) {
+                $fields['brand'] = ['prop' => 'brand', 'label' => 'Brand', 'type' => 'text', 'max' => 80, 'hint' => 'The maker (Samsung, Philips, boAt), only when said'];
+                $fields['model'] = ['prop' => 'model', 'label' => 'Model', 'type' => 'text', 'max' => 80, 'hint' => 'The model name or number after the brand, only when said'];
+                $fields['warranty'] = ['prop' => 'warranty', 'label' => 'Warranty', 'type' => 'choice', 'options' => array_combine($info['warranties'], $info['warranties']),
+                    'hint' => 'Only when they said a warranty'];
+            }
+            if (ShopTypes::has($type, 'size') && ! $this->editingHasChoices) {
+                $units = ShopTypes::units($type);
+                $fields['unit_value'] = ['prop' => 'unitValue', 'label' => 'Size', 'type' => 'number', 'hint' => 'The amount in one pack (5 for "5 kg")'];
+                $fields['unit'] = ['prop' => 'unit', 'label' => 'Unit', 'type' => 'choice', 'options' => array_combine($units, $units), 'hint' => 'The unit of that amount'];
+            }
+            if (ShopTypes::has($type, 'sizes') && ! $this->editingId) {
+                $fields['sizes'] = ['prop' => 'sizes', 'label' => 'Sizes', 'type' => 'multi', 'options' => array_combine($info['sizes'], $info['sizes']), 'hint' => 'Every size they said they have'];
+                $fields['colours'] = ['prop' => 'colours', 'label' => 'Colours', 'type' => 'multi', 'options' => array_combine($info['colours'], $info['colours']), 'hint' => 'Every colour they said they have'];
+            }
+            if (ShopTypes::has($type, 'prescription')) {
+                $fields['needs_prescription'] = ['prop' => 'needsPrescription', 'label' => 'Prescription needed', 'type' => 'bool', 'hint' => 'True only when they said a prescription is needed'];
+            }
+        }
+
         return [
-            'kind' => $restaurant ? 'a dish for their restaurant menu' : 'a product for their shop',
-            'example' => $restaurant ? 'Chicken biryani, 180 rupees, non-veg' : 'Titan watch, 2500 rupees, 3 pieces',
+            'kind' => $restaurant ? 'a dish for their restaurant menu' : 'a product for their '.mb_strtolower($info['label']).' shop',
+            'example' => $restaurant ? 'Chicken biryani, 180 rupees, non-veg' : $info['example'],
             'fields' => $fields,
         ];
     }
@@ -117,6 +145,108 @@ class Products extends Component
     /** What of the product being edited is waiting for approval ("Name, Photos"), shown above the form. */
     public string $editingPending = '';
 
+    /*
+     * Shop types (owner 2026-12-06, App\Support\ShopTypes): the few boxes each kind of shop sees first.
+     * Grocery / beauty: size (amount + unit). Clothing: sizes and colours, made into choices with "how many of each".
+     * Electronics: brand, model, warranty (the name is made from brand + model). Pharmacy: prescription needed.
+     */
+    public string $brand = '';
+    public string $model = '';
+    public string $warranty = '';
+    public string $unitValue = '';
+    public string $unit = '';
+    public array $sizes = [];
+    public array $colours = [];
+    public string $otherColours = '';
+    public bool $needsPrescription = false;
+
+    /** When the Add form opened (server clock) and which product it copies: the Ease report times every new product. */
+    #[\Livewire\Attributes\Locked]
+    public ?int $openedAt = null;
+
+    #[\Livewire\Attributes\Locked]
+    public ?int $copiedFrom = null;
+
+    /** The mic filled this form (added_via = voice). */
+    public bool $voiceUsed = false;
+
+    /** Clothing: the most size × colour combinations one quick add makes (the Units & choices page allows the same). */
+    public const MAX_COMBINATIONS = 100;
+
+    public function mount(): void
+    {
+        if ($this->creating) {
+            $this->openForm(); // arrived with ?new=1 (dashboard "Add a product")
+        }
+    }
+
+    private function openForm(): void
+    {
+        $this->openedAt = now()->getTimestamp();
+        $this->categoryId ??= ShopTypes::defaultCategoryId($this->shop());
+    }
+
+    /** The one-tap "What do you sell?" (owner 2026-12-06). A closed kind (pharmacy) cannot be picked here. */
+    public function chooseShopType(string $type): void
+    {
+        $store = $this->shop();
+        if ($store->isRestaurant() || ! in_array($type, ShopTypes::pickable(), true)) {
+            return;
+        }
+        $store->update(['shop_type' => $type]);
+        ActivityLogger::logModel(auth()->user(), $store, 'Seller chose the kind of shop', ['shop_type' => $type]);
+        $this->categoryId = ShopTypes::defaultCategoryId($store);
+        $this->flash('Done. Your form now asks only what a '.mb_strtolower(ShopTypes::get($type)['label']).' needs.', 'success');
+    }
+
+    /** "Copy": a new product with this one's details, for the next size, colour or model (owner 2026-12-06). */
+    public function copy(int $productId): void
+    {
+        $product = $this->ownProduct($productId);
+        $this->resetForm();
+        $this->name = $product->name;
+        $this->description = (string) $product->description;
+        $this->categoryId = $product->marketplace_category_id;
+        $this->price = (string) (float) $product->price;
+        $this->discountPercent = $product->discount_percent !== null ? (string) (float) $product->discount_percent : '';
+        $this->maxCartQuantity = $product->maximum_cart_quantity !== null ? (string) $product->maximum_cart_quantity : '';
+        $this->brand = (string) $product->brand;
+        $this->model = (string) $product->model;
+        $this->warranty = (string) $product->warranty;
+        $this->unitValue = $product->unit_value !== null ? (string) (float) $product->unit_value : '';
+        $this->unit = (string) $product->unit;
+        $this->needsPrescription = (bool) $product->needs_prescription;
+        $this->foodType = (string) $product->food_type;
+        $this->photos = $product->images ?? [];
+        $variants = $product->option_names ? $product->variants()->where('is_active', true)->get() : collect();
+        $this->sizes = $variants->pluck('options.Size')->filter()->unique()->values()->all();
+        $this->colours = $variants->pluck('options.Colour')->filter()->unique()->values()->all();
+        $this->stock = (string) ($variants->isNotEmpty() ? (int) $variants->first()->stock : $product->stock);
+        $this->creating = true;
+        $this->openedAt = now()->getTimestamp();
+        $this->copiedFrom = $product->id;
+        $this->flash('Copied “'.$product->name.'”. Change what is different (name, size, colour, price), then Save.', 'success');
+        $this->dispatch('seller-scroll-top');
+    }
+
+    /** The one-tap question after the first product (owner 2026-12-06, the 90% target). Asked once. */
+    public function answerHelp(string $answer): void
+    {
+        $store = $this->shop();
+        if (! in_array($answer, ['self', 'helped'], true) || $store->first_add_help !== null) {
+            return;
+        }
+        $store->forceFill(['first_add_help' => $answer, 'first_add_help_at' => now()])->save();
+        $this->flash($answer === 'self' ? 'Thank you! Well done.' : 'Thank you. We will keep making it easier.', 'success');
+    }
+
+    protected function voiceFilledMessage(array $filled): string
+    {
+        $this->voiceUsed = true;
+
+        return $this->voiceFilledText($filled);
+    }
+
     public function updatedNewUploads(): void
     {
         $this->validate(['newUploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096']], [], ['newUploads.*' => 'photo']);
@@ -146,6 +276,7 @@ class Products extends Component
     {
         $this->resetForm();
         $this->creating = true;
+        $this->openForm();
         $this->dispatch('seller-scroll-top');
     }
 
@@ -162,6 +293,12 @@ class Products extends Component
         $this->stock = (string) $product->stock;
         $this->maxCartQuantity = $product->maximum_cart_quantity !== null ? (string) $product->maximum_cart_quantity : '';
         $this->isActive = (bool) $product->is_active;
+        $this->brand = (string) $product->brand;
+        $this->model = (string) $product->model;
+        $this->warranty = (string) $product->warranty;
+        $this->unitValue = $product->unit_value !== null ? (string) (float) $product->unit_value : '';
+        $this->unit = (string) $product->unit;
+        $this->needsPrescription = (bool) $product->needs_prescription;
         $this->editingHasChoices = ! empty($product->option_names);
         $this->photos = $product->images ?? [];
         // A change already waiting for approval: the form shows it, so the seller edits what they asked for.
@@ -198,6 +335,11 @@ class Products extends Component
             // A dish is not counted stock: "Sold out today" is the restaurant's switch (Food F1).
             $this->stock = $this->editingId ? (string) $this->ownProduct($this->editingId)->stock : (string) self::RESTAURANT_STOCK;
         }
+        $type = ShopTypes::of($store);
+        // Electronics: the name is the brand and model unless the seller typed one ("Samsung Galaxy A15").
+        if (! $store->isRestaurant() && trim($this->name) === '' && trim($this->brand.' '.$this->model) !== '') {
+            $this->name = trim($this->brand.' '.$this->model);
+        }
         $this->validate([
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'description' => ['nullable', 'string', 'max:3000'],
@@ -218,8 +360,43 @@ class Products extends Component
             ], ['foodType.required' => 'Choose veg, egg or non-veg.'], ['foodType' => 'food type', 'groupIds.*' => 'add-on group']);
         }
 
+        $choices = [];
+        if (! $store->isRestaurant()) {
+            $this->validate([
+                'brand' => ['nullable', 'string', 'max:80'],
+                'model' => ['nullable', 'string', 'max:80'],
+                'warranty' => ['nullable', 'string', 'max:40'],
+                'unitValue' => ['nullable', 'numeric', 'gt:0', 'max:100000'],
+                'unit' => ['nullable', 'string', 'in:'.implode(',', MarketplaceSettings::lines('marketplace.product_units'))],
+                'sizes' => ['array', 'max:20'],
+                'sizes.*' => ['string', 'max:20'],
+                'colours' => ['array', 'max:20'],
+                'colours.*' => ['string', 'max:30'],
+                'otherColours' => ['nullable', 'string', 'max:200'],
+            ], [], ['unitValue' => 'size', 'otherColours' => 'colours']);
+            if ($this->unitValue !== '' && $this->unit === '') {
+                $this->addError('unit', 'Tap the unit (g, kg, ml, piece…).');
+
+                return;
+            }
+            // Clothing: the sizes and colours tapped become the choices a customer picks, "how many of each" each.
+            if (! $this->editingId) {
+                $colours = array_merge($this->colours, preg_split('/\s*[,\n]\s*/u', trim($this->otherColours), -1, PREG_SPLIT_NO_EMPTY));
+                $colours = array_values(array_unique(array_map(fn ($c) => mb_convert_case(trim($c), MB_CASE_TITLE), $colours)));
+                $sizes = array_values(array_unique(array_map('trim', $this->sizes)));
+                $choices = array_filter(['Size' => $sizes, 'Colour' => $colours]);
+                $count = array_product(array_map('count', $choices ?: [[1]]));
+                if ($count > self::MAX_COMBINATIONS) {
+                    $this->addError('sizes', 'That makes '.$count.' size and colour pairs. Keep it to '.self::MAX_COMBINATIONS.' or fewer.');
+
+                    return;
+                }
+            }
+        }
+
         // A restaurant sells food: the shop's blocked words (food, medicine …) are for Commerce only.
-        if (! $store->isRestaurant() && ($word = MarketplaceSettings::blockedWordIn($this->name.' '.$this->description)) !== null) {
+        $said = $this->name.' '.$this->description.' '.$this->brand.' '.$this->model.' '.collect($choices)->flatten()->implode(' ');
+        if (! $store->isRestaurant() && ($word = MarketplaceSettings::blockedWordIn($said)) !== null) {
             $this->addError('name', "Products with “{$word}” cannot be sold on the shop.");
 
             return;
@@ -253,6 +430,15 @@ class Products extends Component
         ];
         if ($store->isRestaurant()) {
             $fields['food_type'] = $this->foodType;
+        } else {
+            $fields += [
+                'brand' => trim($this->brand) ?: null,
+                'model' => trim($this->model) ?: null,
+                'warranty' => trim($this->warranty) ?: null,
+                'unit_value' => $this->unitValue === '' ? null : round((float) $this->unitValue, 3),
+                'unit' => $this->unitValue === '' ? null : $this->unit,
+                'needs_prescription' => ShopTypes::has($type, 'prescription') && $this->needsPrescription,
+            ];
         }
         $groupSync = collect($this->groupIds)->values()->mapWithKeys(fn ($id, $i) => [(int) $id => ['position' => $i]])->all();
         $needsApproval = MarketplaceSettings::on('marketplace.seller_products_need_approval', $this->shopScope($store));
@@ -292,21 +478,78 @@ class Products extends Component
         } else {
             // Trusted shops (2026-12-05): a trusted shop's new product shows at once.
             $waits = ProductApproval::newProductWaits($store, $this->shopScope($store));
-            $product = Product::create($fields + ['store_id' => $store->id, 'is_approved' => ! $waits, 'tax_percent' => 0]);
+            if ($this->copiedFrom) {
+                $fields['images'] = $this->copyPhotos($paths, $store) ?: null; // its own files: deleting one never breaks the other
+            }
+            // The Ease report (owner 2026-12-06): seconds from opening the form to saving; over an hour = left open, not counted.
+            $seconds = $this->openedAt !== null ? now()->getTimestamp() - $this->openedAt : null;
+            $fields['add_seconds'] = $seconds !== null && $seconds >= 0 && $seconds <= 3600 ? $seconds : null;
+            $fields['added_via'] = $this->copiedFrom ? 'copy' : ($this->voiceUsed ? 'voice' : 'form');
+            $product = DB::transaction(function () use ($fields, $store, $waits, $choices) {
+                $product = Product::create($fields + ['store_id' => $store->id, 'is_approved' => ! $waits, 'tax_percent' => 0]);
+                if ($choices !== []) {
+                    $this->makeChoices($product, $choices, (int) $this->stock);
+                }
+
+                return $product;
+            });
             if ($store->isRestaurant()) {
                 $product->addOnGroups()->sync($groupSync);
             }
-            ActivityLogger::logModel(auth()->user(), $product, 'Seller added product');
-            $this->flash($waits ? 'Product added. It shows to customers once approved.' : 'Product added. Customers can see it now.', 'success');
+            ActivityLogger::logModel(auth()->user(), $product, 'Seller added product', ['added_via' => $fields['added_via'], 'seconds' => $fields['add_seconds']]);
+            $made = $choices !== [] ? ' Customers pick '.implode(' and ', array_map('mb_strtolower', array_keys($choices))).'.' : '';
+            $this->flash(($waits ? 'Product added. It shows to customers once approved.' : 'Product added. Customers can see it now.').$made, 'success');
         }
 
         $this->dispatch('seller-scroll-top'); // so the seller sees "Saved."
         $next = $this->addNext && $product->wasRecentlyCreated;
+        $keepCategory = $this->categoryId;
         $this->resetForm();
         if ($next) {
             $this->creating = true; // "Save and add next": a fresh form, the mic ready for the next one
+            $this->openForm();
+            $this->categoryId = $keepCategory ?? $this->categoryId; // the next one is usually the same kind
             $this->flashMessage .= ' Now add the next one.';
         }
+    }
+
+    /** Clothing quick add: every size × colour becomes a choice with the same "how many of each" (Units & choices edits it). */
+    private function makeChoices(Product $product, array $choices, int $each): void
+    {
+        $combos = [[]];
+        foreach ($choices as $name => $values) {
+            $next = [];
+            foreach ($combos as $combo) {
+                foreach ($values as $value) {
+                    $next[] = $combo + [$name => $value];
+                }
+            }
+            $combos = $next;
+        }
+        $product->update(['option_names' => array_keys($choices)]);
+        foreach ($combos as $options) {
+            $product->variants()->create([
+                'name' => implode(' / ', $options), 'options' => $options, 'price_override' => null,
+                'stock' => $each, 'is_active' => true, 'image' => null,
+            ]);
+        }
+        $product->refresh()->syncStockFromChoices();
+    }
+
+    /** A copied product gets its own copies of the photos it took over (links to other sites are kept as they are). */
+    private function copyPhotos(array $paths, \App\Models\Store $store): array
+    {
+        $disk = Storage::disk('public');
+
+        return array_map(function (string $path) use ($disk, $store) {
+            if (! in_array($path, $this->photos, true) || str_contains($path, '://') || ! $disk->exists($path)) {
+                return $path;
+            }
+            $copy = 'products/'.$store->id.'/'.\Illuminate\Support\Str::random(24).'.'.pathinfo($path, PATHINFO_EXTENSION);
+            $disk->copy($path, $copy);
+
+            return $copy;
+        }, $paths);
     }
 
     /** 2026-11-03: the seller's products as a CSV that opens in Excel. */
@@ -398,7 +641,8 @@ class Products extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['editingHasChoices', 'editingId', 'name', 'description', 'categoryId', 'price', 'discountPercent', 'maxCartQuantity', 'photos', 'uploads', 'newUploads', 'editingPending', 'foodType', 'groupIds']);
+        $this->reset(['editingHasChoices', 'editingId', 'name', 'description', 'categoryId', 'price', 'discountPercent', 'maxCartQuantity', 'photos', 'uploads', 'newUploads', 'editingPending', 'foodType', 'groupIds',
+            'brand', 'model', 'warranty', 'unitValue', 'unit', 'sizes', 'colours', 'otherColours', 'needsPrescription', 'openedAt', 'copiedFrom', 'voiceUsed']);
         $this->stock = '0';
         $this->isActive = true;
         $this->creating = false;
@@ -433,6 +677,15 @@ class Products extends Component
             'isRestaurant' => $store->isRestaurant(),
             'foodTypes' => FoodSettings::FOOD_TYPES,
             'addOnGroups' => $store->isRestaurant() ? $store->addOnGroups()->where('is_active', true)->get(['id', 'name', 'min_select', 'max_select']) : collect(),
+            // Shop types (owner 2026-12-06).
+            'shopType' => ShopTypes::of($store),
+            'typeInfo' => ShopTypes::get(ShopTypes::of($store)),
+            'needsShopType' => ! $store->isRestaurant() && $store->shop_type === null,
+            'shopTypes' => collect(ShopTypes::TYPES)->map(fn ($t, $key) => $t + ['open' => ShopTypes::isOpen($key)]),
+            'units' => ShopTypes::units(ShopTypes::of($store)),
+            // Asked once, after a first product added with the timed form (shops from before 2026-12-06 are not asked).
+            'askHelp' => ! $store->isRestaurant() && $store->first_add_help === null && ! $this->creating
+                && Product::where('store_id', $store->id)->oldest('id')->value('added_via') !== null,
         ])->layout('components.layouts.seller', ['title' => $store->isRestaurant() ? 'Menu' : 'Products']);
     }
 }

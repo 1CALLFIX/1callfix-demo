@@ -56,6 +56,22 @@
         <x-ui.card>
             <h2 class="text-sm font-semibold">About your {{ $place }}</h2>
             <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                @unless ($store->isRestaurant())
+                    {{-- Owner 2026-12-06: the kind of shop decides what the Add a product form asks. --}}
+                    <label class="block text-sm sm:col-span-2">
+                        <span class="font-medium">Kind of shop</span>
+                        <select wire:model.live="shopType" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" data-testid="shop-type">
+                            <option value="">Not chosen yet</option>
+                            @foreach (\App\Support\ShopTypes::TYPES as $key => $t)
+                                @if (\App\Support\ShopTypes::isOpen($key) || $shopType === $key)
+                                    <option value="{{ $key }}">{{ $t['icon'] }} {{ $t['label'] }}</option>
+                                @endif
+                            @endforeach
+                        </select>
+                        <span class="text-xs text-slate-500">Decides which boxes the Add a product form shows first.</span>
+                        @error('shopType') <span class="block text-sm text-red-700">{{ $message }}</span> @enderror
+                    </label>
+                @endunless
                 <label class="block text-sm sm:col-span-2">
                     <span class="font-medium">Description</span>
                     <textarea rows="3" wire:model="description" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base" placeholder="{{ $store->isRestaurant() ? 'Your speciality, since when, what makes your food different' : 'What you sell, since when, what makes you different' }}"></textarea>
@@ -218,6 +234,11 @@
                 <label class="block text-sm"><span class="font-medium">PAN</span>
                     <input type="text" wire:model="pan" maxlength="10" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base uppercase">
                     @error('pan') <span class="text-sm text-red-700">{{ $message }}</span> @enderror</label>
+                @if ($shopType === 'pharmacy')
+                    <label class="block text-sm sm:col-span-2"><span class="font-medium">Drug licence number</span>
+                        <input type="text" wire:model="drugLicence" maxlength="60" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base uppercase" placeholder="Form 20 / 21 licence number" data-testid="drug-licence">
+                        @error('drugLicence') <span class="text-sm text-red-700">{{ $message }}</span> @enderror</label>
+                @endif
             </div>
         </x-ui.card>
 

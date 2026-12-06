@@ -21,6 +21,35 @@ class Dashboard extends Component
 
     public string $notice = '';
 
+    /**
+     * Owner 2026-12-06: the road to the first order, numbered, one colour each; empty once the first order is in.
+     * Each step: key, title, hint, icon, colour, done, url, button.
+     */
+    private function firstSteps(Store $store, int $productCount): array
+    {
+        if (MarketplaceOrder::where('store_id', $store->id)->booked()->exists()) {
+            return [];
+        }
+        $food = $store->isRestaurant();
+        $steps = [];
+        if (! $food) {
+            $steps[] = ['key' => 'type', 'title' => 'Tell us what you sell', 'hint' => 'One tap. The product form then asks only what your kind of shop needs.',
+                'icon' => '🏷️', 'colour' => 'violet', 'done' => $store->shop_type !== null, 'url' => route('seller.products', ['new' => 1]), 'button' => 'Choose'];
+        }
+        $steps[] = ['key' => 'details', 'title' => $food ? 'Restaurant details' : 'Shop details', 'hint' => 'Add your logo or a line about your '.($food ? 'restaurant' : 'shop').'. Customers trust a shop with a face.',
+            'icon' => '🏪', 'colour' => 'blue', 'done' => filled($store->logo) || filled($store->description), 'url' => route('seller.shop'), 'button' => 'Add'];
+        $steps[] = ['key' => 'product', 'title' => $food ? 'Add your first dish' : 'Add your first product', 'hint' => 'Name, price and stock. Speak it if you like: tap the mic.',
+            'icon' => '📦', 'colour' => 'emerald', 'done' => $productCount > 0, 'url' => route('seller.products', ['new' => 1]), 'button' => 'Add'];
+        $steps[] = ['key' => 'approved', 'title' => 'We approve your '.($food ? 'restaurant' : 'shop'), 'hint' => 'Upload your documents if we asked for them. We check and approve; nothing else to do.',
+            'icon' => '✅', 'colour' => 'amber', 'done' => $store->approval_status === 'approved', 'url' => null, 'button' => ''];
+        $steps[] = ['key' => 'open', 'title' => 'Open your '.($food ? 'restaurant' : 'shop'), 'hint' => 'Turn on the switch at the top so customers can order.',
+            'icon' => '🟢', 'colour' => 'teal', 'done' => $store->isSellable() && $store->is_open, 'url' => null, 'button' => ''];
+        $steps[] = ['key' => 'order', 'title' => 'Your first order', 'hint' => 'Share your '.($food ? 'restaurant' : 'shop').' link on WhatsApp with your regular customers.',
+            'icon' => '🎉', 'colour' => 'pink', 'done' => false, 'url' => '#share-my-business', 'button' => 'Share'];
+
+        return $steps;
+    }
+
     /** Orders the shop has received and not yet finished: new (paid or cash), accepted, cooking / packing, ready. */
     private function ordersInProgress(\App\Models\Store $store): int
     {
@@ -87,14 +116,16 @@ class Dashboard extends Component
         $store = $this->shop()->load(['franchise', 'hours']);
         // booked(): unpaid online orders are not orders (NO PAYMENT, NO BOOKING, owner 2026-11-07).
         $today = MarketplaceOrder::where('store_id', $store->id)->booked()->whereDate('created_at', today());
+        $productCount = Product::where('store_id', $store->id)->count();
 
         return view('livewire.seller.dashboard', [
+            'firstSteps' => $this->firstSteps($store, $productCount),
             'store' => $store,
             'moduleLive' => $this->shopModuleLive($store),
             'ordersToday' => (clone $today)->count(),
             'salesToday' => (float) (clone $today)->where('status', 'completed')->sum('subtotal'),
             'activeOrders' => MarketplaceOrder::where('store_id', $store->id)->booked()->whereIn('status', ['pending', 'accepted', 'preparing', 'ready'])->count(),
-            'productCount' => Product::where('store_id', $store->id)->count(),
+            'productCount' => $productCount,
             'awaitingApproval' => Product::where('store_id', $store->id)->where('is_approved', false)->count(),
             'lowStock' => Product::where('store_id', $store->id)->where('is_active', true)->where('stock', '<=', 3)->orderBy('stock')->limit(5)->get(['id', 'name', 'stock']),
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),

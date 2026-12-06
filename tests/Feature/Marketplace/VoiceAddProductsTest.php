@@ -57,6 +57,7 @@ class VoiceAddProductsTest extends TestCase
     public function test_without_the_ai_key_the_mic_still_fills_the_name_and_price(): void
     {
         Http::fake();
+        $this->w['store']->update(['shop_type' => 'general']); // a shop with no kind is asked "What do you sell?" first
         Livewire::actingAs($this->w['owner']->user)->test(Products::class)->call('startCreate')
             ->assertSee('Say the product')->assertSee('Titan watch, 2500 rupees, 3 pieces')
             ->call('voiceFill', 'titan watch 2,500 rupees')

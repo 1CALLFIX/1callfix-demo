@@ -21,6 +21,8 @@ class Product extends Model
         'option_names', 'unit_value', 'unit',
         'is_approved', 'is_active',
         'food_type', 'out_of_stock_until', // Food F1
+        // Shop types (2026-12-06): the electronics and pharmacy forms, and how long adding took and which way.
+        'brand', 'model', 'warranty', 'needs_prescription', 'add_seconds', 'added_via',
     ];
 
     protected $casts = [
@@ -32,6 +34,7 @@ class Product extends Model
         // Trusted shops (2026-12-05): set only by ProductApproval, never filled from a form.
         'approved_at' => 'datetime',
         'refused_at' => 'datetime',
+        'needs_prescription' => 'boolean',
     ];
 
     protected static function boot()
