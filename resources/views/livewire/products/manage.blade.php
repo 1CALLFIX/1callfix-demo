@@ -67,6 +67,11 @@
                 <option value="{{ $s->id }}">{{ $s->name }}</option>
             @endforeach
         </select>
+        <select wire:model.live="checkFilter" class="border rounded px-3 py-2 text-sm" data-testid="check-filter">
+            <option value="">Any approval</option>
+            <option value="waiting">Waiting for a person</option>
+            <option value="look">Auto-checked, not looked at yet</option>
+        </select>
     </div>
 
     <x-ui.archive-bars :bars="$archiveBars" />
@@ -98,8 +103,14 @@
                     <td class="px-4 py-2">{{ $p->stock }}</td>
                     <td class="px-4 py-2">
                         @if (! $p->is_approved) <x-ui.badge color="amber">Pending approval</x-ui.badge>
+                            @if ($p->wait_reason) <span class="block text-xs text-amber-800">Waits: {{ $p->wait_reason }}</span> @endif
                         @elseif ($p->is_active) <x-ui.badge color="green">Active</x-ui.badge>
                         @else <x-ui.badge color="gray">Inactive</x-ui.badge> @endif
+                        {{-- Automatic checks (2026-12-06): live without a person; "Checked ✓" once someone has looked. --}}
+                        @if ($p->is_approved && $p->auto_approved_at && ! $p->approved_by)
+                            <span class="mt-1 flex items-center gap-1"><x-ui.badge color="blue">Auto-checked</x-ui.badge>
+                                @unless ($p->trashed())<x-ui.button variant="ghost" wire:click="confirmChecked({{ $p->id }})" data-testid="checked-{{ $p->id }}">Checked ✓</x-ui.button>@endunless</span>
+                        @endif
                     </td>
                     <td class="px-4 py-2 text-right whitespace-nowrap"><div class="flex items-center justify-end gap-1">@unless ($p->trashed())<x-ui.button variant="ghost" wire:click="editProduct({{ $p->id }})">Edit</x-ui.button>@endunless<x-ui.row-actions :id="$p->id" :archived="$p->trashed()" :can-manage="$canManage" :can-force="$canForce" /></div></td>
                 </tr>

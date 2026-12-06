@@ -53,7 +53,7 @@ add products and receive their first local order without needing a computer expe
 No new app or role: the walk-through uses the existing test seller (`php artisan test-accounts`).
 - test.seller → Products → + Add a product → "What do you sell?" tiles show, Pharmacy says "Opening soon" →
   tap Clothing → Sizes and Colours chips show → tap M, L, Red, price 499, how many of each 3 → ✓ Add product →
-  the message ends "Customers pick size and colour."; the row says "Choices: Size, Colour · 4 on sale", stock 12.
+  the message ends "Customers pick size and colour."; the row says "Choices: Size, Colour · 2 on sale", stock 6 (M / Red and L / Red, 3 each).
 - On that row tap **Copy** → the form opens filled in → change the name → Add.
 - After the first product the purple "did anyone help you?" card shows → tap "No, I did it myself" → it goes away.
 - Seller home shows "Your first order in 6 steps" with the done steps ticked.

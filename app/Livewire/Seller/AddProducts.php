@@ -296,7 +296,6 @@ class AddProducts extends Component
             // A list row's key is "c" + the master-list id; the name is checked against the list on the server.
             $listId = preg_match('/^c(\d+)$/', (string) $key, $m) ? (int) $m[1] : null;
             $waits = ! $trustedOrOff && ! ProductApproval::isFromOurList($name, $listId);
-            $waiting += $waits ? 1 : 0;
             $product = Product::create([
                 'store_id' => $store->id,
                 'marketplace_category_id' => in_array((int) $row['category_id'], $validCategories, true) ? (int) $row['category_id'] : null,
@@ -311,6 +310,10 @@ class AddProducts extends Component
                 'is_approved' => ! $waits,
                 'added_via' => in_array($row['from'] ?? '', ['voice', 'list', 'photo'], true) ? $row['from'] : 'many',
             ]);
+            if ($waits) {
+                ProductApproval::settle($product, $store, $scope); // the automatic checks (2026-12-06)
+            }
+            $waiting += $product->is_approved ? 0 : 1;
             $existing->put(mb_strtolower($name), true);
             $added[] = $product->id;
             unset($this->rows[$key]);

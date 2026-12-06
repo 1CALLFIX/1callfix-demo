@@ -215,7 +215,11 @@
                             <p class="text-xs text-slate-500">Choices: {{ implode(', ', $p->option_names) }} · {{ $p->active_variants_count }} on sale</p>
                         @endif
                         <p class="text-xs">
-                            @unless ($p->is_approved)<span class="font-semibold text-amber-700">Awaiting approval</span> @endunless
+                            @unless ($p->is_approved)<span class="font-semibold text-amber-700">Awaiting approval</span>
+                                @if ($p->wait_reason)
+                                    <span class="block text-amber-800" data-testid="wait-reason-{{ $p->id }}">Why: {{ $p->wait_reason }}.@if (str_contains($p->wait_reason, 'no photo')) Add a photo (Edit) and it can show at once.@endif</span>
+                                @endif
+                            @endunless
                             @unless ($p->is_active)<span class="font-semibold text-slate-500">Hidden</span>@endunless
                             @if ($isRestaurant && $p->isSoldOutNow())<span class="font-semibold text-red-700">Sold out today</span>@endif
                         </p>

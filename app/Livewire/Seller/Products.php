@@ -473,7 +473,15 @@ class Products extends Component
                 if ($review) {
                     $changes->withdraw($product, auth()->user()); // back to the live details: nothing left to approve
                 }
-                $this->flash($product->is_approved ? 'Saved.' : 'Saved. It shows to customers once approved.', 'success');
+                $wasWaiting = ! $product->is_approved;
+                if ($wasWaiting) {
+                    ProductApproval::settle($product, $store, $this->shopScope($store)); // e.g. the photo it lacked is added now
+                }
+                $this->flash(match (true) {
+                    $product->is_approved && $wasWaiting => 'Saved. It passed the checks: customers can see it now.',
+                    $product->is_approved => 'Saved.',
+                    default => 'Saved. It shows to customers once approved.',
+                }, 'success');
             }
         } else {
             // Trusted shops (2026-12-05): a trusted shop's new product shows at once.
@@ -497,7 +505,11 @@ class Products extends Component
                 $product->addOnGroups()->sync($groupSync);
             }
             ActivityLogger::logModel(auth()->user(), $product, 'Seller added product', ['added_via' => $fields['added_via'], 'seconds' => $fields['add_seconds']]);
-            $made = $choices !== [] ? ' Customers pick '.implode(' and ', array_map('mb_strtolower', array_keys($choices))).'.' : '';
+            if ($waits) {
+                ProductApproval::settle($product, $store, $this->shopScope($store)); // the automatic checks (2026-12-06)
+                $waits = ! $product->is_approved;
+            }
+            $made =$choices !== [] ? ' Customers pick '.implode(' and ', array_map('mb_strtolower', array_keys($choices))).'.' : '';
             $this->flash(($waits ? 'Product added. It shows to customers once approved.' : 'Product added. Customers can see it now.').$made, 'success');
         }
 

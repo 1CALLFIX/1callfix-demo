@@ -54,6 +54,7 @@ class ShopEase extends Component
         $stores = app(AuthorizationService::class)
             ->scopeQuery(Store::query(), auth()->user(), 'stores.manage', ['zone_id' => 'zone_id', 'franchise_id' => 'franchise_id', 'city_id' => 'franchise.city_id', 'country_id' => 'franchise.country_id'])
             ->where('module', '!=', 'food')
+            ->notTestShop() // owner 2026-12-06: walk-throughs with the test logins must not count as a real seller's time
             ->get(['id', 'shop_type', 'first_add_help']);
         $since = $this->days === 'all' ? null : now()->subDays(max(1, (int) $this->days));
         $timed = Product::withTrashed()

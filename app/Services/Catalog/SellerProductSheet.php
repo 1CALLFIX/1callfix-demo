@@ -52,7 +52,7 @@ class SellerProductSheet
         $newWaits = ProductApproval::newProductWaits($store, $scope);
         $changes = app(PendingChangeService::class);
 
-        DB::transaction(function () use ($rows, $store, $by, $needsApproval, $newWaits, $changes, &$result) {
+        DB::transaction(function () use ($rows, $store, $by, $scope, $needsApproval, $newWaits, $changes, &$result) {
             $names = Product::where('store_id', $store->id)->pluck('name', 'id')->map(fn ($n) => mb_strtolower(trim($n)));
             foreach ($rows as $line => $r) {
                 $name = trim((string) ($r['name'] ?? ''));
@@ -148,6 +148,9 @@ class SellerProductSheet
                     continue;
                 }
                 $product = Product::create($fields + ['store_id' => $store->id, 'tax_percent' => 0, 'is_approved' => ! $newWaits]);
+                if ($newWaits) {
+                    ProductApproval::settle($product, $store, $scope); // the automatic checks (2026-12-06)
+                }
                 $names[$product->id] = mb_strtolower($name);
                 $result['added']++;
             }

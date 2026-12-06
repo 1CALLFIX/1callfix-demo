@@ -39,6 +39,14 @@ class MarketplaceSettings
             'group' => 'Sellers', 'label' => 'Trusted shop: new products show at once after this many were approved', 'type' => 'int', 'default' => '10', 'min' => 0, 'max' => 1000,
             'help' => 'Owner 2026-12-05. Once an admin has approved this many of a shop\'s products by hand, and refused or took down none, its new products show to customers at once (an admin can still hide any). 0 = off: every new product waits. Only matters while the switch above is on.',
         ],
+        'marketplace.auto_approve_checked' => [
+            'group' => 'Sellers', 'label' => 'New products that pass the automatic checks show at once', 'type' => 'switch', 'default' => '1',
+            'help' => 'Owner 2026-12-06. On: a new product is checked by the server when it is added: the shop is approved, it has a photo, no phone number / link / email in the text, a price up to the limit below, discount up to 90%, not a medicine, and no product of the shop refused in the last 30 days. All pass = it shows to customers at once ("Auto-checked" in Admin → Products; an admin can still hide it). Any fail = it waits for an admin, with the reason shown. Off: it waits as before. Only matters while "New seller products wait for admin approval" is on.',
+        ],
+        'marketplace.auto_approve_max_price' => [
+            'group' => 'Sellers', 'label' => 'Automatic checks: highest price (₹) that shows at once', 'type' => 'int', 'default' => '50000', 'min' => 0, 'max' => 10000000,
+            'help' => 'A new product priced above this always waits for an admin. 0 = no limit.',
+        ],
         // ── adding products in bulk (2026-11-03) ──
         'marketplace.photo_list_enabled' => [
             'group' => 'Sellers', 'label' => 'Sellers can add products from a photo', 'type' => 'switch', 'default' => '1', 'global' => true,

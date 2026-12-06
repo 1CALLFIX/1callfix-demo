@@ -5,11 +5,18 @@
 --}}
 @php
     $essential = $typeInfo['fields'];
-    $hasChoices = ! $editingId && ($sizes !== [] || $colours !== [] || trim($otherColours) !== '');
     $step = 0;
     $chip = 'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 text-sm font-medium has-checked:border-blue-600 has-checked:bg-blue-600 has-checked:text-white';
     $num = fn ($n) => '<span class="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-full bg-blue-600 text-xs font-bold text-white">'.$n.'</span>';
 @endphp
+
+{{-- Owner 2026-12-06 walk-through: a quick second tap on a chip was lost while the first was still saving. The size and
+     colour chips now stay in the browser until Add (no request per tap); the stock label switches here, by CSS. --}}
+<style>
+    .qf-each { display: none; }
+    body:has(.qf-choice:checked) .qf-one, body:has(.qf-other:not(:placeholder-shown)) .qf-one { display: none; }
+    body:has(.qf-choice:checked) .qf-each, body:has(.qf-other:not(:placeholder-shown)) .qf-each { display: inline; }
+</style>
 
 <p class="text-xs text-slate-600 sm:col-span-2" data-testid="shop-type-line">
     <span class="font-semibold">{{ $typeInfo['icon'] }} {{ $typeInfo['label'] }}</span> · only what your kind of shop needs.
@@ -72,7 +79,7 @@
                     <legend class="font-medium">{!! $num(++$step) !!}Sizes you have <span class="font-normal text-slate-500">(tap all, or none)</span></legend>
                     <div class="mt-1 flex flex-wrap gap-2">
                         @foreach ($typeInfo['sizes'] as $s)
-                            <label class="{{ $chip }}"><input type="checkbox" wire:model.live="sizes" value="{{ $s }}" class="sr-only"> {{ $s }}</label>
+                            <label class="{{ $chip }}"><input type="checkbox" wire:model="sizes" value="{{ $s }}" class="qf-choice sr-only"> {{ $s }}</label>
                         @endforeach
                     </div>
                     @error('sizes') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
@@ -85,10 +92,10 @@
                     <legend class="font-medium">{!! $num(++$step) !!}Colours you have <span class="font-normal text-slate-500">(tap all, or none)</span></legend>
                     <div class="mt-1 flex flex-wrap gap-2">
                         @foreach ($typeInfo['colours'] as $c)
-                            <label class="{{ $chip }}"><input type="checkbox" wire:model.live="colours" value="{{ $c }}" class="sr-only"> {{ $c }}</label>
+                            <label class="{{ $chip }}"><input type="checkbox" wire:model="colours" value="{{ $c }}" class="qf-choice sr-only"> {{ $c }}</label>
                         @endforeach
                     </div>
-                    <input type="text" wire:model.blur="otherColours" class="mt-2 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" placeholder="Other colours, with commas: Maroon, Navy">
+                    <input type="text" wire:model="otherColours" class="qf-other mt-2 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" placeholder="Other colours, with commas: Maroon, Navy">
                     @error('colours') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
                 </fieldset>
             @endunless
@@ -127,7 +134,7 @@
                 </div>
             @else
                 <label class="block text-sm" wire:key="f-stock">
-                    <span class="font-medium">{!! $num(++$step) !!}{{ $hasChoices ? 'How many of each size / colour' : 'In stock' }}</span>
+                    <span class="font-medium">{!! $num(++$step) !!}<span class="qf-one">In stock</span><span class="qf-each">How many of each size / colour</span></span>
                     <input type="text" inputmode="numeric" wire:model="stock" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base">
                     @error('stock') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
                 </label>

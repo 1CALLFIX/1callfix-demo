@@ -199,13 +199,15 @@ class SellerPortalTest extends TestCase
     public function test_a_new_product_waits_for_approval_and_blocked_words_are_refused(): void
     {
         Setting::set('marketplace.blocked_product_words', "medicine\nalcohol");
+        // 2026-12-06: with the automatic checks on, a product with a photo shows at once (AutoCheckedProductsTest).
+        Setting::set('marketplace.auto_approve_checked', '0');
 
         Livewire::actingAs($this->sellerUser())->test(Products::class)->call('startCreate')
             ->set('name', 'Cough Medicine')->set('price', '50')->set('stock', '5')->call('save')->assertHasErrors('name')
             ->set('name', 'Steel Water Bottle')->set('uploads', [UploadedFile::fake()->image('bottle.jpg')])->call('save')->assertHasNoErrors();
 
         $product = Product::where('name', 'Steel Water Bottle')->sole();
-        $this->assertFalse($product->is_approved, 'approval is on by default');
+        $this->assertFalse($product->is_approved, 'approval is on by default; the automatic checks are off here');
         $this->assertSame('steel-water-bottle', $product->slug);
         $this->assertCount(1, $product->images);
         Storage::disk('public')->assertExists($product->images[0]);

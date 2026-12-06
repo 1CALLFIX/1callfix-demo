@@ -34,6 +34,7 @@ class Product extends Model
         // Trusted shops (2026-12-05): set only by ProductApproval, never filled from a form.
         'approved_at' => 'datetime',
         'refused_at' => 'datetime',
+        'auto_approved_at' => 'datetime', // set only by ProductApproval::settle (2026-12-06)
         'needs_prescription' => 'boolean',
     ];
 
@@ -82,6 +83,15 @@ class Product extends Model
                 }
             }
         });
+    }
+
+    /**
+     * Field associates' "10 products" reward (money): a product the automatic checks approved counts only once a person
+     * looked at it (Admin → Products → "Checked ✓"), so nobody earns a reward on unchecked products (2026-12-06).
+     */
+    public function scopeCountsForReward($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('auto_approved_at')->orWhereNotNull('approved_by'));
     }
 
     public function store() { return $this->belongsTo(Store::class); }

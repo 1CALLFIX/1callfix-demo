@@ -159,7 +159,7 @@ class FieldAssociateTracker
 
         $have = FieldAssociateReward::query()->whereIn('store_id', $stores->pluck('id'))->get(['store_id', 'kind', 'amount'])->groupBy('store_id');
         $has = fn (Store $s, string $kind) => ($have[$s->id] ?? collect())->contains('kind', $kind);
-        $approved = Product::query()->whereIn('store_id', $stores->pluck('id'))->where('is_approved', true)->where('is_active', true)
+        $approved = Product::query()->whereIn('store_id', $stores->pluck('id'))->where('is_approved', true)->where('is_active', true)->countsForReward()
             ->selectRaw('store_id, COUNT(*) as n')->groupBy('store_id')->pluck('n', 'store_id');
         $firstOrders = $this->firstOrders($stores->reject(fn (Store $s) => $has($s, FieldAssociateReward::FIRST_ORDER)));
 
@@ -446,7 +446,7 @@ class FieldAssociateTracker
     public function shops(FieldAssociate $associate, int $limit = 200, bool $withHistory = false): Collection
     {
         $stores = $associate->stores()->with(['provider:id,user_id,kyc_status', 'fieldAssociate:id,user_id'])
-            ->withCount(['products as approved_products_count' => fn ($q) => $q->where('is_approved', true)->where('is_active', true)])
+            ->withCount(['products as approved_products_count' => fn ($q) => $q->where('is_approved', true)->where('is_active', true)->countsForReward()])
             ->latest('id')->limit($limit)->get();
         $this->sync($stores);
         $rewards = FieldAssociateReward::query()->whereIn('store_id', $stores->pluck('id'))->get()->groupBy('store_id');

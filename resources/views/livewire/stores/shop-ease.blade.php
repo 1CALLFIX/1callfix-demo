@@ -63,5 +63,5 @@
             </tbody>
         </table>
     </x-ui.card>
-    <p class="text-xs text-slate-500">Green: target met (90% or more). Amber: within 20 points. Red: further off. "—": nothing measured yet. A form left open over an hour is not counted.</p>
+    <p class="text-xs text-slate-500">Green: target met (90% or more). Amber: within 20 points. Red: further off. "—": nothing measured yet. A form left open over an hour is not counted. Test shops (test logins) are left out.</p>
 </div>

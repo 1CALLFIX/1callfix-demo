@@ -99,6 +99,8 @@ class ShopTypesTest extends TestCase
     {
         $this->w['store']->update(['shop_type' => 'clothing']);
         $this->seller()->call('startCreate')->assertSee('Sizes you have')->assertSee('Colours you have')
+            // Walk-through 2026-12-06: a quick second tap was lost while the first was saving. The chips wait for Add.
+            ->assertSeeHtml('wire:model="sizes"')->assertSeeHtml('wire:model="colours"')->assertDontSeeHtml('wire:model.live="sizes"')
             ->set('name', 'Cotton Kurta')->set('sizes', ['M', 'L'])->set('colours', ['Red'])->set('otherColours', 'navy')
             ->assertSee('How many of each')
             ->set('price', '499')->set('stock', '3')->call('save')->assertHasNoErrors();
@@ -226,8 +228,17 @@ class ShopTypesTest extends TestCase
         foreach (range(1, 10) as $i) {
             $this->makeProduct($this->w['store'], ['name' => 'Item '.$i])->forceFill(['added_via' => 'form', 'add_seconds' => 60])->saveQuietly();
         }
-        $rows = collect(Livewire::actingAs($this->makeSuperAdmin())->test(ShopEase::class)->assertSee('Shop ease report')->instance()->rows())->keyBy('type');
+        // A walk-through on the Test Shop (seller signs in with an @1callfix.test email) never counts.
+        $testOwner = $this->makeStoreOwner($this->w['franchise'], $this->w['zone']);
+        $testOwner->user->forceFill(['email' => 'test.seller'.\App\Console\Commands\TestAccountsCommand::DOMAIN])->save();
+        $testShop = $this->makeStore($this->w['franchise'], $this->w['zone'], $testOwner, ['name' => 'Test Shop']);
+        $testShop->forceFill(['shop_type' => 'grocery', 'first_add_help' => 'helped'])->save();
+        $this->makeProduct($testShop, ['name' => 'Walk-through item'])->forceFill(['added_via' => 'form', 'add_seconds' => 3000])->saveQuietly();
 
+        $rows = collect(Livewire::actingAs($this->makeSuperAdmin())->test(ShopEase::class)->assertSee('Shop ease report')
+            ->assertSee('Test shops (test logins) are left out.')->instance()->rows())->keyBy('type');
+
+        $this->assertSame(1, $rows['grocery']['shops'], 'the test shop is left out');
         $this->assertSame(60.0, $rows['grocery']['one_median']);
         $this->assertSame(100, $rows['grocery']['one_within']);
         $this->assertSame(600.0, $rows['grocery']['ten_median']);

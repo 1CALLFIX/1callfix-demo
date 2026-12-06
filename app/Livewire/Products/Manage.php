@@ -39,6 +39,10 @@ class Manage extends Component
     public string $search = '';
     public ?int $storeIdFilter = null;
 
+    /** Automatic checks (2026-12-06): '' any, 'waiting' still waiting for a person, 'look' auto-checked and not yet looked at. */
+    #[\Livewire\Attributes\Url]
+    public string $checkFilter = '';
+
     // --- Import/export (Export Everywhere + Import Where It's Safe session) ---
     public $productsImportFile = null;
     public bool $showProductsImport = false;
@@ -218,6 +222,16 @@ class Manage extends Component
         session()->flash('message', 'Variant added.');
     }
 
+    /** "Checked ✓" on an auto-checked product (2026-12-06): a person looked at it; it now counts as hand-approved. */
+    public function confirmChecked(int $productId): void
+    {
+        $product = $this->scopedProductsQuery()->find($productId);
+        abort_if(! $product, 404);
+        ProductApproval::confirmChecked($product, auth()->user());
+        \App\Services\ActivityLogger::logModel(auth()->user(), $product, 'Admin checked an auto-approved product');
+        session()->flash('message', "{$product->name}: checked.");
+    }
+
     /** Archiving a product that still waits for approval refuses it, which ends the shop's trust (2026-12-05). */
     public function confirmArchive(): void
     {
@@ -328,7 +342,9 @@ class Manage extends Component
     {
         return $this->scopedProductsQuery()
             ->when($this->search !== '', fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
-            ->when($this->storeIdFilter, fn ($q) => $q->where('store_id', $this->storeIdFilter));
+            ->when($this->storeIdFilter, fn ($q) => $q->where('store_id', $this->storeIdFilter))
+            ->when($this->checkFilter === 'waiting', fn ($q) => $q->where('is_approved', false))
+            ->when($this->checkFilter === 'look', fn ($q) => $q->where('is_approved', true)->whereNotNull('auto_approved_at')->whereNull('approved_by'));
     }
 
     public function render()
