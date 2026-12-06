@@ -48,9 +48,11 @@ class SellerProductSheet
             return $result;
         }
         $needsApproval = MarketplaceSettings::on('marketplace.seller_products_need_approval', $scope);
+        // Trusted shops (2026-12-05): a trusted shop's new products show at once (a changed live product still waits).
+        $newWaits = ProductApproval::newProductWaits($store, $scope);
         $changes = app(PendingChangeService::class);
 
-        DB::transaction(function () use ($rows, $store, $by, $needsApproval, $changes, &$result) {
+        DB::transaction(function () use ($rows, $store, $by, $needsApproval, $newWaits, $changes, &$result) {
             $names = Product::where('store_id', $store->id)->pluck('name', 'id')->map(fn ($n) => mb_strtolower(trim($n)));
             foreach ($rows as $line => $r) {
                 $name = trim((string) ($r['name'] ?? ''));
@@ -145,7 +147,7 @@ class SellerProductSheet
 
                     continue;
                 }
-                $product = Product::create($fields + ['store_id' => $store->id, 'tax_percent' => 0, 'is_approved' => ! $needsApproval]);
+                $product = Product::create($fields + ['store_id' => $store->id, 'tax_percent' => 0, 'is_approved' => ! $newWaits]);
                 $names[$product->id] = mb_strtolower($name);
                 $result['added']++;
             }

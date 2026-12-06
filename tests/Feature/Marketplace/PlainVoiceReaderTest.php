@@ -69,6 +69,28 @@ class PlainVoiceReaderTest extends TestCase
             array_map(fn ($i) => array_diff_key($i, ['food_type' => 1]), $this->read($this->product(), 'mutton curry ౨౫౦౦')), 'Telugu digits');
     }
 
+    /** Owner 2026-12-05: in Telugu the stock was not read, so the seller typed it by hand. */
+    public function test_stock_said_in_telugu_and_hindi(): void
+    {
+        $this->assertSame([['name' => 'టేకు సోఫా సెట్', 'price' => 24999, 'stock' => 5]],
+            $this->read($this->product(), 'టేకు సోఫా సెట్, 24999 రూపాయలు, 5 పీసులు'));
+        $this->assertSame([['name' => 'స్టీల్ గ్లాస్', 'price' => 60, 'stock' => 5]],
+            $this->read($this->product(), 'స్టీల్ గ్లాస్ అరవై రూపాయలు ఐదు ముక్కలు'), 'a small number word before a stock word');
+        $this->assertSame([['name' => 'కాటన్ చీర', 'price' => 1200, 'stock' => 8]],
+            $this->read($this->product(), 'కాటన్ చీర 1200 రూపాయలు స్టాక్ 8'), 'the stock word before the number');
+        $this->assertSame([['name' => 'Fan', 'price' => 1500, 'stock' => 4]],
+            $this->read($this->product(), 'Fan 1500 రూపాయలు 4 పీస్'), 'English names with Telugu words, as people speak');
+        $this->assertSame([['name' => 'स्टील बाल्टी', 'price' => 300, 'stock' => 12]],
+            $this->read($this->product(), 'स्टील बाल्टी 300 रुपये 12 पीस'));
+        $this->assertSame([['name' => 'प्लास्टिक कुर्सी', 'price' => 900, 'stock' => 10]],
+            $this->read($this->product(), 'प्लास्टिक कुर्सी नौ सौ रुपये 10 नग'));
+        $this->assertSame([
+            ['name' => 'డైనింగ్ టేబుల్', 'price' => 18000, 'stock' => 2],
+            ['name' => 'ప్లాస్టిక్ కుర్చీ', 'price' => 900, 'stock' => 10],
+        ], $this->read($this->product(), 'డైనింగ్ టేబుల్ 18000 రూపాయలు 2 పీసులు తర్వాత ప్లాస్టిక్ కుర్చీ 900 రూపాయలు 10 పీసులు', true),
+            'a spoken list fills every stock box');
+    }
+
     public function test_a_list_with_sizes_keeps_2_500_as_one_price(): void
     {
         $fields = [

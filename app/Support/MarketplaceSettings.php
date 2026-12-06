@@ -29,7 +29,11 @@ class MarketplaceSettings
         ],
         'marketplace.seller_products_need_approval' => [
             'group' => 'Sellers', 'label' => 'New seller products wait for admin approval', 'type' => 'switch', 'default' => '1',
-            'help' => 'On (default): a NEW product a seller adds is hidden from customers until an admin approves it in Admin → Products. Editing a product (name, photos, price, stock) never needs approval again. Off: new products go live at once. The blocked words below always apply.',
+            'help' => 'On (default): a NEW product a seller adds is hidden from customers until an admin approves it in Admin → Products, except products picked from the 1CallFix list and products of a trusted shop (below). On a live product, price and stock change at once; a new name, photos, description or category wait for approval while customers see the old ones. Off: new products go live at once. The blocked words below always apply.',
+        ],
+        'marketplace.trusted_shop_after' => [
+            'group' => 'Sellers', 'label' => 'Trusted shop: new products show at once after this many were approved', 'type' => 'int', 'default' => '10', 'min' => 0, 'max' => 1000,
+            'help' => 'Owner 2026-12-05. Once an admin has approved this many of a shop\'s products by hand, and refused or took down none, its new products show to customers at once (an admin can still hide any). 0 = off: every new product waits. Only matters while the switch above is on.',
         ],
         // ── adding products in bulk (2026-11-03) ──
         'marketplace.photo_list_enabled' => [

@@ -55,14 +55,22 @@ class PlainVoiceReader
     private const COUNTED = '/^(?:pieces?|pcs|nos|units?|items?|rooms?|adults?|persons?|people|members|children|child|kids?'
         .'|seats?|seater|tickets?|passes|beds?|cots?|cars?|km|kms|kg|kgs|kilos?|grams?|litres?|liters?|ltr|ml|dozens?'
         .'|packs?|packets?|boxes|box|pairs?|sets?|bhk|days?|nights?|months?|years?|hours?|percent|rupees?|rs\.?'
-        .'|రూపాయలు|రూపాయి|रुपये|रुपए)$/iu';
+        .'|రూపాయలు|రూపాయి|रुपये|रुपए|'.self::STOCK_INDIC.')$/iu';
+
+    /**
+     * Stock said in Telugu or Hindi ("5 పీసులు", "ఐదు ముక్కలు", "10 नग", "स्टॉक 20"), also how Google writes "pieces"
+     * in Telugu and Hindi letters. Owner 2026-12-05: Telugu sellers still had to type the stock by hand.
+     */
+    private const STOCK_INDIC = 'పీసులు|పీసెస్|పీస్|పీసు|ముక్కలు|ముక్క|యూనిట్లు|యూనిట్స్|యూనిట్|ఐటమ్స్|ఐటంలు|ఐటమ్లు'
+        .'|पीसेस|पीस|नग|यूनिट्स|यूनिट|आइटम्स|आइटम';
 
     /**
      * Numbers named by what they count: field key => [words said before the number, words said after it, number pattern].
      * Applied only when the form has that field (as a number).
      */
     private const LABELLED = [
-        'stock' => ['stock|quantity|qty', 'pieces|piece|pcs|pc|nos|units|unit|items|item|in stock|stock|qty'],
+        'stock' => ['stock|quantity|qty|స్టాక్|స్టాకు|నిల్వ|स्टॉक|स्टाक',
+            'pieces|piece|pcs|pc|nos|units|unit|items|item|in stock|stock|qty|'.self::STOCK_INDIC.'|స్టాక్|స్టాకు|स्टॉक'],
         'rooms' => ['', 'rooms|room'],
         'adults' => ['', 'adults|adult|persons|person|people|members'],
         'children' => ['', 'children|child|kids|kid'],
@@ -156,8 +164,9 @@ class PlainVoiceReader
             }
             [$before, $after] = $label;
             $num = $label[2] ?? self::NUM;
-            $m = ($after !== '' ? $this->take($w, '/(?<![\p{L}\d.,])('.$num.')\s*(?:'.$after.')(?![\p{L}])/iu') : null)
-                ?? ($before !== '' ? $this->take($w, '/(?<![\p{L}\d])(?:'.$before.')\s*(?:is|of|:|-|=)?\s*('.$num.')(?!\d)/iu') : null);
+            // \p{M}: Telugu and Hindi words end in vowel signs, so "పీసు" must not stop inside "పీసులు".
+            $m = ($after !== '' ? $this->take($w, '/(?<![\p{L}\p{M}\d.,])('.$num.')\s*(?:'.$after.')(?![\p{L}\p{M}])/iu') : null)
+                ?? ($before !== '' ? $this->take($w, '/(?<![\p{L}\p{M}\d])(?:'.$before.')\s*(?:is|of|:|-|=)?\s*('.$num.')(?!\d)/iu') : null);
             if ($m) {
                 $item[$key] = $this->number($m[1]);
             }

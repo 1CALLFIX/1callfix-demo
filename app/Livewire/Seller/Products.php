@@ -7,6 +7,7 @@ use App\Models\MarketplaceCategory;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\ActivityLogger;
+use App\Services\Catalog\ProductApproval;
 use App\Services\PendingChangeService;
 use App\Support\FoodSettings;
 use App\Support\MarketplaceSettings;
@@ -289,12 +290,14 @@ class Products extends Component
                 $this->flash($product->is_approved ? 'Saved.' : 'Saved. It shows to customers once approved.', 'success');
             }
         } else {
-            $product = Product::create($fields + ['store_id' => $store->id, 'is_approved' => ! $needsApproval, 'tax_percent' => 0]);
+            // Trusted shops (2026-12-05): a trusted shop's new product shows at once.
+            $waits = ProductApproval::newProductWaits($store, $this->shopScope($store));
+            $product = Product::create($fields + ['store_id' => $store->id, 'is_approved' => ! $waits, 'tax_percent' => 0]);
             if ($store->isRestaurant()) {
                 $product->addOnGroups()->sync($groupSync);
             }
             ActivityLogger::logModel(auth()->user(), $product, 'Seller added product');
-            $this->flash($needsApproval ? 'Product added. It shows to customers once approved.' : 'Product added.', 'success');
+            $this->flash($waits ? 'Product added. It shows to customers once approved.' : 'Product added. Customers can see it now.', 'success');
         }
 
         $this->dispatch('seller-scroll-top'); // so the seller sees "Saved."

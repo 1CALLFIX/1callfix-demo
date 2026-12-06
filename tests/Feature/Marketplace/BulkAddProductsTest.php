@@ -106,7 +106,7 @@ class BulkAddProductsTest extends TestCase
             ->call('addAll')->assertHasErrors(['rows.c'.$round->id.'.price', 'rows.c'.$round->id.'.stock'])
             ->set('rows.c'.$round->id.'.price', '299')->set('rows.c'.$round->id.'.stock', '12')
             ->set('rows.c'.$round->id.'.unit_value', '1')->set('rows.c'.$round->id.'.unit', 'piece')
-            ->call('addAll')->assertHasNoErrors()->assertSee('1 products added. They show to customers once approved.')
+            ->call('addAll')->assertHasNoErrors()->assertSee('1 products added.')->assertDontSee('once approved')
             ->assertCount('rows', 0);
 
         $p = Product::where('name', 'T-Shirt Round Neck')->sole();
@@ -115,7 +115,7 @@ class BulkAddProductsTest extends TestCase
         $this->assertEquals(299, $p->price);
         $this->assertSame(12, (int) $p->stock);
         $this->assertSame('1 piece', $p->unitLabel());
-        $this->assertFalse($p->is_approved, 'a new item waits for approval');
+        $this->assertTrue($p->is_approved, 'an item from our list shows at once (owner 2026-12-05, trusted shops)');
         $this->assertSame('t-shirt-round-neck', $p->slug);
     }
 

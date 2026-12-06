@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductPhotoScan;
 use App\Services\ActivityLogger;
 use App\Services\Ai\ProductPhotoReader;
+use App\Services\Catalog\ProductApproval;
 use App\Support\FoodSettings;
 use App\Support\MarketplaceSettings;
 use Illuminate\Support\Facades\Storage;
@@ -262,9 +263,12 @@ class AddProducts extends Component
         ])->all());
 
         $validCategories = MarketplaceCategory::where('module', $store->module)->where('is_active', true)->pluck('id')->all();
-        $needsApproval = MarketplaceSettings::on('marketplace.seller_products_need_approval', $this->shopScope($store));
+        // Trusted shops (2026-12-05): an item from our list (name unchanged) or from a trusted shop shows at once.
+        $scope = $this->shopScope($store);
+        $trustedOrOff = ! ProductApproval::newProductWaits($store, $scope);
         $existing = Product::where('store_id', $store->id)->pluck('name')->map(fn ($n) => mb_strtolower(trim($n)))->flip();
         $added = [];
+        $waiting = 0;
         $skipped = [];
         foreach ($this->rows as $key => $row) {
             $name = trim($row['name']);
@@ -280,6 +284,10 @@ class AddProducts extends Component
 
                 continue;
             }
+            // A list row's key is "c" + the master-list id; the name is checked against the list on the server.
+            $listId = preg_match('/^c(\d+)$/', (string) $key, $m) ? (int) $m[1] : null;
+            $waits = ! $trustedOrOff && ! ProductApproval::isFromOurList($name, $listId);
+            $waiting += $waits ? 1 : 0;
             $product = Product::create([
                 'store_id' => $store->id,
                 'marketplace_category_id' => in_array((int) $row['category_id'], $validCategories, true) ? (int) $row['category_id'] : null,
@@ -291,7 +299,7 @@ class AddProducts extends Component
                 'food_type' => $restaurant ? $row['food_type'] : null,
                 'tax_percent' => 0,
                 'is_active' => true,
-                'is_approved' => ! $needsApproval,
+                'is_approved' => ! $waits,
             ]);
             $existing->put(mb_strtolower($name), true);
             $added[] = $product->id;
@@ -299,7 +307,11 @@ class AddProducts extends Component
         }
         ActivityLogger::logModel(auth()->user(), $store, 'Seller added products in bulk', ['added' => count($added), 'skipped' => count($skipped)]);
 
-        $message = count($added).' products added'.($needsApproval && $added ? '. They show to customers once approved.' : '.');
+        $message = count($added).' products added'.match (true) {
+            $waiting === 0 => '.',
+            $waiting === count($added) => '. They show to customers once approved.',
+            default => '. '.(count($added) - $waiting).' show to customers now, '.$waiting.' once approved.',
+        };
         if ($skipped) {
             $message .= ' Not added: '.implode(', ', array_slice($skipped, 0, 10)).(count($skipped) > 10 ? ' and '.(count($skipped) - 10).' more' : '').'.';
         }

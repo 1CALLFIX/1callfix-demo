@@ -29,6 +29,9 @@ class Product extends Model
         'is_approved' => 'boolean',
         'is_active' => 'boolean',
         'out_of_stock_until' => 'datetime',
+        // Trusted shops (2026-12-05): set only by ProductApproval, never filled from a form.
+        'approved_at' => 'datetime',
+        'refused_at' => 'datetime',
     ];
 
     protected static function boot()

@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Services\AuthorizationService;
+use App\Services\Catalog\ProductApproval;
 use App\Services\Catalog\ProductImporter;
 use App\Support\Concerns\HasCsvExport;
 use Livewire\Component;
@@ -29,7 +30,9 @@ use Maatwebsite\Excel\Facades\Excel;
 class Manage extends Component
 {
     use WithPagination;
-    use HasRowArchive;
+    use HasRowArchive {
+        confirmArchive as private archiveRow;
+    }
     use WithFileUploads;
     use HasCsvExport;
 
@@ -171,10 +174,13 @@ class Manage extends Component
             'editStock' => 'required|integer|min:0',
         ]);
 
+        $wasApproved = $product->is_approved;
         $product->update([
             'name' => $this->editName, 'price' => $this->editPrice, 'stock' => $this->editStock,
             'is_active' => $this->editIsActive, 'is_approved' => $this->editIsApproved,
         ]);
+        // Trusted shops (2026-12-05): an approval here counts towards the shop's trust; taking it down ends the trust.
+        ProductApproval::recordAdminChange($product, $wasApproved, auth()->user());
 
         session()->flash('message', 'Product updated.');
     }
@@ -210,6 +216,18 @@ class Manage extends Component
 
         $this->reset(['newVariantName', 'newVariantPriceOverride', 'newVariantStock']);
         session()->flash('message', 'Variant added.');
+    }
+
+    /** Archiving a product that still waits for approval refuses it, which ends the shop's trust (2026-12-05). */
+    public function confirmArchive(): void
+    {
+        $waiting = $this->confirmingArchiveId
+            ? $this->scopedProductsQuery()->whereKey($this->confirmingArchiveId)->where('is_approved', false)->first()
+            : null;
+        $this->archiveRow();
+        if ($waiting && Product::onlyTrashed()->whereKey($waiting->id)->exists()) {
+            ProductApproval::recordRefusal(Product::withTrashed()->findOrFail($waiting->id));
+        }
     }
 
     public function getEditingProductProperty(): ?Product
