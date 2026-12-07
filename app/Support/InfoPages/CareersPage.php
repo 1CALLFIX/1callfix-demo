@@ -16,6 +16,11 @@ final class CareersPage
 {
     public const ENABLED = 'careers.enabled';
 
+    /** Where every new application is emailed (owner 2026-12-07). Super Admin changes it on Admin → Job applications. */
+    public const HR_EMAIL = 'careers.hr_email';
+
+    public const HR_EMAIL_DEFAULT = 'hr@1callfix.com';
+
     /** CV upload limit (KB) and the private-disk folder. */
     public const CV_MAX_KB = 5120;
     public const CV_DIR = 'careers/cv';
@@ -76,6 +81,17 @@ final class CareersPage
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    public static function hrEmail(): string
+    {
+        try {
+            $email = trim((string) Setting::get(self::HR_EMAIL, self::HR_EMAIL_DEFAULT));
+        } catch (\Throwable) {
+            $email = '';
+        }
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : self::HR_EMAIL_DEFAULT;
     }
 
     /** schema.org JobPosting for Google job search. Pay is free text, so no baseSalary is claimed. */

@@ -5,10 +5,12 @@ namespace App\Livewire\Careers;
 use App\Livewire\Customer\Auth\Concerns\InteractsWithAuthThrottle;
 use App\Models\JobApplication;
 use App\Models\JobOpening;
+use App\Notifications\Careers\JobApplicationReceived;
 use App\Support\Acquisition\AcquisitionContext;
 use App\Support\InfoPages\CareersPage;
 use App\Support\PhoneNumber;
 use App\Support\SiteText;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -173,6 +175,13 @@ class ApplyForm extends Component
 
         // Admin Inbox (owner 2026-11-30): the careers team sees every application arrive.
         app(\App\Services\AdminInbox::class)->jobApplication($application);
+
+        // HR mailbox (owner 2026-12-07): every application is emailed too. A mail problem never spoils the thanks screen.
+        try {
+            Notification::route('mail', CareersPage::hrEmail())->notify(new JobApplicationReceived($application));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $this->cv = null;
         $this->done = true;

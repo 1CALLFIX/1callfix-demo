@@ -6,7 +6,10 @@ use App\Livewire\PartnerPage\Leads;
 use App\Models\JobApplication;
 use App\Models\JobOpening;
 use App\Services\ActivityLogger;
+use App\Services\SettingsAuditor;
 use App\Support\Concerns\HasCsvExport;
+use App\Support\InfoPages\CareersPage;
+use App\Support\SuperAdminGate;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -37,9 +40,36 @@ class Applications extends Component
 
     public string $flashMessage = '';
 
+    /** The HR address being edited (Super Admin only); null when the form is closed. */
+    public ?string $hrEmail = null;
+
     public function mount(): void
     {
         $this->authorizeManage();
+    }
+
+    public function editHrEmail(): void
+    {
+        SuperAdminGate::authorize(auth()->user());
+        $this->hrEmail = CareersPage::hrEmail();
+    }
+
+    public function saveHrEmail(): void
+    {
+        SuperAdminGate::authorize(auth()->user());
+        $this->hrEmail = strtolower(trim((string) $this->hrEmail));
+        $this->validate(['hrEmail' => ['required', 'email:rfc', 'max:150']], [
+            'hrEmail.required' => 'Enter the email address.', 'hrEmail.email' => 'Enter a valid email address.',
+        ]);
+        $changed = SettingsAuditor::put(auth()->user(), CareersPage::HR_EMAIL, $this->hrEmail);
+        $this->hrEmail = null;
+        $this->flashMessage = $changed ? 'New applications will be emailed to '.CareersPage::hrEmail().'.' : 'Nothing changed.';
+    }
+
+    public function cancelHrEmail(): void
+    {
+        $this->hrEmail = null;
+        $this->resetErrorBag('hrEmail');
     }
 
     private function authorizeManage(): void
@@ -133,6 +163,8 @@ class Applications extends Component
             'statuses' => JobApplication::STATUSES,
             'jobs' => JobOpening::withTrashed()->orderBy('sort_order')->get(['id', 'title', 'deleted_at']),
             'newCount' => JobApplication::query()->where('status', 'new')->count(),
+            'hrEmailNow' => CareersPage::hrEmail(),
+            'canChangeHrEmail' => SuperAdminGate::allows(auth()->user()),
         ])->layout('layouts.admin', ['title' => 'Job applications']);
     }
 }

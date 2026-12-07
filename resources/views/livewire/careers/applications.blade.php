@@ -10,6 +10,25 @@
         <x-ui.button variant="secondary" size="sm" wire:click="exportCsv" title="Export the current filtered view as CSV">Export CSV</x-ui.button>
     </div>
 
+    {{-- HR mailbox (owner 2026-12-07): every new application is also emailed here. --}}
+    <div data-hr-email class="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 ring-1 ring-blue-200">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg text-white" aria-hidden="true">✉</span>
+        @if ($hrEmail === null)
+            <p class="min-w-0 flex-1 text-sm text-blue-900">Each new application is emailed to <strong class="break-all">{{ $hrEmailNow }}</strong>, with the CV attached.</p>
+            @if ($canChangeHrEmail)
+                <button type="button" wire:click="editHrEmail" class="min-h-[44px] rounded-lg bg-white px-4 text-sm font-semibold text-blue-700 ring-1 ring-blue-300 hover:bg-blue-100">Change</button>
+            @endif
+        @else
+            <form wire:submit="saveHrEmail" class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <label for="hr-email" class="text-sm font-semibold text-blue-900">Email applications to</label>
+                <input id="hr-email" type="email" wire:model="hrEmail" inputmode="email" autocomplete="email" class="min-h-[44px] min-w-0 flex-1 rounded-lg border px-3 text-sm">
+                <button type="submit" class="min-h-[44px] rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">Save</button>
+                <button type="button" wire:click="cancelHrEmail" class="min-h-[44px] rounded-lg px-3 text-sm text-gray-600 hover:bg-white">Cancel</button>
+                @error('hrEmail') <p class="w-full text-sm text-red-600">{{ $message }}</p> @enderror
+            </form>
+        @endif
+    </div>
+
     @if ($flashMessage)
         <div class="mb-4 rounded px-4 py-2 text-sm bg-green-50 text-green-700">{{ $flashMessage }}</div>
     @endif
