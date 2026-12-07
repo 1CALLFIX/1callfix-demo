@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="640" height="640">
+  <circle cx="200" cy="200" r="196" fill="#FCE7F3"/>
+  <path d="M100 176 L236 112 L236 288 L100 224 Z" fill="#EC4899"/>
+  <ellipse cx="236" cy="200" rx="20" ry="88" fill="#DB2777"/>
+  <rect x="72" y="170" width="36" height="60" rx="10" fill="#9D174D"/>
+  <path d="M128 226 L118 290 Q117 300 128 300 L146 300 L156 236 Z" fill="#9D174D"/>
+  <g fill="none" stroke="#F472B6" stroke-width="10" stroke-linecap="round">
+    <path d="M276 150 Q300 200 276 250"/><path d="M308 124 Q344 200 308 276"/>
+  </g>
+  <circle cx="326" cy="86" r="30" fill="#fff" stroke="#EC4899" stroke-width="3"/>
+  <path d="M326 100 C306 86 310 70 320 72 C324 72 326 76 326 78 C326 76 328 72 332 72 C342 70 346 86 326 100Z" fill="#F43F5E"/>
+  <rect x="44" y="64" width="96" height="44" rx="14" fill="#F59E0B" transform="rotate(-8 92 86)"/>
+  <text x="92" y="94" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="22" fill="#fff" transform="rotate(-8 92 86)">OFFER</text>
+  <circle cx="330" cy="318" r="28" fill="#fff" stroke="#8B5CF6" stroke-width="3"/>
+  <path d="M330 300 l5 11 l12 1 l-9 8 l3 12 l-11 -7 l-11 7 l3 -12 l-9 -8 l12 -1z" fill="#8B5CF6"/>
+  <path d="M96 318 l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4z" fill="#F59E0B"/>
+</svg>

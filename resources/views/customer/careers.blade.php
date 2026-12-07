@@ -15,7 +15,7 @@
     ];
 @endphp
 {{-- Careers page (owner 2026-11-21): the open jobs from Admin → Careers; words from SiteText careers.*. --}}
-<x-layouts.customer :title="$t('careers.page_title')" :raw-title="true" :meta-description="$t('careers.page_meta')" :indexable="true">
+<x-layouts.customer :title="$t('careers.page_title')" :raw-title="true" :meta-description="$t('careers.page_meta')" :indexable="true" :og-image="$shareImage" :og-image-width="$shareImage ? 1200 : null" :og-image-height="$shareImage ? 630 : null" :og-image-alt="$shareImage ? $t('careers.hero_title') : null">
 <div class="mb-bottom-nav" data-careers-page>
 
     {{-- ============ Hero ============ --}}
@@ -71,12 +71,18 @@
                     @php($c = CareersPage::colours($job->team))
                     <a href="{{ $job->url() }}" data-job-card="{{ $job->slug }}" class="group relative flex flex-col overflow-hidden rounded-2xl bg-white p-5 pl-6 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
                         <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5 {{ $c['bar'] }}"></span>
-                        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                            @if ($job->team)<span class="rounded-full px-2.5 py-1 {{ $c['badge'] }}">{{ $job->team }}</span>@endif
-                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{{ $job->typeLabel() }}</span>
-                            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-slate-700"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ $job->location }}</span>
+                        {{-- The team's drawing (owner 2026-12-07): the job at a glance. --}}
+                        <div class="flex items-start gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                                    @if ($job->team)<span class="rounded-full px-2.5 py-1 {{ $c['badge'] }}">{{ $job->team }}</span>@endif
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{{ $job->typeLabel() }}</span>
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-slate-700"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ $job->location }}</span>
+                                </div>
+                                <h3 class="mt-3 text-lg font-extrabold leading-snug text-slate-900 group-hover:text-blue-700">{{ $job->title }}</h3>
+                            </div>
+                            <img src="{{ CareersPage::artUrl($job->team) }}" alt="" width="96" height="96" loading="lazy" data-job-art class="pointer-events-none h-20 w-20 shrink-0 sm:h-24 sm:w-24">
                         </div>
-                        <h3 class="mt-3 text-lg font-extrabold leading-snug text-slate-900 group-hover:text-blue-700">{{ $job->title }}</h3>
                         @if ($job->summary)<p class="mt-1.5 line-clamp-3 text-sm text-slate-600">{{ $job->summary }}</p>@endif
                         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                             <span class="font-semibold text-slate-700">{{ $job->openings === 1 ? $t('careers.openings_one') : $t('careers.openings', ['count' => $job->openings]) }}</span>

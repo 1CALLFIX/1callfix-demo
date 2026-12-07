@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\JobOpening;
 use App\Services\BrandingAssetService;
+use App\Services\Careers\JobShareImage;
 use App\Support\InfoPages\CareersPage;
 use App\Support\Seo\PublicUrl;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,10 @@ class CareersController extends Controller
     {
         abort_unless(CareersPage::enabled(), 404);
 
-        return view('customer.careers', ['jobs' => JobOpening::query()->open()->get()]);
+        $jobs = JobOpening::query()->open()->get();
+
+        // Owner 2026-12-07: a shared link shows a picture with the open jobs (JobShareImage).
+        return view('customer.careers', ['jobs' => $jobs, 'shareImage' => app(JobShareImage::class)->forList($jobs)]);
     }
 
     public function show(Request $request, string $slug): View|RedirectResponse
@@ -40,6 +44,8 @@ class CareersController extends Controller
 
         return view('customer.careers-job', [
             'job' => $job,
+            // Owner 2026-12-07: a shared job link shows the job (title, place, openings, pay) on a picture.
+            'shareImage' => $job->isAccepting() ? app(JobShareImage::class)->forJob($job) : null,
             'otherJobs' => JobOpening::query()->open()->whereKeyNot($job->id)->get(),
             'schema' => [CareersPage::jobSchema($job, app(BrandingAssetService::class)->url('logo_display_path'))],
         ]);

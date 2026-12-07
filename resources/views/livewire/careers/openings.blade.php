@@ -117,6 +117,10 @@
                             <td class="py-3 pr-4">
                                 <p class="font-semibold text-gray-900">{{ $job->title }}</p>
                                 <a href="{{ $job->url() }}" target="_blank" class="text-xs text-blue-700 hover:underline">/careers/{{ $job->slug }}</a>
+                                {{-- Owner 2026-12-07: the picture WhatsApp / Facebook show when this job link is shared. --}}
+                                @if ($job->isAccepting() && ($share = app(\App\Services\Careers\JobShareImage::class)->forJob($job)))
+                                    <a href="{{ $share }}" target="_blank" data-share-picture="{{ $job->id }}" class="ml-2 text-xs font-semibold text-emerald-700 hover:underline">🖼 Share picture</a>
+                                @endif
                                 @if ($job->pay_text) <p class="text-xs text-emerald-700">{{ $job->pay_text }}</p> @endif
                             </td>
                             <td class="py-3 pr-4">{{ $job->team ?: '—' }}</td>

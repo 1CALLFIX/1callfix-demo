@@ -43,6 +43,32 @@ final class CareersPage
         return self::TEAM_COLOURS[$team] ?? self::DEFAULT_COLOUR;
     }
 
+    /**
+     * Owner 2026-12-07: each team's drawing (public/images/careers/{art}.png, source resources/images/careers/*.svg)
+     * and the colours of its share picture (JobShareImage). A team not listed gets the briefcase.
+     */
+    private const TEAM_ART = [
+        'Sales & Partners' => ['art' => 'sales', 'from' => '#064E3B', 'to' => '#059669'],
+        'Customer Support' => ['art' => 'support', 'from' => '#0C4A6E', 'to' => '#0284C7'],
+        'Operations' => ['art' => 'operations', 'from' => '#3B0764', 'to' => '#7C3AED'],
+        'Marketing' => ['art' => 'marketing', 'from' => '#831843', 'to' => '#DB2777'],
+        'Technology' => ['art' => 'technology', 'from' => '#1E1B4B', 'to' => '#4F46E5'],
+        'Finance' => ['art' => 'finance', 'from' => '#78350F', 'to' => '#D97706'],
+    ];
+
+    private const DEFAULT_ART = ['art' => 'default', 'from' => '#172554', 'to' => '#2563EB'];
+
+    public static function shareStyle(?string $team): array
+    {
+        return self::TEAM_ART[$team] ?? self::DEFAULT_ART;
+    }
+
+    /** The team's drawing for the page (a job card, a job's top section). */
+    public static function artUrl(?string $team): string
+    {
+        return asset('images/careers/'.self::shareStyle($team)['art'].'.png');
+    }
+
     public static function enabled(): bool
     {
         try {

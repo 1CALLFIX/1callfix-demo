@@ -11,24 +11,26 @@
     ];
 @endphp
 {{-- One job on the Careers page (owner 2026-11-21) with its application form. A closed job keeps its page. --}}
-<x-layouts.customer :title="$job->title.' · '.$job->location.' · '.$brand" :raw-title="true" :meta-description="\Illuminate\Support\Str::limit((string) $job->summary, 155)" :indexable="$open" :schema="$schema">
+<x-layouts.customer :title="$job->title.' · '.$job->location.' · '.$brand" :raw-title="true" :meta-description="\Illuminate\Support\Str::limit((string) $job->summary, 155)" :indexable="$open" :schema="$schema" :og-image="$shareImage" :og-image-width="$shareImage ? 1200 : null" :og-image-height="$shareImage ? 630 : null" :og-image-alt="$shareImage ? $job->title.' · '.$job->location : null">
 <div class="mb-bottom-nav pb-24 lg:pb-0" data-careers-job="{{ $job->slug }}" x-data="{ formSeen: false }">
 
     <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 text-white">
         <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-blue-400/25 blur-3xl"></div>
         <div class="relative mx-auto max-w-5xl px-4 pb-10 pt-8 sm:px-6 lg:px-8">
+            {{-- The team's drawing (owner 2026-12-07): the same one as on the job's share picture. --}}
+            <img src="{{ CareersPage::artUrl($job->team) }}" alt="" width="240" height="240" data-job-art class="pointer-events-none absolute right-4 top-6 h-24 w-24 sm:right-6 sm:top-8 sm:h-48 sm:w-48 lg:right-8 lg:h-60 lg:w-60">
             <a href="{{ route('customer.careers') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue-100 hover:text-white">
                 <x-icon name="arrow-left" class="h-4 w-4" /> {{ $t('careers.job.back') }}
             </a>
-            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <div class="mt-3 flex flex-wrap items-center gap-2 pr-24 text-xs font-bold sm:pr-52 lg:pr-64">
                 @if ($job->team)<span class="rounded-full px-2.5 py-1 {{ $c['badge'] }}">{{ $job->team }}</span>@endif
                 <span class="rounded-full bg-white/15 px-2.5 py-1">{{ $job->typeLabel() }}</span>
                 <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ $job->location }}</span>
                 <span class="rounded-full bg-white/15 px-2.5 py-1">{{ $job->openings === 1 ? $t('careers.openings_one') : $t('careers.openings', ['count' => $job->openings]) }}</span>
                 @if ($job->needs_two_wheeler)<span class="rounded-full bg-amber-300 px-2.5 py-1 text-amber-950">🛵 {{ $t('careers.job.two_wheeler') }}</span>@endif
             </div>
-            <h1 class="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{{ $job->title }}</h1>
-            @if ($job->summary)<p class="mt-3 max-w-2xl text-base text-blue-50 sm:text-lg">{{ $job->summary }}</p>@endif
+            <h1 class="mt-3 pr-20 text-3xl font-extrabold leading-tight tracking-tight sm:pr-52 sm:text-4xl lg:pr-64">{{ $job->title }}</h1>
+            @if ($job->summary)<p class="mt-3 max-w-2xl text-base text-blue-50 sm:pr-52 sm:text-lg lg:pr-0">{{ $job->summary }}</p>@endif
             <div class="mt-5 flex flex-wrap items-center gap-3">
                 @if ($job->pay_text)
                     <span class="inline-flex min-h-11 items-center rounded-xl bg-emerald-400 px-4 font-extrabold text-emerald-950"><span class="mr-1.5 text-sm font-bold opacity-80">{{ $t('careers.job.pay') }}</span>{{ $job->pay_text }}</span>

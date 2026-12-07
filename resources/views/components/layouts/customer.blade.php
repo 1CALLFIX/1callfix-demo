@@ -2,6 +2,10 @@
     'title' => null,
     'metaDescription' => null,
     'ogImage' => null,
+    // Size and words of a page-made share picture (careers 2026-12-07): apps show it at once on the first share.
+    'ogImageWidth' => null,
+    'ogImageHeight' => null,
+    'ogImageAlt' => null,
     'ogType' => 'website',
     // Public marketing/catalogue pages opt in. Default is private (noindex, no
     // canonical) so any new page fails safe rather than leaking into search.
@@ -60,6 +64,13 @@
         <meta property="og:locale" content="en_IN">
         @if ($shareImage)
             <meta property="og:image" content="{{ \App\Support\Seo::absoluteUrl($shareImage) }}">
+            @if ($ogImage && $ogImageWidth && $ogImageHeight)
+                <meta property="og:image:width" content="{{ $ogImageWidth }}">
+                <meta property="og:image:height" content="{{ $ogImageHeight }}">
+            @endif
+            @if ($ogImage && $ogImageAlt)
+                <meta property="og:image:alt" content="{{ $ogImageAlt }}">
+            @endif
         @endif
         <meta name="twitter:card" content="{{ $shareImage ? 'summary_large_image' : 'summary' }}">
         <meta name="twitter:title" content="{{ $title ?: $platformName }}">

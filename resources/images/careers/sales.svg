@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="640" height="640">
+  <circle cx="200" cy="200" r="196" fill="#D1FAE5"/>
+  <rect x="60" y="318" width="290" height="10" rx="5" fill="#6EE7B7"/>
+  <!-- shop -->
+  <rect x="200" y="122" width="150" height="196" fill="#fff" stroke="#065F46" stroke-width="4"/>
+  <rect x="212" y="76" width="126" height="30" rx="7" fill="#065F46"/>
+  <text x="275" y="97" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="17" fill="#fff">KIRANA</text>
+  <g>
+    <rect x="190" y="104" width="34" height="26" fill="#10B981"/><circle cx="207" cy="130" r="17" fill="#10B981"/>
+    <rect x="224" y="104" width="34" height="26" fill="#fff"/><circle cx="241" cy="130" r="17" fill="#fff"/>
+    <rect x="258" y="104" width="34" height="26" fill="#10B981"/><circle cx="275" cy="130" r="17" fill="#10B981"/>
+    <rect x="292" y="104" width="34" height="26" fill="#fff"/><circle cx="309" cy="130" r="17" fill="#fff"/>
+    <rect x="326" y="104" width="34" height="26" fill="#10B981"/><circle cx="343" cy="130" r="17" fill="#10B981"/>
+    <rect x="190" y="104" width="170" height="26" fill="none" stroke="#065F46" stroke-width="3"/>
+  </g>
+  <rect x="290" y="200" width="48" height="118" fill="#A7F3D0" stroke="#065F46" stroke-width="3"/>
+  <circle cx="300" cy="262" r="4" fill="#065F46"/>
+  <rect x="212" y="170" width="68" height="20" fill="#ECFDF5" stroke="#065F46" stroke-width="3"/>
+  <rect x="218" y="160" width="12" height="12" fill="#F59E0B"/><rect x="234" y="156" width="12" height="16" fill="#EF4444"/><rect x="252" y="162" width="20" height="10" fill="#3B82F6"/>
+  <!-- person -->
+  <rect x="224" y="262" width="15" height="54" rx="6" fill="#1E3A8A"/>
+  <rect x="244" y="262" width="15" height="54" rx="6" fill="#1E3A8A"/>
+  <rect x="219" y="310" width="24" height="10" rx="5" fill="#111827"/><rect x="242" y="310" width="24" height="10" rx="5" fill="#111827"/>
+  <rect x="214" y="186" width="56" height="86" rx="20" fill="#10B981"/>
+  <path d="M232 188 L242 222 L252 188" fill="none" stroke="#FBBF24" stroke-width="4"/>
+  <rect x="236" y="220" width="12" height="16" rx="2" fill="#fff" stroke="#FBBF24" stroke-width="2"/>
+  <rect x="234" y="172" width="16" height="18" fill="#C68B5E"/>
+  <circle cx="242" cy="156" r="23" fill="#D9A27A"/>
+  <path d="M219 154 C218 130 266 128 265 152 C258 140 236 140 219 154Z" fill="#1F2937"/>
+  <circle cx="234" cy="157" r="2.6" fill="#1F2937"/><circle cx="250" cy="157" r="2.6" fill="#1F2937"/>
+  <path d="M235 166 Q242 172 249 166" fill="none" stroke="#7C2D12" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="262" y="202" width="42" height="56" rx="6" fill="#1F2937" transform="rotate(12 283 230)"/>
+  <rect x="267" y="208" width="32" height="44" rx="3" fill="#A7F3D0" transform="rotate(12 283 230)"/>
+  <path d="M274 230 l7 7 l12 -14" fill="none" stroke="#047857" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="rotate(12 283 230)"/>
+  <path d="M266 214 Q284 236 274 250" fill="none" stroke="#D9A27A" stroke-width="11" stroke-linecap="round"/>
+  <!-- scooter -->
+  <circle cx="86" cy="296" r="24" fill="#1F2937"/><circle cx="86" cy="296" r="10" fill="#9CA3AF"/>
+  <circle cx="186" cy="296" r="24" fill="#1F2937"/><circle cx="186" cy="296" r="10" fill="#9CA3AF"/>
+  <path d="M60 290 Q62 246 112 244 L142 244 L150 284 Z" fill="#F59E0B"/>
+  <rect x="120" y="276" width="58" height="12" rx="4" fill="#F59E0B"/>
+  <path d="M164 290 L184 216 L198 216 L180 290 Z" fill="#F59E0B"/>
+  <path d="M170 296 Q186 262 206 286" fill="#F59E0B"/>
+  <rect x="78" y="234" width="58" height="14" rx="7" fill="#1F2937"/>
+  <path d="M174 212 L206 206" stroke="#1F2937" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="198" cy="228" r="7" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+  <rect x="58" y="212" width="40" height="22" rx="5" fill="#065F46"/>
+</svg>
