@@ -19,10 +19,10 @@ use App\Support\Modules;
 final class CityModules
 {
     /** Second segments with a page today. */
-    public const LIVE_SEGMENTS = ['services', 'shop', 'parcel', 'food', 'hotels', 'events', 'halls', 'rentals', 'property', 'vehicles', 'rent', 'second-hand'];
+    public const LIVE_SEGMENTS = ['services', 'shop', 'parcel', 'food', 'hotels', 'events', 'halls', 'rentals', 'property', 'vehicles', 'rent', 'second-hand', 'property-for-sale'];
 
-    /** Other words people type for a live page: 301 to it, query string kept (Second-hand 2026-11-19: /used). */
-    public const ALIAS_SEGMENTS = ['used' => 'second-hand'];
+    /** Other words people type for a live page: 301 to it, query string kept (Second-hand 2026-11-19: /used; Property for sale 2026-12-12). */
+    public const ALIAS_SEGMENTS = ['used' => 'second-hand', 'real-estate' => 'property-for-sale', 'plots' => 'property-for-sale', 'land-for-sale' => 'property-for-sale'];
 
     /** Reserved for businesses that do not have a public city page yet (owner list 2026-11-01). */
     public const FUTURE_SEGMENTS = ['grocery', 'pharmacy', 'taxi'];
@@ -113,6 +113,24 @@ final class CityModules
     public static function secondHandLiveIn(City $city): bool
     {
         return self::postTypeScopesIn($city, \App\Support\PostTypes::SELL)['live'];
+    }
+
+    /** @return array{zones: list<int>, franchises: list<int>, live: bool} where Property for sale is on (its own switch, 2026-12-12) */
+    public static function propertySaleScopesIn(City $city): array
+    {
+        return self::scopesIn($city, fn (array $scope) => \App\Support\PropertySaleSettings::on('propsale.enabled', $scope));
+    }
+
+    /** Property for sale (2026-12-12): /{city}/property-for-sale opens when it is on in at least one zone of the city. */
+    public static function propertySaleLiveIn(City $city): bool
+    {
+        return self::propertySaleScopesIn($city)['live'];
+    }
+
+    /** Keep only posts whose own zone has Property for sale on. */
+    public static function wherePropertySaleOn(\Illuminate\Database\Eloquent\Builder $query, City $city): \Illuminate\Database\Eloquent\Builder
+    {
+        return self::whereScopes($query, self::propertySaleScopesIn($city));
     }
 
     /**
