@@ -51,6 +51,7 @@ class PropertySaleOwnerNotice extends Notification
             'verified' => ['Verified! Your property is up', "We checked the papers of \"{$s->title}\". Buyers can see it now."],
             'needs_changes' => ['Please change your property post', "\"{$s->title}\": {$s->rejection_reason} Change it and send it again, free."],
             'refused' => ['We could not verify this property', "\"{$s->title}\": {$s->rejection_reason}"],
+            'check_expired' => ['Your property needs a new check', "The papers check of \"{$s->title}\" is over a year old, so buyers no longer see it. Open it and send it for a new check."],
             default => ['Property for sale update', "\"{$s->title}\" was updated."],
         };
     }

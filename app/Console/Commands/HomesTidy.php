@@ -17,6 +17,8 @@ class HomesTidy extends Command
         $this->info('Closed '.$homes->tidy()['expired_requests'].' unanswered visit request(s).');
         $this->info('Ended '.\App\Services\Homes\ListingFeeService::endLapsedFeatures().' paid feature(s) that ran out.');
 
+        $this->info('Took down '.app(\App\Services\PropertySales\PropertySaleService::class)->tidy().' property post(s) whose papers check is over a year old.');
+
         return self::SUCCESS;
     }
 }

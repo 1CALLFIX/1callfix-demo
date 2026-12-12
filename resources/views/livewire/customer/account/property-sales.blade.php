@@ -46,7 +46,7 @@
                             @if ($sale->isAgent()) <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">Agent</span> @endif
                         </p>
                         <a href="{{ $edit }}" wire:navigate class="mt-1 block font-semibold text-slate-900 hover:underline">{{ $sale->title }}</a>
-                        <p class="text-sm text-slate-600">{{ \App\Models\PropertySale::money($sale->price) ?? 'No price yet' }}@if ($sale->isLive() && $sale->expires_at) · up until {{ $sale->expires_at->format('j M') }}@endif</p>
+                        <p class="text-sm text-slate-600">{{ \App\Models\PropertySale::money($sale->price) ?? 'No price yet' }}@if ($sale->isLive() && $sale->expires_at) · up until {{ $sale->expires_at->format('j M Y') }}@endif</p>
                         @if ($sale->pending_price && ! $sale->isSold()) <p class="mt-1 text-sm font-medium text-amber-800">⏳ Waiting for the owner's OK on {{ \App\Models\PropertySale::money($sale->pending_price) }}</p> @endif
                         @if ($sale->isAgent() && $sale->owner_confirmed_at === null && in_array($sale->status, ['draft', 'rejected', 'in_review', 'approved'], true)) <p class="mt-1 text-sm font-medium text-amber-800">⏳ The owner has not said yes yet. Open the post to send them the link.</p> @endif
                         @if (in_array($sale->id, $waiting, true)) <p class="mt-1 text-sm font-medium text-sky-800">💳 Waiting for your payment to reach us. If you paid, refresh in a minute.</p> @endif

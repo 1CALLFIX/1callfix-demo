@@ -92,6 +92,10 @@ class TestAccountsCommand extends Command
         // Field associates (owner 2026-11-23): signs up shops; the Test Shop and Test Restaurant are credited to it, so
         // Account → My field work shows progress bars and rewards straight away (/login, then Account).
         'associate' => ['Test Field Associate', 'customer', null, null, '6000000121'],
+        // Property for sale (2026-12-12): an owner with one verified farm land post, and an agent with one verified flat
+        // post that this same owner said yes to (both /login, then Account → Sell land or a house).
+        'propertyseller' => ['Test Property Seller', 'customer', null, null, '6000000122'],
+        'propertyagent' => ['Test Property Agent', 'customer', null, null, '6000000123'],
     ];
 
     /**
@@ -283,6 +287,8 @@ class TestAccountsCommand extends Command
                     $this->makeTestRentItems($user, $franchise, $zone);
                 } elseif ($key === 'secondhand') {
                     $this->makeTestSecondHand($user, $franchise, $zone);
+                } elseif (in_array($key, ['propertyseller', 'propertyagent'], true)) {
+                    $this->makeTestPropertySale($user, $franchise, $zone, $key === 'propertyagent');
                 } elseif ($key === 'associate') {
                     $this->makeTestAssociate($user, $franchise);
                 } elseif ($userRole === 'provider') {
@@ -302,13 +308,13 @@ class TestAccountsCommand extends Command
                     $this->giveTestIdCardPhoto($user);
                 }
 
-                return [$key, $email, $roleSlug ? "{$roleSlug} @ {$scopeType} #{$scopeIds[$scopeType]}" : ($key === 'rider' ? 'parcel + shop rider (approved)' : ($key === 'truckdriver' ? 'mini truck driver (approved, AP 26 TT 0001)' : ($key === 'seller' ? 'seller, shop approved' : ($key === 'restaurant' ? 'restaurant, approved' : ($key === 'hotel' ? 'hotel, approved' : ($key === 'organiser' ? 'event organiser, approved, 1 event in review' : ($key === 'hall' ? 'one approved test hall of every kind' : ($key === 'homeowner' ? 'one approved test property of every kind for rent' : ($key === 'vehicleowner' ? 'one approved test vehicle of every kind for rent' : ($key === 'renter' ? 'customer with '.count(self::TEST_RENT_ITEMS).' approved Rent anything items' : ($key === 'secondhand' ? 'customer with '.count(self::TEST_SECONDHAND_ITEMS).' approved Second-hand posts' : ($key === 'associate' ? 'field associate, credited with the test shop and restaurant' : $userRole))))))))))))];
+                return [$key, $email, $roleSlug ? "{$roleSlug} @ {$scopeType} #{$scopeIds[$scopeType]}" : ($key === 'rider' ? 'parcel + shop rider (approved)' : ($key === 'truckdriver' ? 'mini truck driver (approved, AP 26 TT 0001)' : ($key === 'seller' ? 'seller, shop approved' : ($key === 'restaurant' ? 'restaurant, approved' : ($key === 'hotel' ? 'hotel, approved' : ($key === 'organiser' ? 'event organiser, approved, 1 event in review' : ($key === 'hall' ? 'one approved test hall of every kind' : ($key === 'homeowner' ? 'one approved test property of every kind for rent' : ($key === 'vehicleowner' ? 'one approved test vehicle of every kind for rent' : ($key === 'renter' ? 'customer with '.count(self::TEST_RENT_ITEMS).' approved Rent anything items' : ($key === 'secondhand' ? 'customer with '.count(self::TEST_SECONDHAND_ITEMS).' approved Second-hand posts' : ($key === 'associate' ? 'field associate, credited with the test shop and restaurant' : ($key === 'propertyseller' ? 'customer with 1 verified farm land for sale' : ($key === 'propertyagent' ? 'customer (agent) with 1 verified flat for sale' : $userRole))))))))))))))];
             });
         }
 
         $this->info("Test accounts for franchise #{$franchise->id} {$franchise->name}, zone #{$zone->id} {$zone->name}:");
         $this->table(['Account', 'Login email', 'Access'], $rows);
-        $this->line('Staff log in at /admin/login, the provider at /provider/login, the rider and the truck driver at /rider/login, the seller at /seller/login, the hotel at /provider/login (opens /hotel), the organiser at /provider/login (opens /organiser), the customer and the field associate at /login (Account → My field work).');
+        $this->line('Staff log in at /admin/login, the provider at /provider/login, the rider and the truck driver at /rider/login, the seller at /seller/login, the hotel at /provider/login (opens /hotel), the organiser at /provider/login (opens /organiser), the customer, the field associate (Account → My field work), the property seller and the property agent (Account → Sell land or a house) at /login.');
 
         return self::SUCCESS;
     }
@@ -867,6 +873,38 @@ Not a real item.",
         }
     }
 
+    /**
+     * Property for sale (2026-12-12): one verified post each. The agent's owner is the test seller, who said yes by link.
+     * Never switches the module on: that is the owner's own tap (Admin → Property for sale → Settings).
+     */
+    private function makeTestPropertySale(User $user, Franchise $franchise, Zone $zone, bool $agent): void
+    {
+        $model = \App\Models\PropertySale::class;
+        $owner = $agent ? User::where('email', 'test.propertyseller'.self::DOMAIN)->first() : $user;
+        $fields = $agent
+            ? ['kind' => 'flat', 'area_value' => 1250, 'area_unit' => 'sq_ft', 'bedrooms' => 2, 'built_up_sqft' => 1250, 'facing' => 'east', 'price' => 5500000, 'survey_number' => 'TEST-12-34']
+            : ['kind' => 'farm_land', 'area_value' => 2, 'area_unit' => 'acres', 'road_facing' => true, 'price' => 4000000, 'survey_number' => 'TEST-774'];
+        $photos = array_map(fn (string $id) => self::UNSPLASH.$id.'?w=1600&q=80', $agent
+            ? ['photo-1522708323590-d24dbb6b0267', 'photo-1502672260266-1c1ef2d93688', 'photo-1560448204-e02f11c3d0e2']
+            : ['photo-1500382017468-9049fed747ef', 'photo-1500076656116-558758c991c1', 'photo-1464226184884-fa280b87c399']);
+        $sale = $model::firstOrNew(['user_id' => $user->id, 'kind' => $fields['kind']]);
+        $sale->fill($fields + [
+            'franchise_id' => $franchise->id, 'zone_id' => $zone->id, 'posted_by' => $agent ? 'agent' : 'owner',
+            'negotiable' => true, 'landmark' => 'Near the test bus stop, '.$zone->name,
+            'about' => "For walk-throughs: call, WhatsApp, Report and Mark as sold can all be tried on it.\nNot a real property.",
+            'cover_image' => $photos[0], 'photos' => array_slice($photos, 1),
+            'owner_name' => $agent ? $owner?->name : null, 'owner_phone' => $agent ? $owner?->phone : null, 'owner_user_id' => $agent ? $owner?->id : null,
+            'owner_confirm_token' => $agent ? ($sale->owner_confirm_token ?: Str::random(40)) : null,
+            'owner_confirmed_at' => $agent ? now() : null, 'owner_confirmed_via' => $agent ? 'link' : null, 'owner_withdrew_at' => null, 'pending_price' => null,
+            'status' => 'approved', 'rejection_reason' => null, 'submitted_at' => now(), 'checked_at' => now(), 'check_expires_at' => now()->addDays(365),
+            'check_name_ok' => true, 'check_record_ok' => true, 'check_ec_ok' => ! $agent,
+            'is_active' => true, 'expires_at' => now()->addDays(365), 'sold_at' => null, 'open_reports' => 0, 'hidden_for_reports_at' => null,
+        ]);
+        $sale->title = $model::makeTitle($sale->kind, (float) $sale->area_value, $sale->area_unit, $sale->bedrooms, $zone->name);
+        $sale->slug = $sale->slug ?: $model::uniqueSlug($sale->title);
+        $sale->save();
+    }
+
     private function list(): int
     {
         $users = User::where('email', 'like', '%'.self::DOMAIN)->with('roleAssignments.role')->orderBy('id')->get();
@@ -893,6 +931,7 @@ Not a real item.",
                 \App\Models\HouseListing::whereIn('provider_id', Provider::where('user_id', $user->id)->select('id'))->update(['is_active' => false]);
                 \App\Models\VehicleListing::whereIn('provider_id', Provider::where('user_id', $user->id)->select('id'))->update(['is_active' => false]);
                 \App\Models\RentalItem::where('user_id', $user->id)->update(['is_active' => false]);
+                \App\Models\PropertySale::where('user_id', $user->id)->update(['is_active' => false]);
                 \App\Models\FieldAssociate::where('user_id', $user->id)->update(['is_active' => false]);
                 $user->forceFill(['status' => 'suspended'])->save();
                 $user->tokens()->delete();

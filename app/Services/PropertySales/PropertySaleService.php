@@ -738,6 +738,22 @@ class PropertySaleService
     }
 
     /** A message to the poster or the owner. Never stops the action when it cannot be sent. */
+    /** Daily (homes:tidy): a post whose papers check is over a year old comes down, and the poster is told once. */
+    public function tidy(): int
+    {
+        $done = 0;
+        PropertySale::where('status', 'approved')->where('is_active', true)->whereNull('sold_at')->where('check_expires_at', '<=', now())
+            ->with('user')->chunkById(100, function ($sales) use (&$done) {
+                foreach ($sales as $sale) {
+                    $sale->update(['is_active' => false]);
+                    $this->tell($sale->user, 'check_expired', $sale);
+                    $done++;
+                }
+            });
+
+        return $done;
+    }
+
     private function tell(?User $person, string $event, PropertySale $sale): void
     {
         if ($person) {

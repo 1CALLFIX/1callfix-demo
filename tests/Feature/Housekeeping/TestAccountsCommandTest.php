@@ -31,7 +31,7 @@ class TestAccountsCommandTest extends TestCase
         $this->artisan('test-accounts', ['action' => 'create', '--password' => self::PASSWORD, '--franchise' => $franchise->id])->assertSuccessful();
         $this->artisan('test-accounts', ['action' => 'create', '--password' => self::PASSWORD, '--franchise' => $franchise->id])->assertSuccessful();
 
-        $this->assertSame(21, User::where('email', 'like', '%@1callfix.test')->count()); // + test.associate (Field associates), + test.truckdriver (Parcel Stage 3), + test.marketing (Digital Marketing), + test.organiser (Events E1), + test.hall (Function halls R1), + test.homeowner (Property for rent), + test.vehicleowner (Vehicles for rent), + test.renter (Rent anything), + test.secondhand (Second-hand)
+        $this->assertSame(23, User::where('email', 'like', '%@1callfix.test')->count()); // + test.propertyseller and test.propertyagent (Property for sale), + test.associate (Field associates), + test.truckdriver (Parcel Stage 3), + test.marketing (Digital Marketing), + test.organiser (Events E1), + test.hall (Function halls R1), + test.homeowner (Property for rent), + test.vehicleowner (Vehicles for rent), + test.renter (Rent anything), + test.secondhand (Second-hand)
         $operator = User::where('email', 'test.operator@1callfix.test')->first();
         $this->assertSame(1, RoleAssignment::where('user_id', $operator->id)->count());
         $this->assertTrue($operator->hasPermission('bookings.reassign', ['franchise_id' => $franchise->id]));
@@ -212,5 +212,32 @@ class TestAccountsCommandTest extends TestCase
 
         $this->artisan('test-accounts', ['action' => 'create', '--password' => 'short', '--franchise' => $franchise->id])->assertFailed();
         $this->assertSame(0, User::where('email', 'like', '%@1callfix.test')->count());
+    }
+
+    /** Property for sale (2026-12-12): an owner with a verified farm land post, and an agent whose flat post that same owner said yes to. */
+    public function test_create_makes_a_property_seller_and_an_agent_with_verified_posts_and_disable_hides_them(): void
+    {
+        [, , $franchise] = $this->makeFranchiseTree();
+        foreach ([1, 2] as $again) {
+            $this->artisan('test-accounts', ['action' => 'create', '--password' => self::PASSWORD, '--franchise' => $franchise->id])->assertSuccessful();
+        }
+        $seller = User::where('email', 'test.propertyseller@1callfix.test')->sole();
+        $agent = User::where('email', 'test.propertyagent@1callfix.test')->sole();
+        foreach ([$seller, $agent] as $user) {
+            $this->assertTrue(\Illuminate\Support\Facades\Auth::attempt(['email' => $user->email, 'password' => self::PASSWORD]));
+            auth()->logout();
+        }
+
+        $land = \App\Models\PropertySale::where('user_id', $seller->id)->sole();
+        $this->assertSame(['farm_land', 'owner', true], [$land->kind, $land->posted_by, $land->isLive()]);
+        $flat = \App\Models\PropertySale::where('user_id', $agent->id)->sole();
+        $this->assertSame(['flat', 'agent', true, 'link'], [$flat->kind, $flat->posted_by, $flat->isLive(), $flat->owner_confirmed_via]);
+        $this->assertTrue(\App\Services\PropertySales\PropertySaleService::isNamedOwner($seller, $flat));
+        $this->assertFalse(\App\Support\PropertySaleSettings::on('propsale.enabled', $land->scope()), 'the command never opens the module to real people');
+
+        $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
+        $this->assertFalse($land->fresh()->isLive());
+        $this->assertFalse($flat->fresh()->isLive());
+        $this->assertFalse(\Illuminate\Support\Facades\Auth::attempt(['email' => $agent->email, 'password' => self::PASSWORD, 'status' => 'active']));
     }
 }
