@@ -4,6 +4,7 @@ namespace App\Services\PropertySales;
 
 use App\Models\PropertySale;
 use App\Models\PropertySaleDocument;
+use App\Models\PropertySaleReport;
 use App\Models\User;
 use App\Models\Zone;
 use App\Notifications\PropertySaleOwnerNotice;
@@ -521,6 +522,144 @@ class PropertySaleService
 
             return $sale->fresh();
         });
+    }
+
+    // ── the team's check (franchise or HQ; the caller checks the permission and scope) ──────────────────────────────
+
+    /** The checker is never the poster or the owner, by account or by mobile number. */
+    private static function assertNotOwn(User $checker, PropertySale $sale): void
+    {
+        $phone = PropertySale::phoneKey($checker->phone);
+        $theirs = array_filter([PropertySale::phoneKey($sale->user?->phone), PropertySale::phoneKey($sale->owner_phone)]);
+        if (in_array($checker->id, [$sale->user_id, $sale->owner_user_id], true) || in_array($phone, $theirs, true)) {
+            throw new \RuntimeException('You cannot check your own listing. Ask another team member or HQ.');
+        }
+    }
+
+    /**
+     * Papers match: the post goes live. $ticks: name_ok, record_ok (both needed), ec_ok, owner_called (agent posts:
+     * the team called the owner; the note says what they said).
+     */
+    public function verify(User $checker, PropertySale $sale, array $ticks, string $note): PropertySale
+    {
+        $tick = fn (string $key) => (bool) ($ticks[$key] ?? false);
+        $note = trim($note);
+        $sale = DB::transaction(function () use ($checker, $sale, $tick, $note) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            self::assertNotOwn($checker, $sale);
+            if ($sale->status !== 'in_review' || $sale->isSold()) {
+                throw new \RuntimeException('This post is not waiting for a check.');
+            }
+            if (! $tick('name_ok') || ! $tick('record_ok')) {
+                throw new \RuntimeException('Please tick both: the name matches, and you checked the government record.');
+            }
+            if (! $sale->ownerConfirmed()) {
+                if (! $tick('owner_called')) {
+                    throw new \RuntimeException('The owner has not said yes yet. Ask the agent to send the link, or call the owner and tick the box.');
+                }
+                $sale = $this->confirmByCall($checker, $sale, $note);
+            }
+            $sale->update([
+                'status' => 'approved', 'rejection_reason' => null, 'is_active' => true, 'checked_at' => now(), 'checked_by' => $checker->id,
+                // Looking again at a changed post does not give another year: only a new paid check does.
+                'check_expires_at' => $sale->checkValid() ? $sale->check_expires_at : now()->addDays((int) PropertySaleSettings::get('propsale.check_valid_days', $sale->scope())),
+                'expires_at' => now()->addDays((int) PropertySaleSettings::get('propsale.listing_days', $sale->scope())),
+                'check_name_ok' => true, 'check_record_ok' => true, 'check_ec_ok' => $tick('ec_ok'), 'check_note' => $note !== '' ? $note : null,
+            ]);
+
+            return $sale->fresh();
+        });
+        $this->tell($sale->user, 'verified', $sale);
+        $this->tell($sale->owner, 'owner_verified', $sale);
+
+        return $sale;
+    }
+
+    private function close(User $checker, PropertySale $sale, string $reason, string $status, string $event, string $ask): PropertySale
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5) {
+            throw new \RuntimeException($ask);
+        }
+        $sale = DB::transaction(function () use ($checker, $sale, $reason, $status) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            self::assertNotOwn($checker, $sale);
+            if (! in_array($sale->status, ['in_review', 'approved'], true) || $sale->isSold()) {
+                throw new \RuntimeException('This post is closed or not sent yet.');
+            }
+            $sale->update(['status' => $status, 'rejection_reason' => mb_substr($reason, 0, 500), 'is_active' => false, 'checked_by' => $checker->id]);
+
+            return $sale->fresh();
+        });
+        $this->tell($sale->user, $event, $sale);
+
+        return $sale;
+    }
+
+    /** Needs changes: the person fixes it and sends it again, free. */
+    public function sendBack(User $checker, PropertySale $sale, string $reason): PropertySale
+    {
+        return $this->close($checker, $sale, $reason, 'rejected', 'needs_changes', 'Tell the person what to change.');
+    }
+
+    /** The papers do not match: closed for good. The fee is not returned (a refund is a manual money action). */
+    public function refuse(User $checker, PropertySale $sale, string $reason): PropertySale
+    {
+        return $this->close($checker, $sale, $reason, 'refused', 'refused', 'Tell the person why it is refused.');
+    }
+
+    /** How many other property posts this person sent in: many "owner" posts is a sign of an agent. */
+    public static function otherPostsBy(PropertySale $sale): int
+    {
+        return PropertySale::where('user_id', $sale->user_id)->whereKeyNot($sale->id)->where('status', '!=', 'draft')->count();
+    }
+
+    // ── reports ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** One report per person; enough open reports hide the post until the team looks. */
+    public function report(User $by, PropertySale $sale, string $reason, ?string $note = null): PropertySaleReport
+    {
+        if ($sale->user_id === $by->id) {
+            throw new \RuntimeException('This is your own post.');
+        }
+        if (! array_key_exists($reason, PropertySaleReport::REASONS)) {
+            throw new \RuntimeException('Please pick a reason.');
+        }
+
+        return DB::transaction(function () use ($by, $sale, $reason, $note) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            if ($sale->reports()->where('user_id', $by->id)->exists()) {
+                throw new \RuntimeException('You have already reported this property. Thank you, the team will check it.');
+            }
+            $report = $sale->reports()->create(['user_id' => $by->id, 'reason' => $reason, 'note' => ($n = trim((string) $note)) !== '' ? mb_substr($n, 0, 500) : null]);
+            $open = $sale->reports()->where('status', 'open')->count();
+            $hide = $open >= (int) PropertySaleSettings::get('propsale.reports_to_hide', $sale->scope());
+            $sale->update(['open_reports' => $open] + ($hide && $sale->hidden_for_reports_at === null ? ['hidden_for_reports_at' => now()] : []));
+
+            return $report;
+        });
+    }
+
+    private static function closeReports(User $by, PropertySale $sale, string $as): PropertySale
+    {
+        $sale->reports()->where('status', 'open')->update(['status' => $as, 'handled_by' => $by->id, 'handled_at' => now()]);
+        $sale->update(['open_reports' => 0, 'hidden_for_reports_at' => null]);
+
+        return $sale->fresh();
+    }
+
+    /** The post is fine: reports closed, and it is up again if they had hidden it. */
+    public function dismissReports(User $by, PropertySale $sale): PropertySale
+    {
+        self::assertNotOwn($by, $sale);
+
+        return DB::transaction(fn () => self::closeReports($by, $sale, 'dismissed'));
+    }
+
+    /** The reports are right: taken down and sent back with the reason. */
+    public function upholdReports(User $by, PropertySale $sale, string $reason): PropertySale
+    {
+        return DB::transaction(fn () => self::closeReports($by, $this->sendBack($by, $sale, $reason), 'upheld'));
     }
 
     /** A message to the poster or the owner. Never stops the action when it cannot be sent. */

@@ -217,6 +217,10 @@ Route::middleware(['auth', \Illuminate\Session\Middleware\AuthenticateSession::c
         Route::get('/vehicles-for-rent', \App\Livewire\VehicleListings\Manage::class)->name('admin.vehicle-listings.index');
         // Rent anything (owner decision 2026-11-18, OLX-style): approve posted items, handle reports.
         Route::get('/rent-anything', \App\Livewire\RentalItems\Manage::class)->name('admin.rental-items.index');
+        // Property for sale (owner 2026-12-12): check the ownership papers, handle reports; private papers; settings (Super Admin only).
+        Route::get('/property-for-sale', \App\Livewire\PropertySales\Manage::class)->name('admin.property-sales.index');
+        Route::get('/property-for-sale-settings', \App\Livewire\PropertySales\Settings::class)->name('admin.property-sales.settings');
+        Route::get('/property-for-sale/documents/{document}', \App\Http\Controllers\Admin\PropertySaleDocumentController::class)->whereNumber('document')->name('admin.property-sales.document');
         Route::get('/hall-bookings', \App\Livewire\HallBookings\Index::class)->name('admin.hall-bookings.index');
         Route::get('/hall-damage-claims', \App\Livewire\Halls\DamageClaims::class)->name('admin.hall-damage-claims.index');
         Route::get('/stores', StoresManage::class)->name('admin.stores.index');

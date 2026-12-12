@@ -120,6 +120,8 @@ class AdminNav
                     ['label' => 'Vehicles for rent', 'route' => 'admin.vehicle-listings.index', 'icon' => 'map-pin', 'permission' => 'vehicle_listings.manage'],
                     // Rent anything (owner decision 2026-11-18, OLX-style): items people post; approve and handle reports.
                     ['label' => "People's posts", 'route' => 'admin.rental-items.index', 'icon' => 'tag', 'permission' => 'rental_items.manage'],
+                    // Property for sale (owner 2026-12-12): check the ownership papers before buyers see a post.
+                    ['label' => 'Property for sale', 'route' => 'admin.property-sales.index', 'icon' => 'home', 'permission' => 'property_sales.check'],
                     ['label' => 'Rental Reservations', 'route' => 'admin.rental-reservations.index', 'icon' => 'clipboard', 'permission' => 'rental_reservations.view'],
                     ['label' => 'Vehicles', 'route' => 'admin.vehicles.index', 'icon' => 'building', 'permission' => 'vehicles.manage'],
                     ['label' => 'Equipment', 'route' => 'admin.equipment.index', 'icon' => 'wrench', 'permission' => 'equipment.manage'],

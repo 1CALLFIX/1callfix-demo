@@ -37,6 +37,7 @@ class PhotoZoomTest extends TestCase
         'livewire/homes/manage',
         'livewire/vehicle-listings/manage',
         'livewire/rental-items/manage',
+        'livewire/property-sales/manage', // property photos (the papers open on their own page)
     ];
 
     public function test_only_the_photos_that_need_it_zoom(): void
