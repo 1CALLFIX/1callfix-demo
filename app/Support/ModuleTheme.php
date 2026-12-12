@@ -22,6 +22,7 @@ class ModuleTheme
         'events' => '#DB2777',   // pink
         'rentals' => '#D97706',  // amber
         'secondhand' => '#0D9488', // teal
+        'propsale' => '#4D7C0F', // land green (Property for sale 2026-12-12)
     ];
 
     public static function key(string $module): string

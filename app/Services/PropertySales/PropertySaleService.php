@@ -2,16 +2,23 @@
 
 namespace App\Services\PropertySales;
 
+use App\Console\Commands\TestAccountsCommand;
+use App\Models\City;
 use App\Models\PropertySale;
+use App\Models\PropertySaleContactView;
 use App\Models\PropertySaleDocument;
 use App\Models\PropertySaleReport;
+use App\Models\Store;
 use App\Models\User;
 use App\Models\Zone;
 use App\Notifications\PropertySaleOwnerNotice;
 use App\Notifications\Support\ChannelResolver;
 use App\Services\ActivityLogger;
+use App\Support\MarketplaceSettings;
 use App\Support\PhoneNumber;
 use App\Support\PropertySaleSettings;
+use App\Support\Seo\CityModules;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -612,6 +619,74 @@ class PropertySaleService
     public static function otherPostsBy(PropertySale $sale): int
     {
         return PropertySale::where('user_id', $sale->user_id)->whereKeyNot($sale->id)->where('status', '!=', 'draft')->count();
+    }
+
+    // ── what buyers see ────────────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Live posts in this city whose own zone has it on: papers checked within the year, not run out, not hidden, and
+     * an agent's only while the owner's yes stands. With $withSold, sold ones too: their page stays up saying "Sold"
+     * (links never break), never in lists. Test accounts are hidden by the shop rule.
+     */
+    public static function publicIn(City $city, bool $withSold = false): Builder
+    {
+        $query = PropertySale::query()->where('status', 'approved')->whereNull('hidden_for_reports_at')
+            ->where(fn ($q) => $q->where('posted_by', 'owner')->orWhere(fn ($a) => $a->whereNotNull('owner_confirmed_at')->whereNull('owner_withdrew_at')))
+            ->where(fn ($q) => $q->where(fn ($live) => $live->where('is_active', true)->whereNull('sold_at')->where('check_expires_at', '>', now())
+                ->where(fn ($e) => $e->whereNull('expires_at')->orWhere('expires_at', '>', now())))
+                ->when($withSold, fn ($or) => $or->orWhereNotNull('sold_at')))
+            ->whereHas('franchise', fn ($q) => $q->where('city_id', $city->id));
+        CityModules::wherePropertySaleOn($query, $city);
+        if (MarketplaceSettings::on('marketplace.hide_test_shops') && ! Store::isTestViewer(auth()->user())) {
+            $query->whereDoesntHave('user', fn ($q) => $q->where('email', 'like', '%'.TestAccountsCommand::DOMAIN));
+        }
+
+        return $query;
+    }
+
+    /** Can buyers see and call about this post now? */
+    public static function visible(PropertySale $sale): bool
+    {
+        $city = $sale->franchise?->city;
+
+        return $city !== null && self::publicIn($city)->whereKey($sale->id)->exists();
+    }
+
+    /** May this buyer see the number now? 'ok' | 'verify' | 'limit'. A number already seen stays visible. */
+    public static function phoneAccess(User $buyer, PropertySale $sale): string
+    {
+        if ($buyer->phone_verified_at === null) {
+            return 'verify';
+        }
+        if (PropertySaleContactView::where('customer_id', $buyer->id)->where('property_sale_id', $sale->id)->exists()) {
+            return 'ok';
+        }
+        $seen = PropertySaleContactView::where('customer_id', $buyer->id)->where('created_at', '>=', now()->subDay())->count();
+
+        return $seen >= (int) PropertySaleSettings::get('propsale.phone_views_per_day', $sale->scope()) ? 'limit' : 'ok';
+    }
+
+    /**
+     * The number of the person who posted (an agent's post gives the agent's, never the owner's); every look is logged.
+     *
+     * @throws \RuntimeException with a reason to show the buyer
+     */
+    public function revealPhone(User $buyer, PropertySale $sale): string
+    {
+        if (! self::visible($sale)) {
+            throw new \RuntimeException('This property is not available right now.');
+        }
+        if ($sale->user_id === $buyer->id) {
+            throw new \RuntimeException('This is your own post.');
+        }
+        match (self::phoneAccess($buyer, $sale)) {
+            'verify' => throw new \RuntimeException('Please verify your mobile number first. It keeps everyone safe.'),
+            'limit' => throw new \RuntimeException('You have seen many numbers today. Please try tomorrow.'),
+            default => null,
+        };
+        PropertySaleContactView::firstOrCreate(['property_sale_id' => $sale->id, 'customer_id' => $buyer->id]);
+
+        return (string) $sale->user?->phone;
     }
 
     // ── reports ────────────────────────────────────────────────────────────────────────────────────────────────────

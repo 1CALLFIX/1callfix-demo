@@ -45,6 +45,7 @@ final class HomeDoors
         'events' => [6, 'images/home/door-events.svg'], // Events E2 (2026-11-13)
         'rentals' => [7, 'images/home/door-halls.svg'], // One Rental (2026-11-14): halls, properties, vehicles, equipment
         'secondhand' => [8, 'images/home/door-secondhand.svg'], // Second-hand (2026-11-19): used things people near you post
+        'propsale' => [9, 'images/home/door-propsale.svg'], // Property for sale (2026-12-12): land, houses, flats, papers checked
     ];
 
     /** 1CallMove (2026-11-27): the Parcel door's built-in picture once a 3-wheeler or truck can be booked (box + truck). */

@@ -207,6 +207,10 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureAccountNotSuspended::class
     Route::get('/account/second-hand', \App\Livewire\Customer\Account\SecondHandItems::class)->name('customer.secondhand-items');
     Route::get('/account/second-hand/new', \App\Livewire\Customer\Account\SecondHandEditor::class)->name('customer.secondhand-items.create');
     Route::get('/account/second-hand/{item}', \App\Livewire\Customer\Account\SecondHandEditor::class)->whereNumber('item')->name('customer.secondhand-items.edit');
+    // Property for sale (owner 2026-12-12): a person's own property posts; private pages (no Share).
+    Route::get('/account/sell-property', \App\Livewire\Customer\Account\PropertySales::class)->name('customer.property-sales');
+    Route::get('/account/sell-property/new', \App\Livewire\Customer\Account\PropertySaleEditor::class)->name('customer.property-sales.create');
+    Route::get('/account/sell-property/{sale}', \App\Livewire\Customer\Account\PropertySaleEditor::class)->whereNumber('sale')->name('customer.property-sales.edit');
     // Property for sale (owner 2026-12-12): the real owner says yes or no to an agent, and OKs every price. Private pages.
     Route::get('/account/property-confirm/{token}', \App\Livewire\Customer\Account\PropertyConfirm::class)->middleware('throttle:30,1')->name('customer.property-confirm');
     Route::get('/account/my-property-agents', \App\Livewire\Customer\Account\PropertiesForMe::class)->name('customer.properties-for-me');
@@ -558,6 +562,15 @@ Route::get('/{city}/used/{itemSlug?}', function (\Illuminate\Http\Request $reque
 
     return redirect()->to(url('/'.$city.'/second-hand'.($itemSlug ? '/'.$itemSlug : '')).($query ? '?'.$query : ''), 301);
 })->where(['city' => $cityPattern, 'itemSlug' => '[A-Za-z0-9_-]+'])->name('customer.secondhand.used');
+// Property for sale (owner 2026-12-12): /{city}/property-for-sale and /{city}/property-for-sale/{property}: land, plots, houses,
+// flats with the owner's papers checked. 404 unless on in some zone of the city. /real-estate, /plots and /land-for-sale 301 here.
+Route::get('/{city}/property-for-sale', \App\Livewire\Customer\PropertySales\Home::class)->where('city', $cityPattern)->middleware('page.cache')->name('customer.propsale.home');
+Route::get('/{city}/property-for-sale/{saleSlug}', \App\Livewire\Customer\PropertySales\Show::class)->where(['city' => $cityPattern, 'saleSlug' => '[A-Za-z0-9_-]+'])->middleware('page.cache')->name('customer.propsale.show');
+Route::get('/{city}/{alias}/{saleSlug?}', function (\Illuminate\Http\Request $request, string $city, string $alias, ?string $saleSlug = null) {
+    $query = $request->getQueryString();
+
+    return redirect()->to(url('/'.$city.'/property-for-sale'.($saleSlug ? '/'.$saleSlug : '')).($query ? '?'.$query : ''), 301);
+})->where(['city' => $cityPattern, 'alias' => 'real-estate|plots|land-for-sale', 'saleSlug' => '[A-Za-z0-9_-]+'])->name('customer.propsale.alias');
 // Function halls R2 (2026-11-13): /{city}/halls and /{city}/halls/{hall}. 404 while Function Halls is off for that city.
 Route::get('/{city}/halls', \App\Livewire\Customer\Halls\Home::class)->where('city', $cityPattern)->middleware('page.cache')->name('customer.halls.home');
 Route::get('/{city}/halls/{hallSlug}', \App\Livewire\Customer\Halls\Show::class)->where(['city' => $cityPattern, 'hallSlug' => '[A-Za-z0-9_-]+'])->middleware('page.cache')->name('customer.halls.show');

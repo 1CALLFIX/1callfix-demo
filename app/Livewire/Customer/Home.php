@@ -133,6 +133,10 @@ class Home extends Component
         if ($city && \App\Support\Seo\CityModules::secondHandLiveIn($city)) {
             $live['secondhand'] = ['url' => route('customer.secondhand.home', $city->slug), 'count' => \App\Services\RentalItems\RentalItemService::publicIn($city, \App\Support\PostTypes::SELL)->count()];
         }
+        // Property for sale (2026-12-12): its own door where it is on in some zone of the city; the count is real posts up now.
+        if ($city && \App\Support\Seo\CityModules::propertySaleLiveIn($city)) {
+            $live['propsale'] = ['url' => route('customer.propsale.home', $city->slug), 'count' => \App\Services\PropertySales\PropertySaleService::publicIn($city)->count()];
+        }
         if ($city && \App\Support\Seo\CityModules::eventsLiveIn($city)) {
             $live['events'] = ['url' => route('customer.events.home', $city->slug), 'count' => \App\Livewire\Customer\Events\Home::publicEventsIn($city)->count()];
         }

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\PageCache;
 use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -75,6 +77,16 @@ class PropertySale extends Model
         'check_expires_at' => 'datetime', 'featured_until' => 'datetime', 'expires_at' => 'datetime', 'sold_at' => 'datetime',
         'hidden_for_reports_at' => 'datetime',
     ];
+
+    /** A change to a post buyers could see clears the ready-made public pages, so a stopped or sold post is gone at once. */
+    protected static function booted(): void
+    {
+        static::saved(function (self $sale) {
+            if (in_array('approved', [$sale->status, $sale->getOriginal('status')], true)) {
+                DB::afterCommit(fn () => PageCache::flush());
+            }
+        });
+    }
 
     public function user() { return $this->belongsTo(User::class); }
     public function owner() { return $this->belongsTo(User::class, 'owner_user_id'); }

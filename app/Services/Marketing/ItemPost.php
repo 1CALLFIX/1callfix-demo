@@ -19,7 +19,7 @@ class ItemPost
     public const SEGMENT_MODULES = [
         'services' => 'service', 'service' => 'service', 'parcel' => 'parcel', 'shop' => 'shop', 'food' => 'food',
         'hotels' => 'hotel', 'events' => 'events', 'halls' => 'rental', 'rentals' => 'rental', 'homes' => 'rental',
-        'vehicles' => 'rental', 'rent' => 'listings', 'second-hand' => 'listings',
+        'vehicles' => 'rental', 'rent' => 'listings', 'second-hand' => 'listings', 'property-for-sale' => 'listings',
     ];
 
     /** @return array{title: string, caption: string, image: ?string, link: string, module: ?string, city_id: ?int}|null */

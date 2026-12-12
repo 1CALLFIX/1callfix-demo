@@ -33,6 +33,7 @@ class Banner extends Model
         'page_events' => 'Events page — top',
         'page_rentals' => 'Rental pages — top (halls, rent anything)',
         'page_secondhand' => 'Second-hand page — top',
+        'page_propsale' => 'Property for sale page — top',
     ];
 
     /** Business page slot => the module its page belongs to (so a module-targeted banner shows there too). */
@@ -45,6 +46,7 @@ class Banner extends Model
         'page_events' => 'events',
         'page_rentals' => 'rental',
         'page_secondhand' => 'rental',
+        'page_propsale' => 'rental',
     ];
 
     /**
@@ -281,6 +283,7 @@ class Banner extends Model
         'page_events' => 'events',
         'page_rentals' => 'rentals',
         'page_secondhand' => 'second-hand',
+        'page_propsale' => 'property-for-sale',
     ];
 
     /** True when $link (full URL or /path) opens that page or a page under it: /services, /nellore/food, /nellore/shop/x. */

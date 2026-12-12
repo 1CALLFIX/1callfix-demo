@@ -223,6 +223,19 @@ class SitemapController extends Controller
             }
         }
 
+        // Property for sale (2026-12-12): /{city}/property-for-sale with each real (never a test) post that is up.
+        if (\App\Support\Seo\CityModules::propertySaleLiveIn($city)) {
+            $sales = \App\Services\PropertySales\PropertySaleService::publicIn($city)
+                ->whereDoesntHave('user', fn ($q) => $q->where('email', 'like', '%'.\App\Console\Commands\TestAccountsCommand::DOMAIN))
+                ->get(['slug', 'updated_at']);
+            if ($sales->isNotEmpty()) {
+                $add($this->abs('/'.$city->slug.'/property-for-sale'), null, '0.8');
+                foreach ($sales as $sale) {
+                    $add($this->abs('/'.$city->slug.'/property-for-sale/'.$sale->slug), $sale->updated_at, '0.7');
+                }
+            }
+        }
+
         // Events E2 (2026-11-13): /{city}/events and each real (never a test) event not over yet, once Events is on.
         if (\App\Support\Seo\CityModules::eventsLiveIn($city)) {
             $events = \App\Models\Event::query()->where('status', 'approved')->where('ends_at', '>', now())

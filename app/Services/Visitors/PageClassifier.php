@@ -24,6 +24,7 @@ final class PageClassifier
         'customer.events.home' => 'events',
         'customer.rentals.home' => 'rental', 'customer.halls.home' => 'rental', 'customer.homes.home' => 'rental', 'customer.vehicles.home' => 'rental',
         'customer.rent.home' => 'listings', 'customer.secondhand.home' => 'listings', 'customer.secondhand.used' => 'listings',
+        'customer.propsale.home' => 'listings', 'customer.propsale.alias' => 'listings',
     ];
 
     private const ITEM = [
@@ -33,7 +34,7 @@ final class PageClassifier
         'customer.hotels.show' => 'hotel',
         'customer.events.show' => 'events',
         'customer.halls.show' => 'rental', 'customer.homes.show' => 'rental', 'customer.vehicles.show' => 'rental',
-        'customer.rent.show' => 'listings', 'customer.secondhand.show' => 'listings',
+        'customer.rent.show' => 'listings', 'customer.secondhand.show' => 'listings', 'customer.propsale.show' => 'listings',
     ];
 
     /** Booking / checkout forms: the visitor has started to book. */
@@ -70,6 +71,6 @@ final class PageClassifier
 
     public const MODULE_LABELS = [
         'service' => 'Services', 'parcel' => 'Parcel', 'shop' => 'Shop', 'food' => 'Food', 'rental' => 'Rental',
-        'hotel' => 'Hotel', 'events' => 'Events', 'listings' => 'Rent & second-hand', 'taxi' => 'Taxi',
+        'hotel' => 'Hotel', 'events' => 'Events', 'listings' => 'Rent, second-hand & property', 'taxi' => 'Taxi',
     ];
 }
