@@ -49,10 +49,11 @@
         @endif
 
         @if ($confirmLink)
+            @php $newPrice = $sale->ownerConfirmed(); @endphp
             <div class="rounded-2xl border-2 border-blue-300 bg-blue-50 p-4 text-blue-950" data-testid="owner-link">
-                <p class="text-lg font-bold">🤝 Send this link to the owner</p>
-                <p class="mt-1 text-sm">{{ $sale->owner_name }} opens it, signs in with {{ $sale->owner_phone }} and taps Yes. Your post goes up only after that.</p>
-                <a href="https://wa.me/91{{ $sale->owner_phone }}?text={{ rawurlencode('Please confirm my listing of your property: '.$confirmLink) }}" target="_blank" rel="noopener" class="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-semibold text-white">💬 Send on WhatsApp</a>
+                <p class="text-lg font-bold">🤝 {{ $newPrice ? 'Ask the owner to OK the new price' : 'Send this link to the owner' }}</p>
+                <p class="mt-1 text-sm">{{ $sale->owner_name }} opens it, signs in with {{ $sale->owner_phone }} and taps {{ $newPrice ? 'OK. Until then buyers see the old price.' : 'Yes. Your post goes up only after that.' }}</p>
+                <a href="https://wa.me/91{{ $sale->owner_phone }}?text={{ rawurlencode(($newPrice ? 'Please OK the new price of your property: ' : 'Please confirm my listing of your property: ').$confirmLink) }}" target="_blank" rel="noopener" class="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-semibold text-white">💬 Send on WhatsApp</a>
                 <p class="mt-2 break-all rounded-lg bg-white px-3 py-2 text-xs text-slate-700 select-all">{{ $confirmLink }}</p>
             </div>
         @endif
@@ -251,7 +252,7 @@
                             📄 Add {{ PropertySale::DOC_KINDS[$pickedDoc] }}
                             <input type="file" accept="image/jpeg,image/png,application/pdf" wire:model="paper" aria-label="Add a paper" class="sr-only">
                         </label>
-                        <p class="mt-1 text-xs text-slate-500">A clear photo or PDF, up to 8 MB.</p>
+                        <x-ui.image-size use="kyc_document" />
                         <p wire:loading wire:target="paper" class="mt-1 text-sm text-slate-500">Uploading…</p>
                         {!! $err('paper') !!}
                         {!! $err('newPapers.*') !!}

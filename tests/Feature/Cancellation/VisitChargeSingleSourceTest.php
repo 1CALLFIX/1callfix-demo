@@ -137,11 +137,12 @@ class VisitChargeSingleSourceTest extends TestCase
         $moneyKeys = array_keys(array_filter(PolicySettings::REGISTRY, fn ($m, $k) => str_contains($k, 'visit_fee') && $m['type'] === 'decimal' && $k !== 'cancellation.visit_fee_regular', ARRAY_FILTER_USE_BOTH));
         $this->assertSame(['cancellation.visit_fee_value'], $moneyKeys);
 
-        // No hard-coded 199 in application or config code (only the QA demo catalog uses prices like that).
+        // No hard-coded 199 in application or config code (only the QA demo catalog uses prices like that, and the Property
+        // for sale papers check fee of 2026-12-12, a different charge that happens to be the same amount).
         $hits = [];
         foreach (['app', 'config'] as $dir) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path($dir))) as $file) {
-                if ($file->getExtension() !== 'php' || str_contains($file->getPathname(), 'Services'.DIRECTORY_SEPARATOR.'Qa')) {
+                if ($file->getExtension() !== 'php' || str_contains($file->getPathname(), 'Services'.DIRECTORY_SEPARATOR.'Qa') || $file->getFilename() === 'PropertySaleSettings.php') {
                     continue;
                 }
                 if (preg_match('/(?<![\d.])199(?![\d.])/', (string) file_get_contents($file->getPathname()))) {

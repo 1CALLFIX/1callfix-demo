@@ -24,7 +24,7 @@
                     <p class="text-lg font-bold text-slate-900">{{ $sale->title }}</p>
                     @if ($sale->landmark) <p class="text-sm text-slate-600">📍 {{ $sale->landmark }}</p> @endif
                     <div class="mt-4 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
-                        <p class="text-sm text-emerald-900">Buyers will see this price</p>
+                        <p class="text-sm text-emerald-900">{{ $sale->ownerConfirmed() && $sale->pending_price !== null ? 'The agent wants this new price' : 'Buyers will see this price' }}</p>
                         <p class="text-3xl font-extrabold text-emerald-800">₹{{ \App\Models\PropertySale::indianNumber((int) $seenPrice) }}</p>
                         <p class="text-sm text-emerald-900">{{ \App\Models\PropertySale::money($seenPrice) }}</p>
                     </div>
@@ -38,6 +38,11 @@
                     <p class="mt-1 text-sm">If the agent changes the price, we ask you first. You can stop this any time.</p>
                 </div>
                 <a href="{{ route('customer.properties-for-me') }}" wire:navigate class="mt-4 flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 font-semibold text-slate-800">See all agents selling for you</a>
+            @elseif ($sale->ownerConfirmed())
+                <p class="mt-5 text-center text-sm text-slate-700">Buyers see <strong>₹{{ \App\Models\PropertySale::indianNumber((int) $sale->price) }}</strong> now. Is the new price OK?</p>
+                <button type="button" wire:click="okPrice" wire:loading.attr="disabled" class="mt-3 min-h-14 w-full rounded-2xl bg-emerald-600 px-5 text-lg font-bold text-white shadow-sm hover:bg-emerald-700" data-testid="confirm-ok-price">✅ OK, new price</button>
+                <button type="button" wire:click="keepPrice" wire:loading.attr="disabled" class="mt-3 min-h-12 w-full rounded-2xl border-2 border-slate-300 bg-white px-5 font-semibold text-slate-800" data-testid="confirm-keep-price">Keep the old price</button>
+                <p class="mt-4 text-center text-sm"><a href="{{ route('customer.properties-for-me') }}" wire:navigate class="inline-flex min-h-11 items-center text-slate-600 underline">Stop this agent instead</a></p>
             @else
                 <button type="button" wire:click="yes" wire:loading.attr="disabled" class="mt-5 min-h-14 w-full rounded-2xl bg-emerald-600 px-5 text-lg font-bold text-white shadow-sm hover:bg-emerald-700" data-testid="confirm-yes">✅ Yes, I allow this agent</button>
                 <button type="button" wire:click="no" wire:confirm="Close this post? The agent cannot sell this property here." wire:loading.attr="disabled" class="mt-3 min-h-12 w-full rounded-2xl border-2 border-red-300 bg-white px-5 font-semibold text-red-700" data-testid="confirm-no">No, I did not allow this</button>

@@ -209,8 +209,10 @@ class CheckFeeService
 
             return;
         }
-        // Changed while paying (papers taken off, ...): it stays a paid draft, and sending it later is free.
-        if (! $sale->isSold() && PropertySaleService::papersOpen($sale) && PropertySaleService::readyReason($sale) === null) {
+        // Changed while paying (papers taken off, the limit reached by other posts, ...): it stays a paid draft, and
+        // sending it later is free.
+        if (! $sale->isSold() && PropertySaleService::papersOpen($sale) && PropertySaleService::readyReason($sale) === null
+            && PropertySaleService::cannotPostReason($sale->user, $sale->scope(), $sale->posted_by, $sale->id) === null) {
             self::send($sale);
         }
     }

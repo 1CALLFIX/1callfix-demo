@@ -107,6 +107,18 @@
             <p class="mt-4 text-sm text-gray-600">Team note: {{ $sale->check_note }}</p>
         @endif
 
+        @if ($sale->status === 'approved' && ! $sale->isSold() && $sale->pending_price !== null && $sale->ownerConfirmed())
+            <x-ui.card class="mt-4 border-amber-300">
+                <h3 class="mb-2 font-semibold text-amber-900">The agent wants a new price: {{ $rupees($sale->pending_price) }}</h3>
+                <p class="text-sm text-gray-700">The owner can OK it in the app. If they do not use the app, call {{ $sale->owner_phone }} and write what they said.</p>
+                <input type="text" wire:model="note" maxlength="1000" placeholder="What the owner said on the call" class="mt-2 w-full rounded border px-3 py-2 text-sm">
+                <button type="button" wire:click="priceOkByCall" wire:loading.attr="disabled" class="mt-3 min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white" data-testid="sale-price-call">📞 The owner agreed on a call</button>
+            </x-ui.card>
+        @endif
+
+        @if ($sale->isSold() && $sale->open_reports > 0)
+            <x-ui.card class="mt-4"><button type="button" wire:click="dismissReports" class="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white">Looked at it (close reports)</button></x-ui.card>
+        @endif
         @if (in_array($sale->status, ['in_review', 'approved'], true) && ! $sale->isSold())
             <x-ui.card class="mt-4">
                 <h3 class="mb-2 font-semibold">Something is wrong?</h3>

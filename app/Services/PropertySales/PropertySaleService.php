@@ -163,7 +163,7 @@ class PropertySaleService
             return [$sale->fresh(), false];
         });
         if ($sale->pending_price !== null && $sale->pending_price !== $askedBefore) {
-            $this->tell($sale->owner, 'price_asked', $sale);
+            $this->tell(self::ownerAccount($sale), 'price_asked', $sale);
         }
 
         return [$sale, $again];
@@ -184,6 +184,10 @@ class PropertySaleService
             unset($fields['price']);
         }
         $again = array_diff($changed, self::CHANGE_AT_ONCE, ['price', 'title', 'franchise_id']) !== [];
+        // Run out, so not counted: going back to the team brings it up again, which needs room like a new post does.
+        if ($again && $sale->isExpired() && ($reason = self::cannotPostReason($sale->user, $sale->scope(), $sale->posted_by, $sale->id))) {
+            throw new \RuntimeException($reason);
+        }
         $sale->update($again ? $fields + ['status' => 'in_review', 'submitted_at' => now()] : array_intersect_key($fields, array_flip(array_merge(self::CHANGE_AT_ONCE, ['price', 'pending_price']))));
 
         return [$sale->fresh(), $again];
@@ -313,8 +317,8 @@ class PropertySaleService
             throw new \RuntimeException('Please tap what paper this is.');
         }
         $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'][(string) $file->getMimeType()] ?? null;
-        if ($extension === null || $file->getSize() > 8 * 1024 * 1024) {
-            throw new \RuntimeException('Please add a JPG, PNG or PDF of up to 8 MB.');
+        if ($extension === null || $file->getSize() > 10 * 1024 * 1024) {
+            throw new \RuntimeException('Please add a JPG, PNG or PDF of up to 10 MB.');
         }
         if ($sale->documents()->count() >= PropertySale::MAX_DOCUMENTS) {
             throw new \RuntimeException('Up to '.PropertySale::MAX_DOCUMENTS.' papers. Remove one first.');
@@ -350,7 +354,7 @@ class PropertySaleService
     {
         self::assertVerified($poster, $sale);
         $sale->update(['sold_at' => now(), 'is_active' => false, 'is_featured' => false, 'featured_until' => null, 'pending_price' => null]);
-        $this->tell($sale->owner, 'sold', $sale);
+        $this->tell(self::ownerAccount($sale), 'sold', $sale);
 
         return $sale->fresh();
     }
@@ -392,6 +396,18 @@ class PropertySaleService
     {
         return $sale->isAgent() && $user->id !== $sale->user_id && $user->phone_verified_at !== null && $user->status === 'active'
             && PropertySale::phoneKey($user->phone) !== '' && PropertySale::phoneKey($user->phone) === PropertySale::phoneKey($sale->owner_phone);
+    }
+
+    /** The real owner's account: the one that said yes, or (a yes on a call) whoever has that verified number. */
+    private static function ownerAccount(PropertySale $sale): ?User
+    {
+        $phone = PropertySale::phoneKey($sale->owner_phone);
+        if ($sale->owner || $phone === '') {
+            return $sale->owner;
+        }
+
+        return User::whereIn('phone', [$phone, PhoneNumber::e164($phone), ltrim(PhoneNumber::e164($phone), '+'), '0'.$phone])->get()
+            ->first(fn (User $u) => self::isNamedOwner($u, $sale));
     }
 
     /** What the owner is asked to agree to: the new price when one is waiting. */
@@ -457,6 +473,7 @@ class PropertySaleService
                 'owner_user_id' => $owner->id, 'owner_confirmed_at' => null, 'owner_confirmed_via' => null, 'pending_price' => null,
                 'status' => 'refused', 'is_active' => false, 'rejection_reason' => 'The owner said they did not allow this agent.',
             ]);
+            self::closeReports($owner, $s, 'upheld');
             ActivityLogger::logModel($owner, $s, 'Owner said they did not allow this agent');
         });
         $this->tell($sale->user, 'owner_said_no', $sale);
@@ -531,6 +548,20 @@ class PropertySaleService
         });
     }
 
+    /** The team called the owner about a new price and they agreed. Only while the owner's yes to the agent stands. */
+    public function priceOkByCall(User $checker, PropertySale $sale, string $note): PropertySale
+    {
+        self::assertNotOwn($checker, $sale);
+        if (! $sale->ownerConfirmed()) {
+            throw new \RuntimeException('The owner has not allowed this agent, or stopped them. They must say yes themselves.');
+        }
+        self::assertPriceWaiting($sale);
+        $sale = $this->confirmByCall($checker, $sale, $note);
+        $this->tell($sale->user, 'price_agreed', $sale);
+
+        return $sale;
+    }
+
     // ── the team's check (franchise or HQ; the caller checks the permission and scope) ──────────────────────────────
 
     /** The checker is never the poster or the owner, by account or by mobile number. */
@@ -577,7 +608,7 @@ class PropertySaleService
             return $sale->fresh();
         });
         $this->tell($sale->user, 'verified', $sale);
-        $this->tell($sale->owner, 'owner_verified', $sale);
+        $this->tell(self::ownerAccount($sale), 'owner_verified', $sale);
 
         return $sale;
     }
@@ -596,7 +627,7 @@ class PropertySaleService
             }
             $sale->update(['status' => $status, 'rejection_reason' => mb_substr($reason, 0, 500), 'is_active' => false, 'checked_by' => $checker->id]);
 
-            return $sale->fresh();
+            return self::closeReports($checker, $sale, 'upheld'); // taken down: nothing is left to look at
         });
         $this->tell($sale->user, $event, $sale);
 
@@ -625,7 +656,7 @@ class PropertySaleService
 
     /**
      * Live posts in this city whose own zone has it on: papers checked within the year, not run out, not hidden, and
-     * an agent's only while the owner's yes stands. With $withSold, sold ones too: their page stays up saying "Sold"
+     * an agent's only while the owner's yes stands; never of a suspended or closed account. With $withSold, sold ones too: their page stays up saying "Sold"
      * (links never break), never in lists. Test accounts are hidden by the shop rule.
      */
     public static function publicIn(City $city, bool $withSold = false): Builder
@@ -635,7 +666,8 @@ class PropertySaleService
             ->where(fn ($q) => $q->where(fn ($live) => $live->where('is_active', true)->whereNull('sold_at')->where('check_expires_at', '>', now())
                 ->where(fn ($e) => $e->whereNull('expires_at')->orWhere('expires_at', '>', now())))
                 ->when($withSold, fn ($or) => $or->orWhereNotNull('sold_at')))
-            ->whereHas('franchise', fn ($q) => $q->where('city_id', $city->id));
+            ->whereHas('franchise', fn ($q) => $q->where('city_id', $city->id))
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'));
         CityModules::wherePropertySaleOn($query, $city);
         if (MarketplaceSettings::on('marketplace.hide_test_shops') && ! Store::isTestViewer(auth()->user())) {
             $query->whereDoesntHave('user', fn ($q) => $q->where('email', 'like', '%'.TestAccountsCommand::DOMAIN));
@@ -734,10 +766,28 @@ class PropertySaleService
     /** The reports are right: taken down and sent back with the reason. */
     public function upholdReports(User $by, PropertySale $sale, string $reason): PropertySale
     {
-        return DB::transaction(fn () => self::closeReports($by, $this->sendBack($by, $sale, $reason), 'upheld'));
+        return $this->sendBack($by, $sale, $reason);
     }
 
-    /** A message to the poster or the owner. Never stops the action when it cannot be sent. */
+    /**
+     * A closed account's personal details are erased (AccountDeletionService, 30 days after closing): their own posts
+     * come down and lose the papers and every private detail; an agent's post that names them as the owner loses their
+     * name and number, and with them the yes.
+     */
+    public static function eraseFor(User $user): void
+    {
+        $ownerGone = ['owner_name' => null, 'owner_phone' => null, 'owner_user_id' => null, 'owner_confirm_token' => null, 'owner_confirmed_at' => null, 'owner_confirmed_via' => null, 'pending_price' => null, 'is_active' => false];
+        PropertySale::where('user_id', $user->id)->with('documents')->get()->each(function (PropertySale $sale) use ($ownerGone) {
+            Storage::disk('local')->delete($sale->documents->pluck('path')->all());
+            $sale->documents()->delete();
+            $sale->update($ownerGone + ['survey_number' => null, 'lat' => null, 'lng' => null, 'check_note' => null]);
+        });
+        $phone = $user->phone_verified_at !== null ? PropertySale::phoneKey($user->phone) : '';
+        PropertySale::where('posted_by', 'agent')->where('user_id', '!=', $user->id)
+            ->where(fn ($q) => $q->where('owner_user_id', $user->id)->when($phone !== '', fn ($or) => $or->orWhere('owner_phone', $phone)))
+            ->get()->each(fn (PropertySale $sale) => $sale->update($ownerGone));
+    }
+
     /** Daily (homes:tidy): a post whose papers check is over a year old comes down, and the poster is told once. */
     public function tidy(): int
     {
@@ -754,6 +804,7 @@ class PropertySaleService
         return $done;
     }
 
+    /** A message to the poster or the owner. Never stops the action when it cannot be sent. */
     private function tell(?User $person, string $event, PropertySale $sale): void
     {
         if ($person) {

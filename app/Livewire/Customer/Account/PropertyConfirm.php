@@ -55,6 +55,19 @@ class PropertyConfirm extends Component
         $this->answer(fn ($service, $sale) => $service->ownerDeny(auth()->user(), $sale), 'no');
     }
 
+    /** The agent wants a new price: the owner's yes to the agent stays either way. */
+    public function okPrice(): void
+    {
+        $this->answer(fn ($service, $sale) => $service->ownerApprovePrice(auth()->user(), $sale, $this->seenPrice), 'yes');
+    }
+
+    public function keepPrice(): void
+    {
+        $this->answer(function ($service, $sale) {
+            $this->seenPrice = PropertySaleService::askedPrice($service->ownerRejectPrice(auth()->user(), $sale));
+        }, 'yes');
+    }
+
     public function render()
     {
         $sale = PropertySale::with('user')->findOrFail($this->saleId);

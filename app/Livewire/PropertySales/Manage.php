@@ -115,9 +115,15 @@ class Manage extends Component
         $this->run('Property post refused (admin)', fn ($s, $sale) => $s->refuse(auth()->user(), $sale, $this->reason), 'Refused. This post is closed for good.');
     }
 
+    public function priceOkByCall(): void
+    {
+        $this->validate(['note' => 'nullable|string|max:1000']);
+        $this->run('Owner agreed to a new price on a call (admin)', fn ($s, $sale) => $s->priceOkByCall(auth()->user(), $sale, $this->note), 'Saved. Buyers see the new price.');
+    }
+
     public function dismissReports(): void
     {
-        $this->run('Property reports dismissed (admin)', fn ($s, $sale) => $s->dismissReports(auth()->user(), $sale), 'Reports closed. The post is up again.');
+        $this->run('Property reports dismissed (admin)', fn ($s, $sale) => $s->dismissReports(auth()->user(), $sale), 'Reports closed.');
     }
 
     public function upholdReports(): void

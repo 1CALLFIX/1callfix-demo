@@ -154,10 +154,10 @@ class PropertySale extends Model
         return $this->is_featured && ($this->featured_until === null || $this->featured_until->isFuture());
     }
 
-    /** Counts toward the person's limit: waiting for the check or up (not sold, not run out). */
+    /** Counts toward the person's limit: waiting for the check, or up (not sold, not run out). */
     public function countsTowardLimit(): bool
     {
-        return in_array($this->status, ['in_review', 'approved'], true) && ! $this->isSold() && ! $this->isExpired();
+        return ! $this->isSold() && ($this->status === 'in_review' || ($this->status === 'approved' && ! $this->isExpired()));
     }
 
     public function statusLabel(): string

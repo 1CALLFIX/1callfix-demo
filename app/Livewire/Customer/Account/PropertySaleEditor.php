@@ -180,8 +180,8 @@ class PropertySaleEditor extends Component
     /** A paper was picked: saved at once on a saved post, else kept until the first save. */
     public function updatedPaper(): void
     {
-        $this->validateOnly('paper', ['paper' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:8192']], [
-            'paper.mimes' => 'Please add a JPG, PNG or PDF of up to 8 MB.', 'paper.max' => 'Please add a JPG, PNG or PDF of up to 8 MB.',
+        $this->validateOnly('paper', ['paper' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240']], [
+            'paper.mimes' => 'Please add a JPG, PNG or PDF of up to 10 MB.', 'paper.max' => 'Please add a JPG, PNG or PDF of up to 10 MB.',
         ]);
         $kind = $this->docKind !== '' ? $this->docKind : self::usualPaper($this->kind);
         try {
@@ -243,7 +243,7 @@ class PropertySaleEditor extends Component
             'newPhotos' => ['array', 'max:'.PropertySale::MAX_PHOTOS],
             'newPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             'newPapers' => ['array', 'max:'.PropertySale::MAX_DOCUMENTS],
-            'newPapers.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:8192'],
+            'newPapers.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
         ];
     }
 
@@ -391,7 +391,7 @@ class PropertySaleEditor extends Component
             'wallet' => app(WalletService::class)->balance(auth()->user()),
             'online' => $fees->onlineAvailable($draft),
             'priceWords' => is_numeric($this->price) ? PropertySale::money((float) $this->price) : null,
-            'confirmLink' => $sale?->isAgent() && ! $sale->ownerConfirmed() && $sale->status !== 'refused' ? PropertySaleService::confirmLink($sale) : null,
+            'confirmLink' => $sale?->isAgent() && $sale->owner_confirm_token && (! $sale->ownerConfirmed() || $sale->pending_price !== null) && $sale->status !== 'refused' && ! $sale->isSold() ? PropertySaleService::confirmLink($sale) : null,
         ])->layout('components.layouts.customer', ['title' => $sale ? 'Change your property post' : 'Sell your property']);
     }
 }
