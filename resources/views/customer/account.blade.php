@@ -48,6 +48,13 @@
                     if (\App\Services\RentalItems\RentalItemService::postingZones('sell')->isNotEmpty() || \App\Models\RentalItem::where('user_id', $user->id)->where('deal', 'sell')->exists()) {
                         $accountSections[] = ['Second-hand: post your used things', 'Furniture, fridge, phone, cycle: turn them into money. No commission.', route('customer.secondhand-items')];
                     }
+                    // Property for sale (owner 2026-12-12): the same rule; and any property an agent posted in this person's name.
+                    if (\App\Services\PropertySales\PropertySaleService::postingZones()->isNotEmpty() || \App\Models\PropertySale::where('user_id', $user->id)->exists()) {
+                        $accountSections[] = ['🏡 Sell land or a house', 'Farm land, plots, houses, flats. We check the papers, buyers call you. No commission.', route('customer.property-sales')];
+                    }
+                    if (\App\Livewire\Customer\Account\PropertiesForMe::query($user)->exists()) {
+                        $accountSections[] = ['🤝 Agents selling for you', 'See the price buyers see, OK a new price, or stop an agent.', route('customer.properties-for-me')];
+                    }
                 @endphp
                 @foreach ($accountSections as [$sectionTitle, $sectionBody, $sectionUrl])
                     <li>

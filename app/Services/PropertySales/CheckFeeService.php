@@ -135,6 +135,12 @@ class CheckFeeService
         return ListingFee::where('listing_type', self::TYPE)->where('listing_id', $sale->id)->where('method', 'online')->where('status', 'pending')->latest('id');
     }
 
+    /** An online payment was started minutes ago and its money has not reached us yet. */
+    public static function waitingForPayment(PropertySale $sale): bool
+    {
+        return ! self::alreadyPaid($sale) && self::openOnline($sale)->where('updated_at', '>', now()->subMinutes(self::ONLINE_GRACE_MINUTES))->exists();
+    }
+
     /** Pay from the wallet: one debit, then the post goes to the team. @throws \RuntimeException */
     public function payFromWallet(User $poster, PropertySale $sale): ListingFee
     {
