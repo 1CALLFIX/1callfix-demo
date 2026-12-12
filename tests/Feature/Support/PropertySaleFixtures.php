@@ -55,6 +55,29 @@ trait PropertySaleFixtures
         ] : []));
     }
 
+    /** What the form sends for a ready-to-check listing (papers apart): an owner's 2 acres at ₹40 lakh. */
+    protected function saleFields(array $extra = []): array
+    {
+        return $extra + [
+            'posted_by' => 'owner', 'kind' => 'farm_land', 'area_value' => 2, 'area_unit' => 'acres', 'price' => 4000000, 'negotiable' => true,
+            'bedrooms' => null, 'built_up_sqft' => null, 'facing' => 'east', 'road_facing' => true, 'layout_approval' => null,
+            'about' => 'Red soil, borewell.', 'zone_id' => $this->zone->id, 'landmark' => 'Near the canal', 'lat' => null, 'lng' => null,
+            'cover_image' => 'property-sales/cover.jpg', 'photos' => ['property-sales/a.jpg', 'property-sales/b.jpg'],
+            'survey_number' => 'SN-774/2B', 'owner_name' => null, 'owner_phone' => null,
+        ];
+    }
+
+    /** The form as it opens for this listing, with changes. */
+    protected function fieldsOf(PropertySale $sale, array $changes = []): array
+    {
+        $out = $changes;
+        foreach (array_keys($this->saleFields()) as $key) {
+            $out += [$key => $sale->getAttribute($key)];
+        }
+
+        return $out;
+    }
+
     protected function zoneScope(): array
     {
         return ['zone_id' => $this->zone->id, 'franchise_id' => $this->franchise->id, 'city_id' => $this->city->id, 'country_id' => $this->city->country_id];
