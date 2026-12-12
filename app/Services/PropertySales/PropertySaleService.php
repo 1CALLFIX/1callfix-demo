@@ -6,6 +6,9 @@ use App\Models\PropertySale;
 use App\Models\PropertySaleDocument;
 use App\Models\User;
 use App\Models\Zone;
+use App\Notifications\PropertySaleOwnerNotice;
+use App\Notifications\Support\ChannelResolver;
+use App\Services\ActivityLogger;
 use App\Support\PhoneNumber;
 use App\Support\PropertySaleSettings;
 use Illuminate\Http\UploadedFile;
@@ -114,7 +117,8 @@ class PropertySaleService
         $fields['franchise_id'] = $zone?->franchise_id;
         $fields['title'] = PropertySale::makeTitle((string) $fields['kind'], (float) $fields['area_value'], (string) $fields['area_unit'], $fields['bedrooms'], $zone?->name);
 
-        return DB::transaction(function () use ($poster, $sale, $fields, $postedBy, $zone) {
+        $askedBefore = $sale?->pending_price;
+        [$sale, $again] = DB::transaction(function () use ($poster, $sale, $fields, $postedBy, $zone) {
             if ($sale === null) {
                 if (! $zone || ! self::onIn(self::zoneScope($zone))) {
                     throw new \RuntimeException('Posting property is not open in this area yet.');
@@ -150,6 +154,11 @@ class PropertySaleService
 
             return [$sale->fresh(), false];
         });
+        if ($sale->pending_price !== null && $sale->pending_price !== $askedBefore) {
+            $this->tell($sale->owner, 'price_asked', $sale);
+        }
+
+        return [$sale, $again];
     }
 
     /** @return array{0: PropertySale, 1: bool} */
@@ -333,6 +342,7 @@ class PropertySaleService
     {
         self::assertVerified($poster, $sale);
         $sale->update(['sold_at' => now(), 'is_active' => false, 'is_featured' => false, 'featured_until' => null, 'pending_price' => null]);
+        $this->tell($sale->owner, 'sold', $sale);
 
         return $sale->fresh();
     }
@@ -359,5 +369,165 @@ class PropertySaleService
         $sale->update(['expires_at' => now()->addDays((int) PropertySaleSettings::get('propsale.listing_days', $sale->scope())), 'is_active' => true]);
 
         return $sale->fresh();
+    }
+
+    // ── the owner's yes (agent posts) ──────────────────────────────────────────────────────────────────────────────
+
+    /** The link the agent shares with the owner. */
+    public static function confirmLink(PropertySale $sale): string
+    {
+        return route('customer.property-confirm', $sale->owner_confirm_token);
+    }
+
+    /** Is this signed-in person the owner the agent named? Only a verified number proves it. */
+    public static function isNamedOwner(User $user, PropertySale $sale): bool
+    {
+        return $sale->isAgent() && $user->id !== $sale->user_id && $user->phone_verified_at !== null && $user->status === 'active'
+            && PropertySale::phoneKey($user->phone) !== '' && PropertySale::phoneKey($user->phone) === PropertySale::phoneKey($sale->owner_phone);
+    }
+
+    /** What the owner is asked to agree to: the new price when one is waiting. */
+    public static function askedPrice(PropertySale $sale): float
+    {
+        return (float) ($sale->pending_price ?? $sale->price);
+    }
+
+    /** The owner acts on their own property: checked, locked, and the post re-read. */
+    private function asOwner(User $owner, PropertySale $sale, callable $action): PropertySale
+    {
+        return DB::transaction(function () use ($owner, $sale, $action) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            if (! self::isNamedOwner($owner, $sale)) {
+                throw new \RuntimeException('Please sign in with the mobile number the agent gave: ending '.substr((string) $sale->owner_phone, -4).'.');
+            }
+            if ($sale->status === 'refused' || $sale->isSold()) {
+                throw new \RuntimeException('This post is closed.');
+            }
+            $action($sale);
+
+            return $sale->fresh();
+        });
+    }
+
+    private static function assertPriceSeen(PropertySale $sale, ?float $seen): void
+    {
+        if ($seen !== null && $seen !== self::askedPrice($sale)) {
+            throw new \RuntimeException('The price has just changed. Please look at it again.');
+        }
+    }
+
+    /** "Yes, I allow this agent to sell at ₹X". $seenPrice = the price on the owner's screen. */
+    public function ownerConfirm(User $owner, PropertySale $sale, ?float $seenPrice = null): PropertySale
+    {
+        $sale = $this->asOwner($owner, $sale, function (PropertySale $s) use ($owner, $seenPrice) {
+            self::assertPriceSeen($s, $seenPrice);
+            $s->update(['owner_user_id' => $owner->id] + self::yes($s, 'link'));
+            ActivityLogger::logModel($owner, $s, 'Owner said yes to the agent at '.PropertySale::money($s->price));
+        });
+        $this->tell($sale->user, 'owner_said_yes', $sale);
+
+        return $sale;
+    }
+
+    /** The owner's yes, for the price asked. A post the owner had stopped comes back. */
+    private static function yes(PropertySale $sale, string $via): array
+    {
+        if (self::askedPrice($sale) <= 0) {
+            throw new \RuntimeException('The agent has not written the price yet.');
+        }
+
+        return [
+            'owner_confirmed_at' => now(), 'owner_confirmed_via' => $via, 'price' => self::askedPrice($sale), 'pending_price' => null, 'owner_withdrew_at' => null,
+        ] + ($sale->status === 'approved' && $sale->owner_withdrew_at !== null ? ['is_active' => true] : []);
+    }
+
+    /** "No, I did not allow this": closed for good. */
+    public function ownerDeny(User $owner, PropertySale $sale): PropertySale
+    {
+        $sale = $this->asOwner($owner, $sale, function (PropertySale $s) use ($owner) {
+            $s->update([
+                'owner_user_id' => $owner->id, 'owner_confirmed_at' => null, 'owner_confirmed_via' => null, 'pending_price' => null,
+                'status' => 'refused', 'is_active' => false, 'rejection_reason' => 'The owner said they did not allow this agent.',
+            ]);
+            ActivityLogger::logModel($owner, $s, 'Owner said they did not allow this agent');
+        });
+        $this->tell($sale->user, 'owner_said_no', $sale);
+
+        return $sale;
+    }
+
+    /** The owner stops the agent: the post leaves the site at once. Only the owner's new yes brings it back. */
+    public function ownerWithdraw(User $owner, PropertySale $sale): PropertySale
+    {
+        $sale = $this->asOwner($owner, $sale, function (PropertySale $s) use ($owner) {
+            $s->update(['owner_user_id' => $owner->id, 'owner_withdrew_at' => now(), 'is_active' => false, 'pending_price' => null]);
+            ActivityLogger::logModel($owner, $s, 'Owner stopped the agent');
+        });
+        $this->tell($sale->user, 'owner_withdrew', $sale);
+
+        return $sale;
+    }
+
+    public function ownerApprovePrice(User $owner, PropertySale $sale, ?float $seenPrice = null): PropertySale
+    {
+        $sale = $this->asOwner($owner, $sale, function (PropertySale $s) use ($owner, $seenPrice) {
+            self::assertPriceWaiting($s);
+            self::assertPriceSeen($s, $seenPrice);
+            $s->update(['owner_user_id' => $owner->id, 'price' => $s->pending_price, 'pending_price' => null]);
+            ActivityLogger::logModel($owner, $s, 'Owner agreed to the new price '.PropertySale::money($s->price));
+        });
+        $this->tell($sale->user, 'price_agreed', $sale);
+
+        return $sale;
+    }
+
+    public function ownerRejectPrice(User $owner, PropertySale $sale): PropertySale
+    {
+        $sale = $this->asOwner($owner, $sale, function (PropertySale $s) use ($owner) {
+            self::assertPriceWaiting($s);
+            ActivityLogger::logModel($owner, $s, 'Owner did not agree to the new price '.PropertySale::money($s->pending_price));
+            $s->update(['owner_user_id' => $owner->id, 'pending_price' => null]);
+        });
+        $this->tell($sale->user, 'price_refused', $sale);
+
+        return $sale;
+    }
+
+    private static function assertPriceWaiting(PropertySale $sale): void
+    {
+        if ($sale->pending_price === null) {
+            throw new \RuntimeException('There is no new price to answer.');
+        }
+    }
+
+    /** The team called the owner and they said yes (for owners who do not use the app). The caller checks the permission. */
+    public function confirmByCall(User $checker, PropertySale $sale, string $note): PropertySale
+    {
+        $note = trim($note);
+        if (! $sale->isAgent()) {
+            throw new \RuntimeException("Only an agent post needs the owner's yes.");
+        }
+        if (mb_strlen($note) < 10) {
+            throw new \RuntimeException('Please write what the owner said on the call.');
+        }
+
+        return DB::transaction(function () use ($checker, $sale, $note) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            if ($sale->status === 'refused' || $sale->isSold()) {
+                throw new \RuntimeException('This post is closed.');
+            }
+            $sale->update(self::yes($sale, 'call'));
+            ActivityLogger::logModel($checker, $sale, 'Owner said yes on a call at '.PropertySale::money($sale->price).': '.$note);
+
+            return $sale->fresh();
+        });
+    }
+
+    /** A message to the poster or the owner. Never stops the action when it cannot be sent. */
+    private function tell(?User $person, string $event, PropertySale $sale): void
+    {
+        if ($person) {
+            rescue(fn () => $person->notify(new PropertySaleOwnerNotice($event, $sale, ChannelResolver::resolve($sale->scope()))));
+        }
     }
 }

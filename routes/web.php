@@ -207,6 +207,9 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureAccountNotSuspended::class
     Route::get('/account/second-hand', \App\Livewire\Customer\Account\SecondHandItems::class)->name('customer.secondhand-items');
     Route::get('/account/second-hand/new', \App\Livewire\Customer\Account\SecondHandEditor::class)->name('customer.secondhand-items.create');
     Route::get('/account/second-hand/{item}', \App\Livewire\Customer\Account\SecondHandEditor::class)->whereNumber('item')->name('customer.secondhand-items.edit');
+    // Property for sale (owner 2026-12-12): the real owner says yes or no to an agent, and OKs every price. Private pages.
+    Route::get('/account/property-confirm/{token}', \App\Livewire\Customer\Account\PropertyConfirm::class)->middleware('throttle:30,1')->name('customer.property-confirm');
+    Route::get('/account/my-property-agents', \App\Livewire\Customer\Account\PropertiesForMe::class)->name('customer.properties-for-me');
     Route::post('/saved/toggle', [\App\Http\Controllers\Customer\SavedItemController::class, 'toggle'])->name('customer.saved.toggle');
 
     // REF 1CF-PROMPT-20260925-EARN3 — Earnings: Wallet / Loyalty / Referrals.
