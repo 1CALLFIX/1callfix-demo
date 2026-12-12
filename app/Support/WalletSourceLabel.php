@@ -66,7 +66,7 @@ final class WalletSourceLabel
         // Listing fee (2026-11-17): an owner pays to show or feature a property or vehicle, from the wallet; also a
         // paid pack for a rent / second-hand post (PostPackService, 2026-11-19). Same listing_fees row, same ref.
         'listing_fee' => [
-            'label' => 'Listing fee or post pack',
+            'label' => 'Listing fee, post pack or papers check',
             'regex' => '/^listingfee:\d+$/',
             'like' => ['listingfee:%'],
         ],
@@ -248,6 +248,7 @@ final class WalletSourceLabel
         ],
         'app/Services/PerformanceCampaignService.php' => ['perf_campaign:1:participant:2'],
         'app/Services/RentalItems/PostPackService.php' => ['listingfee:1'],
+        'app/Services/PropertySales/CheckFeeService.php' => ['listingfee:1'],
         'app/Services/TipService.php' => [
             'tip:1:00000000-0000-0000-0000-000000000000:debit',
             'tip:1:00000000-0000-0000-0000-000000000000:credit',

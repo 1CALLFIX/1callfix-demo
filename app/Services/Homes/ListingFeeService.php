@@ -194,6 +194,13 @@ class ListingFeeService
             return;
         }
 
+        // Property for sale (2026-12-12): the papers check fee sends the post to the team.
+        if ($fee->listing_type === \App\Services\PropertySales\CheckFeeService::TYPE) {
+            app(\App\Services\PropertySales\CheckFeeService::class)->activate($fee);
+
+            return;
+        }
+
         $model = self::TYPES[$fee->listing_type][0] ?? HouseListing::class;
         $listing = $model::find($fee->listing_id);
         if (! $listing) {
