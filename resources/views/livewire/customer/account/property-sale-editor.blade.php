@@ -8,7 +8,7 @@
     $canFill = $editable && ! $blocked && ($sale || $zones->isNotEmpty());
     $coverUrl = $sale?->coverUrl();
 @endphp
-<div class="mb-bottom-nav">
+<div class="mb-bottom-nav" x-data x-on:sale-message.window="$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' }))">
 <div class="mx-auto max-w-3xl space-y-5 px-4 py-8 pb-40 sm:px-6">
     <a href="{{ route('customer.property-sales') }}" wire:navigate class="inline-flex min-h-11 items-center text-sm text-slate-600 hover:text-slate-900">&larr; Your property posts</a>
     <div class="flex flex-wrap items-center justify-between gap-2">

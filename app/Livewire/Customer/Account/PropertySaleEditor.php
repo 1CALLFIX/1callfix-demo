@@ -299,6 +299,7 @@ class PropertySaleEditor extends Component
             $sale->status === 'approved' && ! $sale->checkExpired() => 'Saved. Buyers see it at once.',
             default => 'Saved.',
         };
+        $this->dispatch('sale-message'); // the message is at the top of a long form
 
         return $sale;
     }

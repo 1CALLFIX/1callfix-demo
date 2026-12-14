@@ -3,7 +3,7 @@
     $rupees = fn ($n) => $n ? '₹'.PropertySale::indianNumber((int) $n) : '—';
     $badge = fn ($s) => $s->isAgent() ? '<span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">Agent</span>' : '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Owner</span>';
 @endphp
-<div>
+<div x-data x-on:sale-message.window="$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' }))">
     @if (session('message'))
         <div class="mb-4 rounded bg-green-50 px-4 py-2 text-sm text-green-700" data-flash>{{ session('message') }}</div>
     @endif

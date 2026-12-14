@@ -90,6 +90,7 @@ class Manage extends Component
         ActivityLogger::logModel(auth()->user(), $sale, $log, array_filter(['reason' => trim($this->reason), 'note' => trim($this->note)]));
         $this->backToList();
         session()->flash('message', $done);
+        $this->dispatch('sale-message'); // the buttons are far down: bring the message into view
     }
 
     private function needReason(string $message): void
