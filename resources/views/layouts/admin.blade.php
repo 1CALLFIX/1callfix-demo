@@ -152,6 +152,10 @@
             </div>
         </header>
 
+        @if (! \App\Services\Security\AdminTwoStep::enabled() && \App\Support\SuperAdminGate::allows(auth()->user()))
+            <a href="{{ route('admin.account') }}#sign-in-code" class="block bg-red-600 px-4 py-2 text-center text-sm font-semibold text-white" data-testid="sign-in-code-off">⚠️ The admin sign-in code is OFF. A password alone opens this panel. Tap to switch it on.</a>
+        @endif
+
         {{-- Owner request 2026-10-20 — live calls with countdown to auto-cancel, red + beep in the last minutes. --}}
         <livewire:live-dispatch-calls />
 

@@ -48,11 +48,14 @@
                         <a href="{{ $edit }}" wire:navigate class="mt-1 block font-semibold text-slate-900 hover:underline">{{ $sale->title }}</a>
                         <p class="text-sm text-slate-600">{{ \App\Models\PropertySale::money($sale->price) ?? 'No price yet' }}@if ($sale->isLive() && $sale->expires_at) · up until {{ $sale->expires_at->format('j M Y') }}@endif</p>
                         @if ($sale->pending_price && ! $sale->isSold()) <p class="mt-1 text-sm font-medium text-amber-800">⏳ Waiting for the owner's OK on {{ \App\Models\PropertySale::money($sale->pending_price) }}</p> @endif
-                        @if ($sale->isAgent() && $sale->owner_confirmed_at === null && in_array($sale->status, ['draft', 'rejected', 'in_review', 'approved'], true)) <p class="mt-1 text-sm font-medium text-amber-800">⏳ The owner has not said yes yet. Open the post to send them the link.</p> @endif
+                        @if ($sale->isAgent() && $sale->owner_confirmed_at === null && in_array($sale->status, ['draft', 'rejected', 'in_review', 'approved'], true)) <p class="mt-1 text-sm font-medium text-amber-800">⏳ The owner has not said yes yet.</p> @endif
                         @if (in_array($sale->id, $waiting, true)) <p class="mt-1 text-sm font-medium text-sky-800">💳 Waiting for your payment to reach us. If you paid, refresh in a minute.</p> @endif
                         @if (in_array($sale->status, ['rejected', 'refused'], true) && $sale->rejection_reason) <p class="mt-1 text-sm text-red-700">{{ $sale->rejection_reason }}</p> @endif
 
                         <div class="mt-2 flex flex-wrap gap-2">
+                            @if ($sale->isAgent() && $sale->owner_confirm_token && ! $sale->isSold() && $sale->owner_phone && in_array($sale->status, ['draft', 'rejected', 'in_review', 'approved'], true) && (! $sale->ownerConfirmed() || $sale->pending_price !== null))
+                                <a href="{{ \App\Services\PropertySales\PropertySaleService::ownerWhatsApp($sale) }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white" data-testid="sales-owner-link">💬 {{ $sale->ownerConfirmed() ? 'Ask the owner to OK the price' : 'Send the owner the link' }}</a>
+                            @endif
                             @if (in_array($sale->status, ['draft', 'rejected'], true))
                                 <a href="{{ $edit }}" wire:navigate class="inline-flex min-h-11 items-center rounded-xl bg-lime-700 px-4 text-sm font-semibold text-white">{{ $sale->status === 'draft' ? 'Finish and send' : 'Change and send again' }}</a>
                             @elseif ($sale->status === 'approved' && ! $sale->isSold())
@@ -67,6 +70,7 @@
                                         <button type="button" wire:click="availableAgain({{ $sale->id }})" class="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white" data-testid="sales-on">Show again</button>
                                     @endif
                                 @endif
+                                @if (! $sale->checkExpired()) <a href="{{ $edit }}" wire:navigate class="inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white" data-testid="sales-change">✏️ Change price or details</a> @endif
                                 <button type="button" wire:click="markSold({{ $sale->id }})" wire:confirm="Mark this property as sold? It stops showing to buyers and cannot be undone." class="min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white" data-testid="sales-sold">✅ Mark as sold</button>
                                 @if ($sale->isLive() && $sale->franchise?->city)
                                     <a href="{{ route('customer.propsale.show', [$sale->franchise->city->slug, $sale->slug]) }}" wire:navigate class="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800">👁️ See the page</a>

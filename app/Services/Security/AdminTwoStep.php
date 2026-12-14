@@ -3,10 +3,13 @@
 namespace App\Services\Security;
 
 use App\Console\Commands\TestAccountsCommand;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\AdminLoginCodeNotification;
 use App\Services\OtpService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Admin two-step sign-in (owner 2026-11-29: "Login otp same code on mobile & email").
@@ -20,7 +23,9 @@ use Illuminate\Support\Facades\Notification;
  * Test logins (@1callfix.test, no real inbox) get their code at the Super Admins' email, so a test admin login can only
  * be used with the owner's help and never on a guessed password alone.
  *
- * Off only through config (ADMIN_TWO_STEP=false in .env): a break-glass switch for the server, not an admin setting.
+ * Switched on or off by Super Admin on Admin → My account (owner 2026-12-14; password asked, audit-logged, red banner while
+ * off), or on the server with ADMIN_TWO_STEP=false in .env. When the email does not arrive, `php artisan
+ * admin:sign-in-code <email>` prints the code on the server's screen.
  */
 final class AdminTwoStep
 {
@@ -28,9 +33,29 @@ final class AdminTwoStep
 
     private const PASSED = 'admin_two_step.passed';
 
+    /** The Super Admin's switch. Only the exact value '0' turns the code off. */
+    public const SWITCH = 'security.admin_sign_in_code';
+
     public static function enabled(): bool
     {
-        return (bool) config('auth.admin_two_step', true);
+        return (bool) config('auth.admin_two_step', true) && (string) Setting::get(self::SWITCH, '1') !== '0';
+    }
+
+    /** May this person open the admin panel at all? */
+    public static function isAdmin(User $user): bool
+    {
+        return $user->role === 'super_admin' || $user->roleAssignments()->exists();
+    }
+
+    /** A fresh code for the server's own screen (admin:sign-in-code); nothing is sent. */
+    public static function codeForServer(User $user): string
+    {
+        $shown = '';
+        app(OtpService::class)->generateWith(self::identifier($user), self::PURPOSE, function (string $code) use (&$shown) {
+            $shown = $code;
+        }, noWait: true);
+
+        return $shown;
     }
 
     public static function identifier(User $user): string
@@ -88,7 +113,12 @@ final class AdminTwoStep
             if ($phone !== null) {
                 $to = $to->route('sms', $phone);
             }
-            $to->notify(new AdminLoginCodeNotification($code, $expiry, $phone !== null, $isTest ? (string) $user->email : ''));
+            try {
+                $to->notify(new AdminLoginCodeNotification($code, $expiry, $phone !== null, $isTest ? (string) $user->email : ''));
+            } catch (TransportExceptionInterface $e) {
+                Log::error('Admin sign-in code email failed: '.$e->getMessage());
+                throw new \RuntimeException('We could not email the code: the email service is not working. Ask for a code from the server (admin:sign-in-code).');
+            }
         }, $ip);
 
         return array_values(array_filter([

@@ -7,6 +7,13 @@
         <p class="mt-2 text-sm text-slate-600">{{ \App\Support\SiteText::get('ui.login.intro') }}</p>
     </div>
 
+    @if ($forPropertyOwner)
+        <div role="status" class="mt-6 rounded-2xl border-2 border-blue-300 bg-blue-50 p-4 text-blue-950" data-testid="login-property-owner">
+            <p class="font-bold">🤝 {{ \App\Support\SiteText::get('ui.login.property_title') }}</p>
+            <p class="mt-1 text-sm">{{ \App\Support\SiteText::get('ui.login.property_text') }}</p>
+        </div>
+    @endif
+
     <x-ui.card class="mt-8 !p-6 sm:!p-8">
         @if (session('status'))
             <div role="status" class="mb-5 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{{ session('status') }}</div>

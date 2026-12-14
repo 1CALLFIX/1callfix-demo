@@ -66,6 +66,27 @@
     </x-ui.card>
 
     @if ($isSuperAdmin)
+        <x-ui.card id="sign-in-code" @class(['mt-6 border-2', 'border-emerald-300' => $codeOn, 'border-red-400' => ! $codeOn])>
+            <div class="mb-1 flex items-center justify-between gap-2">
+                <h2 class="text-base font-semibold">🔐 Sign-in code (all admins)</h2>
+                <span @class(['rounded-full px-3 py-1 text-sm font-bold', 'bg-emerald-100 text-emerald-800' => $codeOn, 'bg-red-100 text-red-800' => ! $codeOn])>{{ $codeOn ? 'ON' : 'OFF' }}</span>
+            </div>
+            <p class="mb-3 text-sm text-gray-600">On: after the password, a code comes by email. Off: <strong>anyone who knows an admin's password can open the admin panel.</strong> Keep it on; switch it off only while email is not working.</p>
+            @if ($codeLockedOff)
+                <p class="text-sm text-red-700">Switched off on the server (ADMIN_TWO_STEP). Change it there.</p>
+            @else
+                <label class="mb-1 block text-xs font-medium" for="acc-code-pw">Your password</label>
+                <input id="acc-code-pw" type="password" wire:model="codePassword" autocomplete="current-password" class="w-full rounded border-gray-300 text-sm">
+                @error('codePassword') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @if ($codeOn)
+                    <button type="button" wire:click="switchSignInCode(false)" wire:confirm="Switch the sign-in code off for every admin? A password alone will open the admin panel." class="mt-3 min-h-11 rounded-lg border-2 border-red-400 bg-white px-4 text-sm font-semibold text-red-700">Switch off</button>
+                @else
+                    <button type="button" wire:click="switchSignInCode(true)" class="mt-3 min-h-11 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white">Switch on</button>
+                @endif
+            @endif
+            <p class="mt-3 text-xs text-gray-500">Code not arriving? On the server: <code class="select-all">php artisan admin:sign-in-code {{ auth()->user()->email }}</code></p>
+        </x-ui.card>
+
         <x-ui.card class="mt-6">
             <h2 class="text-sm font-semibold mb-1">Login-change notice (Super Admin)</h2>
             <p class="text-xs text-gray-500 mb-3">

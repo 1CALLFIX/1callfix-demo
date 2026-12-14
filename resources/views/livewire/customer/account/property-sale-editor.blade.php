@@ -53,7 +53,7 @@
             <div class="rounded-2xl border-2 border-blue-300 bg-blue-50 p-4 text-blue-950" data-testid="owner-link">
                 <p class="text-lg font-bold">🤝 {{ $newPrice ? 'Ask the owner to OK the new price' : 'Send this link to the owner' }}</p>
                 <p class="mt-1 text-sm">{{ $sale->owner_name }} opens it, signs in with {{ $sale->owner_phone }} and taps {{ $newPrice ? 'OK. Until then buyers see the old price.' : 'Yes. Your post goes up only after that.' }}</p>
-                <a href="https://wa.me/91{{ $sale->owner_phone }}?text={{ rawurlencode(($newPrice ? 'Please OK the new price of your property: ' : 'Please confirm my listing of your property: ').$confirmLink) }}" target="_blank" rel="noopener" class="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-semibold text-white">💬 Send on WhatsApp</a>
+                <a href="{{ \App\Services\PropertySales\PropertySaleService::ownerWhatsApp($sale) }}" target="_blank" rel="noopener" class="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-semibold text-white">💬 Send on WhatsApp</a>
                 <p class="mt-2 break-all rounded-lg bg-white px-3 py-2 text-xs text-slate-700 select-all">{{ $confirmLink }}</p>
             </div>
         @endif
@@ -62,7 +62,7 @@
         @if ($notice) <div role="status" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" data-testid="sale-notice">{{ $notice }}</div> @endif
 
         <fieldset @disabled(! $canFill) class="space-y-5">
-            <x-voice-fill :of="$this" title="Say what you are selling" example="2 acres farm land, 40 lakh rupees" />
+            @if ($canFill) <x-voice-fill :of="$this" title="Say what you are selling" example="2 acres farm land, 40 lakh rupees" /> @endif
 
             {{-- 1. Photos --}}
             <section class="space-y-4 rounded-2xl border-2 border-fuchsia-100 bg-white p-4 sm:p-6">

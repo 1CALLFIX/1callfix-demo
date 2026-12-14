@@ -4,6 +4,7 @@ namespace App\Livewire\Account;
 
 use App\Notifications\AdminLoginChangedNotification;
 use App\Services\ActivityLogger;
+use App\Services\Security\AdminTwoStep;
 use App\Services\SettingsAuditor;
 use App\Support\AdminLoginNotice;
 use App\Support\SuperAdminGate;
@@ -48,6 +49,9 @@ class MyAccount extends Component
 
     /** Super Admin only: text of the notice emailed to the old address. */
     public string $noticeText = '';
+
+    /** Super Admin only: their password, asked each time the admin sign-in code is switched on or off. */
+    public string $codePassword = '';
 
     public string $flashType = '';
 
@@ -178,6 +182,22 @@ class MyAccount extends Component
         $this->flash('success', 'Notice text saved.');
     }
 
+    /** Super Admin: the admin sign-in code on or off, for every admin (owner 2026-12-14). */
+    public function switchSignInCode(bool $on): void
+    {
+        SuperAdminGate::authorize(Auth::user());
+        $this->resetErrorBag('codePassword');
+        if (! $this->currentPasswordIsCorrect($this->codePassword, 'codePassword')) {
+            return;
+        }
+        $this->reset('codePassword');
+        SettingsAuditor::put(Auth::user(), AdminTwoStep::SWITCH, $on ? '1' : '0');
+        if ($on) {
+            AdminTwoStep::markPassed(Auth::user()); // just typed their password here: they stay in
+        }
+        $this->flash('success', $on ? 'The sign-in code is on for every admin.' : 'The sign-in code is off. A password alone opens the admin panel now.');
+    }
+
     private function currentPasswordIsCorrect(string $given, string $field): bool
     {
         $key = 'admin-account:'.Auth::id();
@@ -208,7 +228,7 @@ class MyAccount extends Component
 
     public function render()
     {
-        return view('livewire.account.my-account', ['isSuperAdmin' => SuperAdminGate::allows(auth()->user())])
+        return view('livewire.account.my-account', ['isSuperAdmin' => SuperAdminGate::allows(auth()->user()), 'codeOn' => AdminTwoStep::enabled(), 'codeLockedOff' => ! config('auth.admin_two_step', true)])
             ->layout('layouts.admin', ['title' => 'My account']);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Livewire\Customer\Auth;
 use App\Contracts\FirebaseTokenVerifier;
 use App\Exceptions\FirebaseAuthException;
 use App\Livewire\Customer\Auth\Concerns\InteractsWithAuthThrottle;
+use App\Livewire\Customer\Concerns\RedirectsAfterLogin;
 use App\Models\User;
 use App\Services\Auth\CustomerAccountResolver;
 use App\Support\PhoneNumber;
@@ -26,6 +27,7 @@ use Livewire\Component;
 class PasswordMigration extends Component
 {
     use InteractsWithAuthThrottle;
+    use RedirectsAfterLogin;
 
     /** query-string seed from Login */
     public string $identifier = '';
@@ -160,7 +162,7 @@ class PasswordMigration extends Component
         Auth::guard('web')->login($user, \App\Support\NativeApp::inApp());
         session()->regenerate();
 
-        $this->redirectRoute('customer.home', navigate: true);
+        $this->redirectAfterLogin();
     }
 
     public function render()

@@ -5,7 +5,9 @@ namespace App\Livewire\Customer\Concerns;
 /**
  * Send a customer back to where they were when they were asked to sign in
  * (e.g. "Add to cart" on a service page), instead of always the homepage.
- * Only same-site relative paths are honoured — never an open redirect.
+ * A private page opened while signed out counts too (Laravel keeps it in `url.intended`; owner walk-through 2026-12-14:
+ * a property owner tapped the agent's link, signed in, and landed on the homepage).
+ * Only same-site relative paths are honoured — never an open redirect, never a staff or partner page.
  */
 trait RedirectsAfterLogin
 {
@@ -20,11 +22,21 @@ trait RedirectsAfterLogin
 
     protected function redirectAfterLogin(): void
     {
-        $path = $this->safeInternalPath(session()->pull('customer.intended'));
+        $path = $this->intendedPath();
+        session()->forget(['customer.intended', 'url.intended']);
 
         $path !== null
             ? $this->redirect($path, navigate: true)
             : $this->redirectRoute('customer.home', navigate: true);
+    }
+
+    /** The page they were asked to sign in for, or null. */
+    protected function intendedPath(): ?string
+    {
+        $asked = $this->safeInternalPath(session('customer.intended'));
+        $opened = $this->safeInternalPath(session('url.intended'));
+
+        return $asked ?? ($opened !== null && ! preg_match('#^/(admin|provider|seller|rider)(/|\?|$)#', $opened) ? $opened : null);
     }
 
     private function safeInternalPath(?string $target): ?string

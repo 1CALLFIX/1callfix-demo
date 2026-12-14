@@ -80,17 +80,18 @@ class OtpService
      * $deliver receives the plaintext code and the expiry in seconds; the code is never stored or returned.
      *
      * @param  callable(string, int): void  $deliver
+     * @param  bool  $noWait  skip the resend wait: only for the server's own screen, where nothing is sent
      * @throws \RuntimeException if called again before the resend cooldown elapses
      */
-    public function generateWith(string $identifier, string $purpose, callable $deliver, ?string $ipAddress = null, ?string $deviceIdentifier = null): Otp
+    public function generateWith(string $identifier, string $purpose, callable $deliver, ?string $ipAddress = null, ?string $deviceIdentifier = null, bool $noWait = false): Otp
     {
         $recent = Otp::where('identifier', $identifier)->where('purpose', $purpose)
             ->whereNotNull('last_sent_at')
             ->latest('last_sent_at')
             ->first();
 
-        if ($recent && $recent->last_sent_at->diffInSeconds(now()) < $this->resendCooldownSeconds()) {
-            $wait = $this->resendCooldownSeconds() - $recent->last_sent_at->diffInSeconds(now());
+        if (! $noWait && $recent && $recent->last_sent_at->diffInSeconds(now()) < $this->resendCooldownSeconds()) {
+            $wait = (int) ceil($this->resendCooldownSeconds() - $recent->last_sent_at->diffInSeconds(now()));
             throw new \RuntimeException("Please wait {$wait} more second(s) before requesting another code.");
         }
 

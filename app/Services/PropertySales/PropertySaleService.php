@@ -391,6 +391,14 @@ class PropertySaleService
         return route('customer.property-confirm', $sale->owner_confirm_token);
     }
 
+    /** WhatsApp to the owner with that link: the first yes, or the OK on a new price. */
+    public static function ownerWhatsApp(PropertySale $sale): string
+    {
+        $words = $sale->ownerConfirmed() ? 'Please OK the new price of your property: ' : 'Please confirm my listing of your property: ';
+
+        return 'https://wa.me/91'.$sale->owner_phone.'?text='.rawurlencode($words.self::confirmLink($sale));
+    }
+
     /** Is this signed-in person the owner the agent named? Only a verified number proves it. */
     public static function isNamedOwner(User $user, PropertySale $sale): bool
     {

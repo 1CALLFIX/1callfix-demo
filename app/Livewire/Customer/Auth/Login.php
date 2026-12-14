@@ -176,7 +176,10 @@ class Login extends Component
 
     public function render()
     {
-        return view('livewire.customer.auth.login')
+        return view('livewire.customer.auth.login', [
+            // The link an agent sends to the real owner: say why they are here.
+            'forPropertyOwner' => str_starts_with((string) $this->intendedPath(), '/account/property-confirm/'),
+        ])
             ->layout('components.layouts.customer', ['title' => 'Sign in']);
     }
 }

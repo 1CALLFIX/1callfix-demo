@@ -453,6 +453,8 @@ final class SiteText
         'ui.rated_from' => ['ui', 'Stars with count (read aloud, :rating, :count)', 'Rated :rating out of 5 from :count reviews', '5 కి :rating రేటింగ్, :count సమీక్షలు'],
         'ui.login.title' => ['ui', 'Sign in: heading (:brand)', 'Sign in to :brand', ':brand లో సైన్ ఇన్ చేయండి'],
         'ui.login.intro' => ['ui', 'Sign in: line', 'Use your mobile number or email and your password.', 'మీ మొబైల్ నంబర్ లేదా ఇమెయిల్, పాస్‌వర్డ్ ఉపయోగించండి.'],
+        'ui.login.property_title' => ['ui', 'Sign in: property owner, heading', 'Is an agent selling your property?', 'ఏజెంట్ మీ ఆస్తిని అమ్ముతున్నారా?'],
+        'ui.login.property_text' => ['ui', 'Sign in: property owner, line', 'Sign in with your own mobile number to see the price and say yes or no. New here? Create an account below, it is free.', 'ధర చూసి అవును లేదా కాదు చెప్పడానికి మీ మొబైల్ నంబర్‌తో సైన్ ఇన్ చేయండి. కొత్తవారా? కింద ఉచితంగా ఖాతా తెరవండి.'],
         'ui.login.identifier' => ['ui', 'Sign in: first box', 'Mobile number or email', 'మొబైల్ నంబర్ లేదా ఇమెయిల్'],
         'ui.login.password' => ['ui', 'Sign in: password box', 'Password', 'పాస్‌వర్డ్'],
         'ui.login.forgot' => ['ui', 'Sign in: forgot link', 'Forgot password?', 'పాస్‌వర్డ్ మర్చిపోయారా?'],
