@@ -3,6 +3,7 @@
 namespace App\Livewire\Products;
 
 use App\Livewire\Concerns\HasRowArchive;
+use App\Livewire\Products\Concerns\ScopesProducts;
 use Illuminate\Database\Eloquent\Model;
 use App\Exports\ProductsExport;
 use App\Imports\HeadingRowImport;
@@ -11,7 +12,6 @@ use App\Models\MarketplaceCategory;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
-use App\Services\AuthorizationService;
 use App\Services\Catalog\ProductApproval;
 use App\Services\Catalog\ProductImporter;
 use App\Support\Concerns\HasCsvExport;
@@ -30,6 +30,7 @@ use Maatwebsite\Excel\Facades\Excel;
 class Manage extends Component
 {
     use WithPagination;
+    use ScopesProducts;
     use HasRowArchive {
         confirmArchive as private archiveRow;
     }
@@ -75,14 +76,6 @@ class Manage extends Component
         abort_unless(auth()->user()->hasPermissionAnywhere('products.manage'), 403, 'You do not have permission to manage products.');
     }
 
-    private function scopeColumns(): array
-    {
-        return [
-            'zone_id' => 'store.zone_id', 'franchise_id' => 'store.franchise_id',
-            'city_id' => 'store.franchise.city_id', 'country_id' => 'store.franchise.country_id',
-        ];
-    }
-
     protected function archiveModel(): string
     {
         return \App\Models\Product::class;
@@ -103,13 +96,6 @@ class Manage extends Component
     protected function archiveLabel(Model $row): string
     {
         return $row->name ?: '#'.$row->getKey();
-    }
-
-    private function scopedProductsQuery()
-    {
-        return app(AuthorizationService::class)
-            ->scopeQuery(Product::query(), auth()->user(), 'products.manage', $this->scopeColumns())
-            ->with(['store', 'category']);
     }
 
     public function createProduct(): void
@@ -138,14 +124,15 @@ class Manage extends Component
             return;
         }
 
-        Product::create([
+        $product = Product::create([
             'store_id' => $this->storeId, 'marketplace_category_id' => $this->marketplaceCategoryId,
             'name' => $this->name, 'price' => $this->price, 'stock' => $this->stock,
             'is_active' => true, 'is_approved' => true,
         ]);
 
         $this->reset(['storeId', 'marketplaceCategoryId', 'name', 'price', 'stock']);
-        session()->flash('message', 'Product created.');
+        // Straight to the full page, where the photos and everything else are added (owner 2026-12-24).
+        $this->redirectRoute('admin.products.edit', $product->id, navigate: true);
     }
 
     public function editProduct(int $productId): void
@@ -358,7 +345,7 @@ class Manage extends Component
             'canForce' => $this->isSuperAdminUser(),
             'archiveBars' => $this->archiveBars(),
             'products' => $products,
-            'stores' => Store::where('is_active', true)->orderBy('name')->get(),
+            'stores' => $this->scopedStoresQuery()->where('is_active', true)->orderBy('name')->get(),
             'categories' => MarketplaceCategory::where('is_active', true)->orderBy('name')->get(),
         ])->layout('layouts.admin', ['title' => 'Products']);
     }

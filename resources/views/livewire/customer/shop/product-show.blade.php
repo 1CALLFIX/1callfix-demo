@@ -37,26 +37,44 @@
                 $priceWas = $product->discount_percent ? ($selected ? $selected->listPrice() : ($hasChoices ? null : (float) $product->price)) : null;
                 $stockNow = $selected ? (int) $selected->stock : (int) $product->stock;
             @endphp
-            <div x-data="{ shown: 0 }">
-                <div data-zoom-gallery class="relative -mx-4 aspect-square overflow-hidden border-b border-slate-200 bg-white sm:mx-0 sm:rounded-3xl sm:border">
-                    {{-- ♡ + Share on the photo's corner (owner 2026-11-07, Flipkart / Amazon pattern) --}}
+            {{-- Swipe through the photos (owner 2026-12-24, Amazon / Flipkart / Meesho): dots, a counter, % off on the corner.
+                 The key starts it again at the first photo when a picked size brings its own photo to the front. --}}
+            <div wire:key="gallery-{{ md5($images[0] ?? '') }}" x-data="{ shown: 0, go(i) { this.$refs.strip.scrollTo({ left: i * this.$refs.strip.clientWidth, behavior: 'smooth' }); } }" class="md:sticky md:top-24 md:self-start">
+                <div class="relative -mx-4 border-b border-slate-200 bg-white sm:mx-0 sm:overflow-hidden sm:rounded-3xl sm:border">
                     <x-customer.item-actions :item="'product:'.$product->id" :title="$product->name" :image="$product->image_urls[0] ?? null" class="absolute right-3 top-3 z-10" />
-                    @forelse ($images as $i => $src)
-                        <img data-zoom="lens" tabindex="0" role="button" src="{{ $src }}" alt="{{ $product->name }}" x-show="shown === {{ $i }}" @if ($i > 0) style="display:none" loading="lazy" @endif class="h-full w-full object-contain">
-                    @empty
-                        <span class="flex h-full w-full items-center justify-center text-6xl font-bold text-slate-200">{{ mb_substr($product->name, 0, 1) }}</span>
-                    @endforelse
-                    @if ($images !== [])
+                    @if ($product->discount_percent)
+                        <span class="absolute left-3 top-3 z-10 grid h-14 w-14 place-items-center rounded-full bg-red-600 text-center text-xs font-bold leading-tight text-white shadow">{{ $t('shop.product.percent_off', ['percent' => rtrim(rtrim(number_format((float) $product->discount_percent, 1), '0'), '.')]) }}</span>
+                    @endif
+                    @if ($images === [])
+                        <div class="flex aspect-square w-full flex-col items-center justify-center gap-2 bg-slate-50 text-slate-400" data-testid="no-photo">
+                            <x-icon name="photo" class="h-16 w-16" />
+                            <span class="text-sm font-medium">{{ $t('shop.product.no_photo') }}</span>
+                        </div>
+                    @else
+                        <ul x-ref="strip" data-zoom-gallery x-on:scroll.debounce.60ms="shown = Math.round($el.scrollLeft / $el.clientWidth)"
+                            class="flex aspect-square snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="product-gallery">
+                            @foreach ($images as $i => $src)
+                                <li class="h-full w-full shrink-0 snap-center">
+                                    <img data-zoom="lens" tabindex="0" role="button" src="{{ $src }}" alt="{{ $product->name }}{{ $i > 0 ? ' '.($i + 1) : '' }}" @if ($i > 0) loading="lazy" @else fetchpriority="high" @endif class="h-full w-full object-contain">
+                                </li>
+                            @endforeach
+                        </ul>
                         {{-- Photo zoom (owner 2026-12-01): point with a mouse, tap on a phone --}}
                         <span class="cf-zoom-chip" aria-hidden="true" data-testid="zoom-chip"><x-icon name="magnifying-glass" class="h-4 w-4 text-blue-600" /><span data-touch>{{ $t('zoom.tap') }}</span><span data-mouse>{{ $t('zoom.point') }}</span></span>
+                        @if (count($images) > 1)
+                            <span class="absolute bottom-3 right-3 rounded-full bg-slate-900/70 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"><span x-text="shown + 1">1</span> / {{ count($images) }}</span>
+                        @endif
                     @endif
                 </div>
                 @if (count($images) > 1)
-                    <div class="mt-2 flex gap-2 overflow-x-auto">
+                    <div class="mt-3 flex justify-center gap-1.5 sm:hidden" aria-hidden="true">
+                        @foreach ($images as $i => $src)<span class="h-2 rounded-full transition-all" x-bind:class="shown === {{ $i }} ? 'w-6 bg-blue-600' : 'w-2 bg-slate-300'"></span>@endforeach
+                    </div>
+                    <div class="mt-3 hidden flex-wrap gap-2 sm:flex">
                         @foreach ($images as $i => $src)
-                            <button type="button" x-on:click="shown = {{ $i }}" class="h-16 w-16 overflow-hidden rounded-xl border-2"
+                            <button type="button" x-on:click="go({{ $i }})" class="h-16 w-16 overflow-hidden rounded-xl border-2 bg-white"
                                     x-bind:class="shown === {{ $i }} ? 'border-blue-600' : 'border-slate-200'" aria-label="{{ $t('shop.product.photo', ['number' => $i + 1]) }}">
-                                <img src="{{ $src }}" alt="" class="h-full w-full object-cover">
+                                <img src="{{ $src }}" alt="" class="h-full w-full object-contain">
                             </button>
                         @endforeach
                     </div>
@@ -66,7 +84,10 @@
 
             <div>
                 <a href="{{ route('customer.shop.store', [$city->slug, $store->slug]) }}" wire:navigate class="text-sm font-semibold uppercase tracking-wide text-[var(--mod-ink)]">{{ $store->name }}</a>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $product->name }}</h1>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">@if ($product->food_type)<x-food-mark :type="$product->food_type" class="mr-1.5 h-5 w-5" />@endif{{ $product->name }}</h1>
+                @if ($rating !== null)
+                    <a href="#ratings" class="mt-1 inline-flex min-h-8 items-center"><x-customer.rating :rating="$rating" :count="$ratingCount" /></a>
+                @endif
                 {{-- Shop types (owner 2026-12-06): brand, model, warranty, and a pharmacy's "prescription needed". --}}
                 @if ($product->brand || $product->model || $product->warranty || $product->needs_prescription)
                     <div class="mt-2 flex flex-wrap gap-2 text-xs" data-testid="product-facts">
@@ -88,6 +109,8 @@
                     @endif
                     @if ($pct)<span class="text-base font-bold text-emerald-600">{{ $t('shop.product.percent_off', ['percent' => $pct]) }}</span>@endif
                 </div>
+                @php $unitPrice = $hasChoices ? ($selected ? $product->unitPrice($priceNow, $selected->name) : null) : $product->unitPrice($priceNow); @endphp
+                @if ($unitPrice)<p class="mt-0.5 text-sm font-medium text-slate-600" data-testid="unit-price">{{ $currencySymbol }}{{ number_format($unitPrice['price'], 2) }} / {{ $unitPrice['per'] }}</p>@endif
                 <p class="mt-0.5 text-xs text-slate-500">{{ $t('shop.product.incl_taxes') }}@if ($product->unitLabel()) · <span data-testid="product-unit">{{ $t('shop.product.per_unit', ['unit' => $product->unitLabel()]) }}</span>@endif</p>
                 @if ($pct)
                     <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-sm font-medium text-emerald-800"><x-icon name="tag" class="h-4 w-4" /> {{ $t('shop.product.off_note', ['percent' => $pct]) }}</p>
@@ -110,6 +133,19 @@
                         <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="{{ $name }}">
                             @foreach ($values as $value => $inStock)
                                 @php $on = ($picked[$name] ?? null) === (string) $value; $left = $lowStock[$name][$value] ?? null; @endphp
+                                @if ($card = $choiceCards[$value] ?? null)
+                                    <button type="button" role="radio" aria-checked="{{ $on ? 'true' : 'false' }}" wire:click="pick({{ \Illuminate\Support\Js::from($name) }}, {{ \Illuminate\Support\Js::from((string) $value) }})" data-testid="choice-card"
+                                            @class(['min-w-32 rounded-xl border-2 p-3 text-left transition',
+                                                'border-blue-600 bg-blue-50 shadow-sm' => $on, 'border-slate-300 bg-white hover:border-blue-500' => ! $on && $inStock,
+                                                'border-dashed border-slate-200 bg-slate-50 opacity-70' => ! $on && ! $inStock])>
+                                        <span class="block text-sm font-bold text-slate-900">{{ $value }}</span>
+                                        <span class="block text-base font-bold text-slate-900">{{ $currencySymbol }}{{ number_format($card['price'], 2) }}</span>
+                                        @if ($card['unit'])<span class="block text-xs text-slate-500">{{ $currencySymbol }}{{ number_format($card['unit']['price'], 2) }} / {{ $card['unit']['per'] }}</span>@endif
+                                        @if ($card['was'])<span class="block text-xs text-slate-400 line-through">{{ $currencySymbol }}{{ number_format($card['was'], 2) }}</span>@endif
+                                        <span @class(['block text-xs font-semibold', 'text-emerald-700' => $inStock && ! $left, 'text-amber-700' => $left, 'text-red-700' => ! $inStock])>{{ ! $inStock ? $t('shop.out_of_stock') : ($left ? $t('shop.product.left', ['count' => $left]) : $t('shop.product.in_stock')) }}</span>
+                                    </button>
+                                    @continue
+                                @endif
                                 <div class="flex flex-col items-center">
                                     <button type="button" role="radio" aria-checked="{{ $on ? 'true' : 'false' }}" wire:click="pick({{ \Illuminate\Support\Js::from($name) }}, {{ \Illuminate\Support\Js::from((string) $value) }})"
                                             @class(['min-h-11 min-w-12 rounded-full border-2 px-4 text-sm font-semibold transition',
@@ -158,20 +194,103 @@
                     @endif
                 </div>
 
-                @if ($product->description)
-                    <div class="mt-6">
-                        <h2 class="text-sm font-semibold text-slate-900">{{ $t('shop.product.about') }}</h2>
-                        <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $product->description }}</p>
-                    </div>
+                {{-- Delivery details in one card (Flipkart / Amazon) --}}
+                <section class="mt-6 overflow-hidden rounded-2xl border border-slate-200 text-sm text-slate-700" data-testid="delivery-card">
+                    <h2 class="bg-blue-50 px-4 py-2.5 font-bold text-blue-950">{{ $t('shop.product.delivery_title') }}</h2>
+                    <ul class="divide-y divide-slate-100">
+                        <li class="flex items-start gap-3 px-4 py-3"><x-icon name="map-pin" class="mt-0.5 h-5 w-5 shrink-0 text-blue-600" /><span><b class="text-slate-900">{{ $city->name }}</b>@if ($deliveryPromise)<span class="block">{{ $deliveryPromise }}</span>@endif</span></li>
+                        <li><a href="{{ route('customer.shop.store', [$city->slug, $store->slug]) }}" wire:navigate class="flex min-h-11 items-start gap-3 px-4 py-3 hover:bg-slate-50"><x-icon name="building" class="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+                            <span class="min-w-0 flex-1">{{ $t('shop.product.sold_by', ['shop' => $store->name, 'city' => $city->name]) }}
+                                @if ($shopRating && $shopRating->n > 0)<x-customer.rating class="mt-1" :rating="round((float) $shopRating->avg, 1)" :count="(int) $shopRating->n" />@endif</span>
+                            <x-icon name="chevron-right" class="mt-0.5 h-5 w-5 shrink-0 text-slate-400" /></a></li>
+                        <li class="flex items-start gap-3 px-4 py-3"><x-icon name="shield" class="mt-0.5 h-5 w-5 shrink-0 text-blue-600" /> {{ $t('shop.product.delivered_by') }}</li>
+                        <li class="flex items-start gap-3 px-4 py-3"><x-icon name="arrow-path" class="mt-0.5 h-5 w-5 shrink-0 text-blue-600" /> {{ $t('shop.product.returns', ['days' => $returnDays]) }}</li>
+                    </ul>
+                </section>
+
+                @if ($product->highlights)
+                    <section class="mt-6" data-testid="highlights">
+                        <h2 class="text-lg font-bold text-slate-900">{{ $t('shop.product.highlights') }}</h2>
+                        <ul class="mt-2 space-y-1.5 text-sm text-slate-700">
+                            @foreach ($product->highlights as $line)<li class="flex items-start gap-2"><x-icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {{ $line }}</li>@endforeach
+                        </ul>
+                    </section>
                 @endif
 
-                <ul class="mt-6 grid gap-2 text-sm text-slate-700 sm:grid-cols-3">
-                    <li class="flex items-start gap-2 rounded-2xl bg-slate-50 p-3"><x-icon name="building" class="mt-0.5 h-4 w-4 shrink-0 text-blue-600" /> {{ $t('shop.product.sold_by', ['shop' => $store->name, 'city' => $city->name]) }}</li>
-                    <li class="flex items-start gap-2 rounded-2xl bg-slate-50 p-3"><x-icon name="shield" class="mt-0.5 h-4 w-4 shrink-0 text-blue-600" /> {{ $t('shop.product.delivered_by') }}</li>
-                    <li class="flex items-start gap-2 rounded-2xl bg-slate-50 p-3"><x-icon name="arrow-path" class="mt-0.5 h-4 w-4 shrink-0 text-blue-600" /> {{ $t('shop.product.returns', ['days' => \App\Support\MarketplaceSettings::get('marketplace.return_window_days')]) }}</li>
-                </ul>
+                @php
+                    $facts = collect([
+                        ['label' => $t('shop.product.brand'), 'value' => $product->brand],
+                        ['label' => $t('shop.product.model'), 'value' => $product->model],
+                        ['label' => $t('shop.product.size'), 'value' => $hasChoices ? null : $product->unitLabel()],
+                        ['label' => $t('shop.product.warranty'), 'value' => $product->warranty],
+                    ])->concat($product->details ?? [])->filter(fn ($f) => filled($f['value'] ?? null));
+                @endphp
+                @if ($facts->isNotEmpty())
+                    <section class="mt-6" data-testid="details-table">
+                        <h2 class="text-lg font-bold text-slate-900">{{ $t('shop.product.details') }}</h2>
+                        <dl class="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200 text-sm">
+                            @foreach ($facts as $fact)
+                                <div class="grid grid-cols-5 gap-3 px-4 py-2.5"><dt class="col-span-2 text-slate-500">{{ $fact['label'] }}</dt><dd class="col-span-3 font-medium text-slate-900">{{ $fact['value'] }}</dd></div>
+                            @endforeach
+                        </dl>
+                    </section>
+                @endif
+
+                @if ($product->description)
+                    <section class="mt-6" x-data="{ open: false, long: {{ mb_strlen($product->description) > 280 ? 'true' : 'false' }} }">
+                        <h2 class="text-lg font-bold text-slate-900">{{ $t('shop.product.about') }}</h2>
+                        <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700" x-bind:class="long && ! open ? 'line-clamp-5' : ''">{{ $product->description }}</p>
+                        <button type="button" x-show="long && ! open" x-cloak x-on:click="open = true" class="min-h-11 text-sm font-semibold text-blue-700">{{ $t('shop.product.see_more') }}</button>
+                    </section>
+                @endif
+
+                @if ($product->faqs)
+                    <section class="mt-6" data-testid="product-faqs">
+                        <h2 class="text-lg font-bold text-slate-900">{{ $t('shop.product.faqs') }}</h2>
+                        <div class="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200 text-sm">
+                            @foreach ($product->faqs as $faq)
+                                <details class="px-4"><summary class="min-h-11 cursor-pointer py-3 font-semibold text-slate-900">{{ $faq['q'] }}</summary><p class="whitespace-pre-line pb-3 text-slate-700">{{ $faq['a'] }}</p></details>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
             </div>
         </div>
+
+        {{-- Ratings from people who bought this product here; never invented, nothing shown as a score until there is one. --}}
+        <section id="ratings" class="mt-10 scroll-mt-28" data-testid="ratings">
+            <h2 class="text-lg font-bold">{{ $t('shop.product.ratings') }}</h2>
+            @if ($rating === null)
+                <p class="mt-1 text-sm text-slate-600">{{ $t('shop.product.no_ratings') }}</p>
+            @else
+                <div class="mt-3 flex max-w-xl items-center gap-5 rounded-2xl border border-slate-200 p-4">
+                    <div class="shrink-0 rounded-xl bg-emerald-600 px-4 py-3 text-center text-white"><p class="text-3xl font-extrabold leading-none">{{ number_format($rating, 1) }}★</p><p class="mt-1 text-xs">{{ $t($ratingCount === 1 ? 'shop.product.rating_one' : 'shop.product.rating_many', ['count' => $ratingCount]) }}</p></div>
+                    <div class="flex-1 space-y-1.5 text-xs text-slate-600">
+                        @for ($s = 5; $s >= 1; $s--)
+                            @php $n = (int) ($ratingCounts[$s] ?? 0); @endphp
+                            <div class="flex items-center gap-2"><span class="w-6">{{ $s }}★</span><span class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-emerald-500" style="width: {{ round($n / $ratingCount * 100) }}%"></span></span><span class="w-6 text-right tabular-nums">{{ $n }}</span></div>
+                        @endfor
+                    </div>
+                </div>
+                <ul class="mt-3 max-w-xl divide-y divide-slate-100">
+                    @foreach ($reviews->whereNotNull('comment') as $review)
+                        <li class="py-3 text-sm"><p class="flex items-center gap-2"><x-customer.rating :rating="$review->rating" :show-count="false" /><b>{{ $review->buyerName() }}</b><span class="text-xs text-slate-500">{{ $t('shop.product.bought_here') }} · {{ $review->created_at->format('j M Y') }}</span></p>
+                            <p class="mt-1 whitespace-pre-line text-slate-700">{{ $review->comment }}</p></li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+
+        @if ($similar->isNotEmpty())
+            <section class="mt-10" data-testid="similar">
+                <h2 class="text-lg font-bold">{{ $t('shop.product.similar') }}</h2>
+                <div class="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+                    @foreach ($similar as $p)
+                        <div class="w-40 shrink-0 snap-start sm:w-48"><x-shop.product-card :product="$p" :city="$city" :qty="$inCart[$p->id] ?? 0" :currency-symbol="$currencySymbol" /></div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         @if ($more->isNotEmpty())
             <section class="mt-10">

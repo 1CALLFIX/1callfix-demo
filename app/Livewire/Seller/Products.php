@@ -37,7 +37,9 @@ class Products extends Component
         voiceFilledMessage as private voiceFilledText;
     }
 
-    private const MAX_PHOTOS = 5;
+    use \App\Livewire\Concerns\EditsProductDetails;
+
+    private const MAX_PHOTOS = Product::MAX_PHOTOS;
 
     /** "Save and add next" (2026-12-05): after adding, a fresh form opens straight away for the next one. */
     public bool $addNext = false;
@@ -217,6 +219,7 @@ class Products extends Component
         $this->unit = (string) $product->unit;
         $this->needsPrescription = (bool) $product->needs_prescription;
         $this->foodType = (string) $product->food_type;
+        $this->fillProductDetails($product->highlights, $product->details, $product->faqs);
         $this->photos = $product->images ?? [];
         $variants = $product->option_names ? $product->variants()->where('is_active', true)->get() : collect();
         $this->sizes = $variants->pluck('options.Size')->filter()->unique()->values()->all();
@@ -249,7 +252,7 @@ class Products extends Component
 
     public function updatedNewUploads(): void
     {
-        $this->validate(['newUploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096']], [], ['newUploads.*' => 'photo']);
+        $this->validate(['newUploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240']], [], ['newUploads.*' => 'photo']);
         $room = self::MAX_PHOTOS - count($this->photos) - count($this->uploads);
         $this->uploads = array_merge($this->uploads, array_slice($this->newUploads, 0, max(0, $room)));
         if (count($this->newUploads) > $room) {
@@ -301,6 +304,7 @@ class Products extends Component
         $this->needsPrescription = (bool) $product->needs_prescription;
         $this->editingHasChoices = ! empty($product->option_names);
         $this->photos = $product->images ?? [];
+        $details = $product->only(['highlights', 'details', 'faqs']);
         // A change already waiting for approval: the form shows it, so the seller edits what they asked for.
         if ($pending = app(PendingChangeService::class)->pendingFor($product)) {
             foreach (['name' => 'name', 'description' => 'description', 'marketplace_category_id' => 'categoryId', 'images' => 'photos'] as $field => $prop) {
@@ -309,8 +313,10 @@ class Products extends Component
                     $this->{$prop} = match ($prop) { 'photos' => $value ?? [], 'categoryId' => $value, default => (string) $value };
                 }
             }
+            $details = array_merge($details, array_intersect_key($pending->new_values, $details));
             $this->editingPending = $pending->summary();
         }
+        $this->fillProductDetails($details['highlights'], $details['details'], $details['faqs']);
         $this->foodType = (string) $product->food_type;
         $this->groupIds = $product->addOnGroups()->pluck('add_on_groups.id')->map(fn ($id) => (string) $id)->all();
         $this->creating = true;
@@ -349,7 +355,7 @@ class Products extends Component
             'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'maxCartQuantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'uploads' => ['array', 'max:'.self::MAX_PHOTOS],
-            'uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ], [], ['categoryId' => 'category', 'discountPercent' => 'discount', 'maxCartQuantity' => 'limit per order']);
 
         if ($store->isRestaurant()) {
@@ -373,7 +379,7 @@ class Products extends Component
                 'colours' => ['array', 'max:20'],
                 'colours.*' => ['string', 'max:30'],
                 'otherColours' => ['nullable', 'string', 'max:200'],
-            ], [], ['unitValue' => 'size', 'otherColours' => 'colours']);
+            ] + $this->productDetailRules(), [], ['unitValue' => 'size', 'otherColours' => 'colours'] + $this->productDetailNames());
             if ($this->unitValue !== '' && $this->unit === '') {
                 $this->addError('unit', 'Tap the unit (g, kg, ml, piece…).');
 
@@ -395,7 +401,7 @@ class Products extends Component
         }
 
         // A restaurant sells food: the shop's blocked words (food, medicine …) are for Commerce only.
-        $said = $this->name.' '.$this->description.' '.$this->brand.' '.$this->model.' '.collect($choices)->flatten()->implode(' ');
+        $said = $this->name.' '.$this->description.' '.$this->brand.' '.$this->model.' '.collect([$choices, $store->isRestaurant() ? [] : $this->productDetailFields()])->flatten()->filter()->implode(' ');
         if (! $store->isRestaurant() && ($word = MarketplaceSettings::blockedWordIn($said)) !== null) {
             $this->addError('name', "Products with “{$word}” cannot be sold on the shop.");
 
@@ -438,7 +444,7 @@ class Products extends Component
                 'unit_value' => $this->unitValue === '' ? null : round((float) $this->unitValue, 3),
                 'unit' => $this->unitValue === '' ? null : $this->unit,
                 'needs_prescription' => ShopTypes::has($type, 'prescription') && $this->needsPrescription,
-            ];
+            ] + $this->productDetailFields();
         }
         $groupSync = collect($this->groupIds)->values()->mapWithKeys(fn ($id, $i) => [(int) $id => ['position' => $i]])->all();
         $needsApproval = MarketplaceSettings::on('marketplace.seller_products_need_approval', $this->shopScope($store));
@@ -654,7 +660,8 @@ class Products extends Component
     private function resetForm(): void
     {
         $this->reset(['editingHasChoices', 'editingId', 'name', 'description', 'categoryId', 'price', 'discountPercent', 'maxCartQuantity', 'photos', 'uploads', 'newUploads', 'editingPending', 'foodType', 'groupIds',
-            'brand', 'model', 'warranty', 'unitValue', 'unit', 'sizes', 'colours', 'otherColours', 'needsPrescription', 'openedAt', 'copiedFrom', 'voiceUsed']);
+            'brand', 'model', 'warranty', 'unitValue', 'unit', 'sizes', 'colours', 'otherColours', 'needsPrescription', 'openedAt', 'copiedFrom', 'voiceUsed',
+            'highlightsText', 'detailRows', 'faqRows']);
         $this->stock = '0';
         $this->isActive = true;
         $this->creating = false;

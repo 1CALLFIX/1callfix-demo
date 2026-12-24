@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SellerProductSheet
 {
-    /** "photos": up to 5 direct photo links separated by | (owner 2026-11-03, e.g. https://i.postimg.cc/...jpg). */
+    /** "photos": up to 8 direct photo links separated by | (owner 2026-11-03, e.g. https://i.postimg.cc/...jpg). */
     public const COLUMNS = ['id', 'name', 'price', 'discount_percent', 'stock', 'show', 'photos'];
     private const MAX_ROWS = 1000;
 

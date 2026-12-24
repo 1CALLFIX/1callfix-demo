@@ -54,7 +54,8 @@
             <input type="number" wire:model="stock" placeholder="Stock" class="border rounded px-3 py-2 text-sm">
         </div>
 
-        <x-ui.button wire:click="createProduct">Create Product</x-ui.button>
+        @foreach (['storeId', 'marketplaceCategoryId', 'name', 'price', 'stock'] as $f) @error($f) <p class="mb-2 text-sm text-red-700">{{ $message }}</p> @enderror @endforeach
+        <x-ui.button wire:click="createProduct">Next: add photos and details →</x-ui.button>
     </x-ui.card>
 
     <h1 class="text-2xl font-bold mb-4">Products</h1>
@@ -97,7 +98,10 @@
             @foreach ($products as $p)
                 <tr class="border-t">
                     <x-ui.sno :rows="$products" :loop="$loop" />
-                    <td class="px-4 py-2">{{ $p->name }}</td>
+                    <td class="px-4 py-2"><div class="flex items-center gap-3">
+                        @if ($thumb = $p->image_urls[0] ?? null)<img src="{{ $thumb }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-lg border bg-white object-contain">
+                        @elseif (! $p->trashed())<a href="{{ route('admin.products.edit', $p->id) }}" wire:navigate class="grid h-12 w-12 shrink-0 place-items-center rounded-lg border-2 border-dashed border-amber-400 bg-amber-50 text-center text-[10px] font-bold leading-tight text-amber-800">Add photo</a>@endif
+                        <span>{{ $p->name }}</span></div></td>
                     <td class="px-4 py-2">{{ $p->store?->name }}</td>
                     <td class="px-4 py-2">{{ number_format($p->price, 2) }}</td>
                     <td class="px-4 py-2">{{ $p->stock }}</td>
@@ -112,13 +116,13 @@
                                 @unless ($p->trashed())<x-ui.button variant="ghost" wire:click="confirmChecked({{ $p->id }})" data-testid="checked-{{ $p->id }}">Checked ✓</x-ui.button>@endunless</span>
                         @endif
                     </td>
-                    <td class="px-4 py-2 text-right whitespace-nowrap"><div class="flex items-center justify-end gap-1">@unless ($p->trashed())<x-ui.button variant="ghost" wire:click="editProduct({{ $p->id }})">Edit</x-ui.button>@endunless<x-ui.row-actions :id="$p->id" :archived="$p->trashed()" :can-manage="$canManage" :can-force="$canForce" /></div></td>
+                    <td class="px-4 py-2 text-right whitespace-nowrap"><div class="flex items-center justify-end gap-1">@unless ($p->trashed())<x-ui.button variant="ghost" :href="route('admin.products.edit', $p->id)" data-testid="edit-{{ $p->id }}">Edit &amp; photos</x-ui.button><x-ui.button variant="ghost" wire:click="editProduct({{ $p->id }})">Quick edit</x-ui.button>@endunless<x-ui.row-actions :id="$p->id" :archived="$p->trashed()" :can-manage="$canManage" :can-force="$canForce" /></div></td>
                 </tr>
             @endforeach
         </tbody>
     </x-ui.table>
 
-    <x-ui.modal :show="$showEditModal" title="Edit Product" maxWidth="2xl">
+    <x-ui.modal :show="$showEditModal" title="Quick edit" maxWidth="2xl">
         <div class="grid grid-cols-3 gap-4 mb-4">
             <input type="text" wire:model="editName" placeholder="Name" class="border rounded px-3 py-2 text-sm">
             <input type="number" step="0.01" wire:model="editPrice" placeholder="Price" class="border rounded px-3 py-2 text-sm">

@@ -228,6 +228,8 @@ Route::middleware(['auth', \Illuminate\Session\Middleware\AuthenticateSession::c
         Route::get('/shop-ease', \App\Livewire\Stores\ShopEase::class)->name('admin.shop-ease');
         Route::get('/marketplace-categories', MarketplaceCategoriesManage::class)->name('admin.marketplace-categories.index');
         Route::get('/products', ProductsManage::class)->name('admin.products.index');
+        // Photos and every option of one product, for Super Admin and the franchise (owner 2026-12-24).
+        Route::get('/products/{product}/edit', \App\Livewire\Products\Edit::class)->whereNumber('product')->name('admin.products.edit');
         Route::get('/change-approvals', \App\Livewire\MarketplaceOrders\ChangeApprovals::class)->name('admin.change-approvals.index');
         Route::get('/add-ons', AddOnsManage::class)->name('admin.add-ons.index');
         Route::get('/marketplace-orders', MarketplaceOrdersManage::class)->name('admin.marketplace-orders.index');

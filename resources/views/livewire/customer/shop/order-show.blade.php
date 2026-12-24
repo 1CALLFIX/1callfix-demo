@@ -164,6 +164,31 @@
                 @endif
             </section>
 
+            @if ($itemReviews !== null)
+                <section class="mt-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5" data-testid="rate-items">
+                    <h2 class="font-semibold">{{ $t('shop_order.rate_items') }}</h2>
+                    @foreach ($order->items->whereNotNull('product_id')->unique('product_id') as $item)
+                        @php $pid = (int) $item->product_id; $given = $itemReviews[$pid] ?? null; $stars = (int) ($itemRating[$pid] ?? 0); @endphp
+                        <div class="mt-3 border-t border-slate-100 pt-3 text-sm" wire:key="rate-{{ $pid }}">
+                            <p class="font-medium">{{ $item->product_name_snapshot }} @if ($given)<span class="font-bold text-amber-600">{{ str_repeat('★', $given) }}</span>@endif</p>
+                            @unless ($given)
+                                <div class="mt-1 flex gap-1" role="radiogroup" aria-label="{{ $t('shop_order.rating') }}">
+                                    @for ($s = 1; $s <= 5; $s++)
+                                        <button type="button" wire:click="$set('itemRating.{{ $pid }}', {{ $s }})" role="radio" aria-checked="{{ $stars === $s ? 'true' : 'false' }}" aria-label="{{ $t('shop_order.stars', ['count' => $s]) }}"
+                                                @class(['min-h-11 min-w-11 text-3xl', 'text-amber-500' => $stars >= $s, 'text-slate-300' => $stars < $s])>★</button>
+                                    @endfor
+                                </div>
+                                @error('itemRating.'.$pid) <p class="text-red-700">{{ $message }}</p> @enderror
+                                @if ($stars > 0)
+                                    <textarea wire:model="itemComment.{{ $pid }}" rows="2" placeholder="{{ $t('shop_order.item_comment') }}" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-base"></textarea>
+                                    <button type="button" wire:click="rateItem({{ $pid }})" wire:loading.attr="disabled" class="mt-2 min-h-11 rounded-xl bg-blue-600 px-5 font-bold text-white">{{ $t('shop_order.send_rating') }}</button>
+                                @endif
+                            @endunless
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+
             {{-- E-commerce Phase 3b: returns — damaged or wrong item, within the return window.
                  Food F4: the same section reports a problem with a food order (nothing comes back). --}}
             @php $rk = $order->isFood() ? 'food.issue.' : 'shop_order.return.'; @endphp

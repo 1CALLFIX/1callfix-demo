@@ -195,6 +195,28 @@ class OrderShow extends Component
         $this->flashType = 'success';
     }
 
+    /** Stars and words per product id (owner 2026-12-24): a rating of the product itself, shown on its page. */
+    public array $itemRating = [];
+
+    public array $itemComment = [];
+
+    public function rateItem(int $productId): void
+    {
+        $this->order->refresh();
+        abort_unless($this->order->status === 'completed' && ! $this->order->isFood(), 403);
+        abort_unless($this->order->items()->where('product_id', $productId)->exists(), 404);
+        $this->validate(
+            ["itemRating.{$productId}" => ['required', 'integer', 'between:1,5'], "itemComment.{$productId}" => ['nullable', 'string', 'max:1000']],
+            ["itemRating.{$productId}.*" => \App\Support\SiteText::get('shop_order.msg.tap_star')],
+        );
+        \App\Models\ProductReview::firstOrCreate(
+            ['marketplace_order_id' => $this->order->id, 'product_id' => $productId],
+            ['customer_id' => auth()->id(), 'rating' => $this->itemRating[$productId], 'comment' => trim((string) ($this->itemComment[$productId] ?? '')) ?: null],
+        );
+        $this->flash = \App\Support\SiteText::get('shop_order.msg.item_rated');
+        $this->flashType = 'success';
+    }
+
     /** Food F3: one plain line on where a food order is (accept clock, promised ready time, rider). */
     private function foodStatus(): ?string
     {
@@ -229,6 +251,8 @@ class OrderShow extends Component
             // Food F2: a food order can be cancelled only until the restaurant accepts (the action enforces it too).
             'canCancel' => $this->order->isFood() ? $this->order->status === 'pending' : in_array($this->order->status, ['pending', 'accepted'], true),
             'review' => Review::where('marketplace_order_id', $this->order->id)->first(),
+            'itemReviews' => $this->order->status === 'completed' && ! $this->order->isFood()
+                ? \App\Models\ProductReview::where('marketplace_order_id', $this->order->id)->pluck('rating', 'product_id') : null,
             'returnDays' => (int) \App\Support\MarketplaceSettings::get('marketplace.return_window_days'),
             'returnRow' => \App\Models\MarketplaceReturn::where('marketplace_order_id', $this->order->id)->latest('id')->first(),
             // Food F4: a food order has no return; the same section reports a problem within the Food Settings window.

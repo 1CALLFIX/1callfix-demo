@@ -26,7 +26,8 @@ class PendingChangeService
     /** The fields of each kind of record that wait for approval. */
     public const REVIEWED = [
         // Shop types (2026-12-06): brand, model, warranty and "prescription needed" are shown to customers like the name.
-        Product::class => ['name', 'description', 'images', 'marketplace_category_id', 'brand', 'model', 'warranty', 'needs_prescription'],
+        Product::class => ['name', 'description', 'images', 'marketplace_category_id', 'brand', 'model', 'warranty', 'needs_prescription',
+            'highlights', 'details', 'faqs'], // the richer product page (2026-12-24)
         Store::class => ['address_line', 'lat', 'lng', 'gstin', 'pan', 'fssai_number', 'drug_licence'],
     ];
 

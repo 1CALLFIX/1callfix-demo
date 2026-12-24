@@ -58,7 +58,7 @@ class ProductsExport implements FromCollection, WithHeadings, WithMapping
             $product->unit,
             $product->is_active ? 1 : 0,
             $product->is_approved ? 1 : 0,
-            implode(' | ', $product->images ?? []), // up to 5 photos, separated by |
+            implode(' | ', $product->images ?? []), // up to 8 photos, separated by |
             $product->slug,
         ];
     }

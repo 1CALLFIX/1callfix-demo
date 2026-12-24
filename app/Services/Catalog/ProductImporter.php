@@ -107,7 +107,7 @@ class ProductImporter extends CatalogImporter
             return ['error' => ['field' => 'stock', 'message' => 'stock must be a whole number 0 or greater.']];
         }
 
-        // Up to 5 photos: "image" and/or "images", several links separated by | or ;. Owner 2026-11-03: a link to a
+        // Up to 8 photos: "image" and/or "images", several links separated by | or ;. Owner 2026-11-03: a link to a
         // photo hosted elsewhere (e.g. postimg.cc) keeps the file small and pages fast; it must be the DIRECT link to
         // the picture (https, ending in .jpg/.png/.webp/.gif), never the host's page (that shows as a broken photo).
         $images = collect(\App\Support\ProductPhotoLink::split(($row['images'] ?? '').'|'.($row['image'] ?? '')));
@@ -120,8 +120,8 @@ class ProductImporter extends CatalogImporter
                 return ['error' => ['field' => 'image', 'message' => "'{$image}' is not a valid image URL or path."]];
             }
         }
-        if ($images->count() > 5) {
-            return ['error' => ['field' => 'image', 'message' => 'Up to 5 photos per product.']];
+        if ($images->count() > Product::MAX_PHOTOS) {
+            return ['error' => ['field' => 'image', 'message' => 'Up to '.Product::MAX_PHOTOS.' photos per product.']];
         }
 
         // What one item is: unit_value + unit (Shop Settings: Units sellers can pick).

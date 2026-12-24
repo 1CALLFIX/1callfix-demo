@@ -144,7 +144,7 @@
 @endforeach
 
 <details class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm sm:col-span-2" data-testid="more-details"
-         @if ($errors->hasAny(['description', 'discountPercent', 'maxCartQuantity']) || (! in_array('name', $essential, true) && $errors->has('name'))) open @endif>
+         @if ($errors->hasAny(['description', 'discountPercent', 'maxCartQuantity', 'highlightsText', 'detailRows*', 'faqRows*']) || $detailRows !== [] || $faqRows !== [] || (! in_array('name', $essential, true) && $errors->has('name'))) open @endif>
     <summary class="cursor-pointer font-semibold text-slate-800">More details <span class="font-normal text-slate-500">(optional)</span></summary>
     <div class="mt-3 grid gap-4 sm:grid-cols-2">
         @unless (in_array('name', $essential, true))
@@ -159,6 +159,7 @@
             <textarea rows="3" wire:model="description" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base" placeholder="Material, what's in the box"></textarea>
             @error('description') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
         </label>
+        <div class="sm:col-span-2">@include('livewire.products.partials.details-fields')</div>
         @unless (in_array('category', $essential, true))
             <label class="block">
                 <span class="font-medium">Category</span>

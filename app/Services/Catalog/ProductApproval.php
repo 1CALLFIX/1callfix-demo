@@ -103,7 +103,8 @@ class ProductApproval
         if (array_filter((array) $product->images) === []) {
             $fails[] = 'no photo yet';
         }
-        $text = implode(' ', array_filter([$product->name, $product->description, $product->brand, $product->model]));
+        $text = implode(' ', array_filter([$product->name, $product->description, $product->brand, $product->model,
+            json_encode([$product->highlights, $product->details, $product->faqs], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]));
         if (self::hasContactDetails($text)) {
             $fails[] = 'a phone number, link or email in the name or description';
         }

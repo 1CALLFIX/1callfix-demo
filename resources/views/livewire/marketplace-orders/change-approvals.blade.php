@@ -8,6 +8,10 @@
             return '<span class="text-slate-400">—</span>';
         }
 
+        if (is_array($value)) { // good points, details, questions and answers
+            $value = collect($value)->map(fn ($v) => is_array($v) ? implode(': ', array_filter($v)) : $v)->implode("\n");
+        }
+
         return nl2br(e((string) $value));
     };
 @endphp
