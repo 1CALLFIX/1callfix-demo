@@ -44,12 +44,15 @@
                 <a href="{{ route('venue.dashboard') }}" wire:navigate class="truncate text-base font-bold tracking-tight">
                     {{ $platformName }} <x-partner.app-badge app="venue" class="ml-1 align-middle" />
                 </a>
+                @unless (\App\Support\FillIn::staff())
                 <form method="POST" action="{{ route('provider.logout') }}">
                     @csrf
                     <button type="submit" class="text-sm font-medium text-slate-600 hover:text-slate-900">Sign out</button>
                 </form>
+                @endunless
             </div>
         </header>
+        <x-partner.fill-in-bar />
     @endauth
 
     <main id="venue-main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-5 focus:outline-none sm:px-6" @auth style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));" @endauth>
@@ -61,7 +64,9 @@
     </main>
 
     @auth
-        <x-partner.bottom-nav :items="$navItems" label="Rental sections" />
+        @unless (\App\Support\FillIn::staff())
+            <x-partner.bottom-nav :items="$navItems" label="Rental sections" />
+        @endunless
     @endauth
 
     @livewireScripts

@@ -17,7 +17,10 @@ class TouchLastSeen
 {
     public function handle(Request $request, Closure $next): Response
     {
-        return $next($request);
+        $response = $next($request);
+        \App\Support\FillIn::finish(); // staff who filled in for a partner are themselves again before the session is saved
+
+        return $response;
     }
 
     public function terminate(Request $request, Response $response): void

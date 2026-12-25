@@ -50,11 +50,12 @@
                 </a>
             </div>
         </header>
+        <x-partner.fill-in-bar />
     @endauth
 
     <main id="seller-main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-5 focus:outline-none sm:px-6" @auth style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));" @endauth>
         @auth
-            @unless (request()->routeIs('seller.login'))
+            @unless (request()->routeIs('seller.login') || \App\Support\FillIn::staff())
                 <livewire:seller.order-watcher />
             @endunless
         @endauth
@@ -67,7 +68,9 @@
     </main>
 
     @auth
-        <x-partner.bottom-nav :items="$navItems" label="Seller sections" />
+        @unless (\App\Support\FillIn::staff())
+            <x-partner.bottom-nav :items="$navItems" label="Seller sections" />
+        @endunless
     @endauth
 
     @livewireScripts

@@ -21,6 +21,12 @@ class ActivityLogger
 {
     public static function log(?User $causer, string $subjectType, int $subjectId, string $description, array $properties = []): ActivityLog
     {
+        // Staff filling in for a partner (App\Support\FillIn): the log names the person who really did it.
+        if ($staff = \App\Support\FillIn::staff()) {
+            $properties += ['filled_in_for_user' => $causer?->id];
+            $causer = $staff;
+        }
+
         return ActivityLog::create([
             'causer_id' => $causer?->id,
             'subject_type' => $subjectType,

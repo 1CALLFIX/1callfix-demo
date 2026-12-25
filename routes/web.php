@@ -366,7 +366,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureIsParcelRider::class, \App
  | /partners ("Hotel or stay host") → the one partner sign-up, signs in at the partner sign-in, and waits for approval
  | in Admin → Accommodations. Hotel details and photos, rooms and prices, and the room calendar.
  */
-Route::middleware(['auth', \App\Http\Middleware\EnsureIsHotel::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
+Route::middleware(['auth', \App\Http\Middleware\FillInForPartner::class, \App\Http\Middleware\EnsureIsHotel::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
     ->prefix('hotel')
     ->group(function () {
         Route::get('/', \App\Livewire\Hotel\Dashboard::class)->name('hotel.dashboard');
@@ -384,7 +384,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureIsHotel::class, \App\Http\
  | EventOrganiser; it joins on /partners ("Event organiser") → the one partner sign-up, signs in at the partner
  | sign-in, and waits for approval in Admin → Events. It builds events with ticket types and sends each for review.
  */
-Route::middleware(['auth', \App\Http\Middleware\EnsureIsOrganiser::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
+Route::middleware(['auth', \App\Http\Middleware\FillInForPartner::class, \App\Http\Middleware\EnsureIsOrganiser::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
     ->prefix('organiser')
     ->group(function () {
         Route::get('/', \App\Livewire\Organiser\Dashboard::class)->name('organiser.dashboard');
@@ -404,7 +404,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureIsOrganiser::class, \App\H
  | /partners ("Function hall owner") → the one partner sign-up, signs in at the partner sign-in, finishes its hall
  | (slots, prices, photos) and sends it for review in Admin → Function halls.
  */
-Route::middleware(['auth', \App\Http\Middleware\EnsureIsHallOwner::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
+Route::middleware(['auth', \App\Http\Middleware\FillInForPartner::class, \App\Http\Middleware\EnsureIsHallOwner::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
     ->prefix('venue')
     ->group(function () {
         Route::get('/', \App\Livewire\Venue\Dashboard::class)->name('venue.dashboard');
@@ -439,7 +439,7 @@ Route::post('/seller/logout', function () {
     return redirect()->route('seller.login');
 })->middleware('auth')->name('seller.logout');
 
-Route::middleware(['auth', \App\Http\Middleware\EnsureIsSeller::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
+Route::middleware(['auth', \App\Http\Middleware\FillInForPartner::class, \App\Http\Middleware\EnsureIsSeller::class, \App\Http\Middleware\EnsureAccountNotSuspended::class])
     ->prefix('seller')
     ->group(function () {
         Route::get('/', \App\Livewire\Seller\Dashboard::class)->name('seller.dashboard');

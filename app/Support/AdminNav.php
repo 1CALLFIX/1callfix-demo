@@ -36,6 +36,7 @@ class AdminNav
                     ['label' => 'Providers', 'route' => 'admin.providers.index', 'icon' => 'users', 'permission' => 'providers.view'],
                     // Partners (2026-10-26) replaces Workers and the empty Drivers slot: People + Businesses tabs.
                     ['label' => 'Partners', 'route' => 'admin.partners.index', 'icon' => 'users', 'permission' => ['workers.view', 'providers.view']],
+                    ['label' => 'Add a partner', 'route' => 'admin.partner-setup', 'icon' => 'users', 'permission' => 'partners.fill_details'],
                     ['label' => 'KYC Support Requests', 'route' => 'admin.kyc.support-requests.index', 'icon' => 'shield', 'permission' => ['kyc.support_requests.create', 'kyc.support_requests.decide']],
                     ['label' => 'Partner leads', 'route' => 'admin.partner-leads.index', 'icon' => 'users', 'permission' => 'partner_page.manage'],
                     ['label' => 'Field associates', 'route' => 'admin.field-associates.index', 'icon' => 'users', 'permission' => 'field_associates.manage'],

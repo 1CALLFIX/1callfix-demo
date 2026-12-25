@@ -90,6 +90,10 @@ trait SignsInWithMobileCode
             return;
         }
         $this->clearThrottle('partner-login-code', $this->phone);
+        // The code proves the number is theirs; from now on the team cannot change it (App\Livewire\Partners\Setup).
+        if ($user->phone_verified_at === null) {
+            $user->forceFill(['phone_verified_at' => now()])->save();
+        }
         $this->finishSignIn($user);
     }
 

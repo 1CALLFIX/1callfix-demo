@@ -236,6 +236,7 @@ class AppServiceProvider extends ServiceProvider
         // the middleware class itself, and the rule it enforces, are
         // unchanged.
         \Livewire\Livewire::addPersistentMiddleware([
+            \App\Http\Middleware\FillInForPartner::class,
             \App\Http\Middleware\EnsureAccountNotSuspended::class,
         ]);
 
