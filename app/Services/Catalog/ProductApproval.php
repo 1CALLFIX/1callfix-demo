@@ -19,9 +19,20 @@ use App\Support\MarketplaceSettings;
  */
 class ProductApproval
 {
+    /**
+     * Does this shop's work wait for an admin at all? Not when Shop Settings' switch is off, and not for a Fresh shop while
+     * Fresh Settings → "Items go on sale at once" is on (owner 2026-12-25: "whatever items he will add it will be shown for
+     * sale"). Blocked words are still refused, and an item an admin took down stays down.
+     */
+    public static function required(Store $store, array $scope): bool
+    {
+        return MarketplaceSettings::on('marketplace.seller_products_need_approval', $scope)
+            && ! ($store->isFreshShop() && \App\Support\FreshSettings::on('fresh.items_at_once', $scope));
+    }
+
     public static function newProductWaits(Store $store, array $scope, ?string $name = null, ?int $catalogItemId = null): bool
     {
-        if (! MarketplaceSettings::on('marketplace.seller_products_need_approval', $scope)) {
+        if (! self::required($store, $scope)) {
             return false;
         }
         if ($name !== null && self::isFromOurList($name, $catalogItemId)) {

@@ -47,8 +47,8 @@ class CityHub extends Component
             $live['shop'] = ['url' => route('customer.shop.home', $city->slug),
                 'count' => ShopHome::publicStoresIn($city)->where('is_open', true)->count()];
         }
-        // Fresh section (2026-12-25): where it is on and ready for Home (Fresh Settings).
-        if (\App\Support\Fresh::homeTabs($city) !== []) {
+        // Fresh section (2026-12-25): where its main switch is on (Fresh Settings).
+        if (\App\Support\Fresh::hasDoor($city)) {
             $live['fresh'] = ['url' => route('customer.fresh.home', $city->slug), 'count' => \App\Support\Fresh::openCountIn($city)];
         }
         if (CityModules::foodLiveIn($city)) {

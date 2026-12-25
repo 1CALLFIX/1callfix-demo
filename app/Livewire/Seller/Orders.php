@@ -234,6 +234,8 @@ class Orders extends Component
             // Food F2: the cooking time pre-filled on Accept (its usual time plus busy minutes).
             'usualPrep' => $store->isRestaurant() ? $store->currentPrepMinutes() : null,
             'isRestaurant' => $store->isRestaurant(),
+            // Nothing is sent back to a restaurant or a fresh shop: its tab says Problems, not Returns.
+            'problemsOnly' => $store->isRestaurant() || $store->isFreshShop(),
             'activeTab' => $tab,
             // Owner 2026-11-09: nearby riders for the open "Pick a rider" list.
             'pickerRiders' => $this->pickingFor ? app(\App\Services\Marketplace\RiderPicker::class)->candidates($this->ownOrder($this->pickingFor)) : collect(),

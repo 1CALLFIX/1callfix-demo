@@ -97,6 +97,9 @@ class MarketplaceReturnService
     /** Fresh section (2026-12-25): like food, a problem is reported within minutes of delivery (Fresh Settings). */
     private function cannotReportFresh(MarketplaceOrder $order): ?string
     {
+        if (! \App\Support\FreshSettings::on('fresh.problem_reports', $order->store?->settingsScope() ?? [])) {
+            return SiteText::get('fresh.issue.closed');
+        }
         if ($order->status !== 'completed' || ! $order->completed_at) {
             return SiteText::get('fresh.issue.not_yet');
         }

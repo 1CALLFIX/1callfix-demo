@@ -173,6 +173,150 @@ class FreshSectionTest extends TestCase
         Livewire::test(CustomerHome::class)->assertDontSeeHtml('data-testid="home-fresh"')->assertSeeHtml('data-door="fresh"');
     }
 
+    /** Owner 2026-12-25: "but fresh is not visible on website & app". On = visible at once, even with no shop yet. */
+    public function test_the_button_shows_as_soon_as_the_main_switch_is_on_and_names_only_the_tabs_that_are_on(): void
+    {
+        $this->on();
+        Setting::set('fresh.tab.vegetables', '0');
+        Setting::set('fresh.tab.fruits', '0');
+        app(\App\Services\Seo\CityContext::class)->enter($this->w['city']);
+        Livewire::test(CustomerHome::class)->assertSeeHtml('data-door="fresh"')->assertDontSeeHtml('data-testid="home-fresh"');
+        $this->get('/nellore')->assertOk()->assertSee('/nellore/fresh', false);
+        $this->get('/nellore/fresh')->assertOk()->assertSee('Meat, fish &amp; prawns, eggs from shops in', false)->assertSee('fresh-coming', false)
+            ->assertDontSee('Vegetables, ')->assertSee('fresh-join', false)->assertSee('noindex', false);
+        Setting::set('fresh.shops_can_join', '0');
+        $this->get('/nellore/fresh')->assertOk()->assertDontSee('fresh-join', false);
+
+        // Vegetables and fruits are off, so the Home card does not wait for them.
+        $this->item('Curry Cut', 'meat');
+        $this->assertSame(['meat'], Fresh::homeTabs($this->w['city']));
+        Livewire::test(CustomerHome::class)->assertSeeHtml('data-testid="home-fresh"');
+
+        Setting::set('fresh.enabled', '0');
+        Livewire::test(CustomerHome::class)->assertDontSeeHtml('data-door="fresh"')->assertDontSeeHtml('data-testid="home-fresh"');
+        $this->get('/nellore')->assertOk()->assertDontSee('/nellore/fresh', false);
+    }
+
+    /** Owner 2026-12-25: "add all the mentioned mutton types ... then add prawn types ... as option". */
+    public function test_a_shop_types_only_prices_and_its_ready_items_are_made(): void
+    {
+        $this->on();
+        Setting::set('marketplace.seller_products_need_approval', '1');
+        $seller = $this->w['owner']->user;
+        Livewire::actingAs($seller)->test(Products::class)->assertSee('Mutton Curry Cut')->assertSee('Prawns, Peeled')
+            ->call('addReady')->assertHasErrors('readyPrices')
+            ->set('readyPrices.mutton-curry-cut', 'abc')->call('addReady')->assertHasErrors('readyPrices')
+            ->set('readyPrices', ['mutton-curry-cut' => '900', 'mutton-paya' => '150', 'mutton-boti' => '', 'prawns' => '₹ 500', 'made-up' => '5'])->call('addReady')->assertHasNoErrors()
+            ->assertSee('3 items added')->assertSee('Mutton Boti');
+        $this->assertSame(['Mutton Curry Cut', 'Mutton Paya', 'Prawns'], Product::orderBy('name')->pluck('name')->all());
+        $cut = Product::where('name', 'Mutton Curry Cut')->sole();
+        $this->assertTrue($cut->is_approved);
+        $this->assertSame('mutton', $cut->category->fresh_sub);
+        $this->assertEquals(['250 g' => 225, '500 g' => 450, '1 kg' => 900], $cut->variants()->pluck('price_override', 'name')->map(fn ($v) => (float) $v)->all());
+        $this->assertEquals(['2 pieces' => 300, '4 pieces' => 600], Product::where('name', 'Mutton Paya')->sole()->variants()->pluck('price_override', 'name')->map(fn ($v) => (float) $v)->all());
+        $this->assertArrayNotHasKey('mutton-curry-cut', Fresh::readyFor($this->w['store']), 'an item the shop has is not offered again');
+        $this->get('/nellore/fresh')->assertOk()->assertSee('Mutton Curry Cut')->assertSee('₹450');
+        $this->assertSame([], Fresh::readyFor($this->vegShop()), 'a vegetable shop is not offered meat');
+    }
+
+    /** Owner 2026-12-25: "whatever items he will add it will be shown for sale, whether it's mutton, chicken, fish or prawns or anything else". */
+    public function test_whatever_a_fresh_shop_adds_is_on_sale_at_once(): void
+    {
+        $this->on();
+        Setting::set('marketplace.seller_products_need_approval', '1');
+        $seller = $this->w['owner']->user;
+        $add = fn (string $name, int $category) => Livewire::actingAs($seller)->test(Products::class)->call('startCreate')
+            ->set('name', $name)->set('categoryId', $category)->set('price', '300')->call('save')->assertHasNoErrors();
+        $sub = fn (string $key) => (int) MarketplaceCategory::where('fresh_sub', $key)->value('id');
+        foreach (['Country Chicken' => $sub('chicken'), 'Tiger Prawns' => $sub('prawns'), 'Lemon' => (int) MarketplaceCategory::where('fresh_tab', 'vegetables')->value('id')] as $name => $category) {
+            $add($name, $category)->assertSee('Customers can see it now.');
+            $this->assertTrue(Product::where('name', $name)->sole()->is_approved);
+        }
+        $this->assertSame(['vegetables', 'meat', 'fish'], Fresh::tabsIn($this->w['city']));
+
+        // A new name on an item on sale shows at once too.
+        $chicken = Product::where('name', 'Country Chicken')->sole();
+        Livewire::actingAs($seller)->test(Products::class)->call('edit', $chicken->id)->set('name', 'Natu Kodi')->call('save')->assertHasNoErrors();
+        $this->assertSame('Natu Kodi', $chicken->fresh()->name);
+
+        // An item an admin took down stays down, whatever the shop changes.
+        $chicken->fresh()->forceFill(['is_approved' => false, 'refused_at' => now()])->save();
+        Livewire::actingAs($seller)->test(Products::class)->call('edit', $chicken->id)->set('price', '310')->call('save');
+        $this->assertFalse($chicken->fresh()->is_approved);
+
+        Setting::set('fresh.items_at_once', '0');
+        $add('Duck', $sub('chicken'))->assertSee('once approved');
+        $this->assertFalse(Product::where('name', 'Duck')->sole()->is_approved);
+    }
+
+    /** Owner 2026-12-25: "Siraj mutton Stall only sells mutton items": prawns and fish stay folded away for it. */
+    public function test_a_mutton_only_shop_is_not_bothered_with_fish(): void
+    {
+        $this->on();
+        $seller = $this->w['owner']->user;
+        $page = Livewire::actingAs($seller)->test(Products::class);
+        $this->assertSame(3, substr_count($page->html(), 'data-testid="ready-group"'));
+        $this->assertSame(1, preg_match_all('/<details[^>]*\sopen[\s>][^>]*/', $page->html()), 'only Mutton is open');
+        $mutton = array_fill_keys(array_keys(Fresh::READY['mutton'][1]), '500');
+        $page->set('readyPrices', $mutton)->call('addReady')->assertHasNoErrors()->assertSee('7 items added')->assertSee('Add more ready items');
+        $this->assertSame(0, preg_match_all('/<details[^>]*\sopen[\s>][^>]*data-testid="ready-group"/', Livewire::actingAs($seller)->test(Products::class)->html()));
+        $this->assertSame(['meat'], Fresh::tabsIn($this->w['city']));
+    }
+
+    public function test_sub_categories_are_buttons_and_each_is_on_or_off(): void
+    {
+        $this->on();
+        $this->assertSame(2, Fresh::addReady($this->w['store'], ['prawns' => 500, 'rohu' => 220]));
+        $this->get('/nellore/fresh?tab=fish')->assertOk()->assertSee('fresh-subs', false)->assertSee('Rohu');
+        Livewire::test(FreshHome::class, ['city' => 'nellore'])->call('pickTab', 'fish')->call('pickKind', 'prawns')->assertSee('With shell')->assertDontSee('Rohu')
+            ->call('pickKind', '')->assertSee('Rohu');
+        Setting::set('fresh.sub_categories', '0');
+        $this->get('/nellore/fresh?tab=fish&kind=prawns')->assertDontSee('fresh-subs', false)->assertSee('Rohu');
+        MarketplaceCategory::where('fresh_sub', 'prawns')->update(['is_active' => false]);
+        $this->get('/nellore/fresh?tab=fish')->assertSee('Rohu')->assertDontSee('With shell');
+        MarketplaceCategory::where('fresh_tab', 'fish')->whereNull('fresh_sub')->update(['is_active' => false]);
+        $this->assertSame([], Fresh::tabsIn($this->w['city']), 'the tab off takes its sub-categories with it');
+    }
+
+    /** Owner 2026-12-25: "each and every feature can be on/off from superadmin". */
+    public function test_every_part_has_its_own_switch(): void
+    {
+        $this->on();
+        $city = $this->w['city'];
+        $this->assertTrue(Fresh::hasDoor($city));
+        Setting::set('fresh.before_shops', '0');
+        $this->assertFalse(Fresh::hasDoor($city), 'waits for the first item');
+        $this->w['store']->update(['is_halal' => true, 'fresh_on' => $this->w['store']->localNow()->format('Y-m-d')]);
+        $this->get('/nellore/fresh')->assertSee('fresh-join', false);
+        Setting::set('fresh.join_button', '0');
+        $this->get('/nellore/fresh')->assertDontSee('fresh-join', false);
+
+        $this->item('Curry Cut', 'meat');
+        $this->assertTrue(Fresh::hasDoor($city));
+        Setting::set('fresh.home_door', '0');
+        $this->assertFalse(Fresh::hasDoor($city));
+
+        $seller = $this->w['owner']->user;
+        $this->get('/nellore/fresh')->assertSee('Fresh today')->assertSee('Halal, as told by the shop');
+        Livewire::actingAs($seller)->test(Dashboard::class)->assertSeeHtml('data-testid="fresh-today"');
+        Setting::set('fresh.badge_today', '0');
+        Setting::set('fresh.badge_halal', '0');
+        auth()->logout();
+        $this->get('/nellore/fresh')->assertDontSee('Fresh today')->assertDontSee('Halal, as told by the shop');
+        Livewire::actingAs($seller)->test(Dashboard::class)->assertDontSeeHtml('data-testid="fresh-today"')->call('toggleFreshToday')->assertNotFound();
+
+        Livewire::actingAs($seller)->test(Products::class)->assertSeeHtml('data-testid="ready-items"');
+        Setting::set('fresh.ready_items', '0');
+        Livewire::actingAs($seller)->test(Products::class)->assertDontSeeHtml('data-testid="ready-items"');
+        $this->assertSame(0, Fresh::addReady($this->w['store'], ['prawns' => 500]));
+    }
+
+    public function test_a_fresh_shop_has_a_problems_tab_not_returns(): void
+    {
+        $this->on();
+        Livewire::actingAs($this->w['owner']->user)->test(\App\Livewire\Seller\Orders::class)->assertSee('Problems')->assertDontSee('Returns');
+    }
+
     public function test_meat_stays_out_of_general_lists_but_search_and_its_shop_have_it(): void
     {
         $this->on();
@@ -186,7 +330,7 @@ class FreshSectionTest extends TestCase
     public function test_the_seller_types_a_name_and_one_price_and_every_pack_follows_it(): void
     {
         $this->on();
-        $meat = MarketplaceCategory::where('fresh_tab', 'meat')->value('id');
+        $meat = MarketplaceCategory::where('fresh_sub', 'mutton')->value('id');
         $page = Livewire::actingAs($this->w['owner']->user)->test(Products::class)->call('startCreate')
             ->assertSet('categoryId', $meat)->assertSet('stock', '50')->assertSee('How do you sell it?')->assertSee('Price for 1 kg')->assertDontSee('Warranty')
             ->set('name', 'Boneless')->set('price', '1100')->call('save')->assertHasNoErrors();
@@ -262,6 +406,9 @@ class FreshSectionTest extends TestCase
         $order = $s['order']->fresh('items');
         $service = app(MarketplaceReturnService::class);
         $this->assertNull($service->cannotRequest($order, $s['customer']->id));
+        Setting::set('fresh.problem_reports', '0');
+        $this->assertNotNull($service->cannotRequest($order, $s['customer']->id), 'switched off by Super Admin');
+        Setting::set('fresh.problem_reports', '1');
         $this->actingAs($s['customer'])->get(route('customer.shop.orders.show', $order))->assertOk()->assertSee('within 120 minutes of delivery');
         Livewire::actingAs($s['customer'])->test(\App\Livewire\Customer\Shop\OrderShow::class, ['order' => $order])->set('returning', true)->assertSee('Not fresh')->assertDontSee('fresh.issue.');
 

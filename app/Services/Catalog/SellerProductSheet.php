@@ -47,7 +47,7 @@ class SellerProductSheet
         if ($rows === null) {
             return $result;
         }
-        $needsApproval = MarketplaceSettings::on('marketplace.seller_products_need_approval', $scope);
+        $needsApproval = ProductApproval::required($store, $scope);
         // Trusted shops (2026-12-05): a trusted shop's new products show at once (a changed live product still waits).
         $newWaits = ProductApproval::newProductWaits($store, $scope);
         $changes = app(PendingChangeService::class);

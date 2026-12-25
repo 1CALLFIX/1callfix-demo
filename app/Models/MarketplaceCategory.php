@@ -16,7 +16,7 @@ class MarketplaceCategory extends Model
 
     protected $table = 'marketplace_categories';
 
-    protected $fillable = ['parent_id', 'module', 'name', 'slug', 'image', 'position', 'is_active', 'fresh_tab'];
+    protected $fillable = ['parent_id', 'module', 'name', 'slug', 'image', 'position', 'is_active', 'fresh_tab', 'fresh_sub'];
 
     protected $casts = ['is_active' => 'boolean'];
 

@@ -12,6 +12,7 @@ use App\Models\Store;
 use App\Services\CartService;
 use App\Services\GuestShopCart;
 use App\Support\Fresh;
+use App\Support\FreshSettings;
 use App\Support\SiteText;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -30,6 +31,10 @@ class Home extends Component
     #[Url(as: 'tab', except: '')]
     public string $tab = '';
 
+    /** A sub-category (mutton, prawns…) of the open tab; empty = all. */
+    #[Url(as: 'kind', except: '')]
+    public string $kind = '';
+
     public function mount(string $city): void
     {
         if (! $this->enterShopCity($city)) {
@@ -41,7 +46,14 @@ class Home extends Component
     public function pickTab(string $tab): void
     {
         $this->tab = isset(Fresh::TABS[$tab]) ? $tab : '';
+        $this->kind = '';
         $this->cartMessage = '';
+        $this->resetPage();
+    }
+
+    public function pickKind(string $kind): void
+    {
+        $this->kind = isset(Fresh::READY[$kind]) || $kind === 'chicken' ? $kind : '';
         $this->resetPage();
     }
 
@@ -103,13 +115,22 @@ class Home extends Component
         $city = $this->shopCity;
         $tabs = Fresh::tabsIn($city);
         $active = in_array($this->tab, $tabs, true) ? $this->tab : ($tabs[0] ?? null);
-        $products = $active === null ? null : Fresh::products($city, $active)
-            ->with(['store', 'activeVariants'])->orderByRaw('stock > 0 desc')->orderBy('name')->paginate(24);
+        $subs = $active === null ? collect() : Fresh::subsIn($city, $active);
+        $sub = $subs->firstWhere('fresh_sub', $this->kind);
+        $products = $active === null ? null : Fresh::products($city, $active)->when($sub, fn ($q) => $q->where('marketplace_category_id', $sub->id))
+            ->with(['store', 'activeVariants'])->orderByRaw('stock > 0 desc')->orderBy('id')->paginate(24);
         $shops = $active === null ? collect() : Store::query()->whereIn('id', Fresh::products($city, $active)->select('store_id'))
             ->orderByDesc('is_open')->orderBy('name')->limit(12)->get();
 
+        $kinds = Fresh::kindsLine($city);
+
         return view('livewire.customer.fresh.home', [
             'city' => $city,
+            'kinds' => $kinds,
+            'subs' => $subs,
+            'sub' => $sub,
+            'coming' => $active === null ? Fresh::tabsOn($city) : [],
+            'canJoin' => FreshSettings::on('fresh.shops_can_join') && Fresh::scopesIn($city, 'fresh.join_button')['live'],
             'tabs' => $tabs,
             'active' => $active,
             'products' => $products,
@@ -118,9 +139,9 @@ class Home extends Component
             'packsInCart' => $this->packQuantities(),
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),
         ])->layout('components.layouts.customer', [
-            'title' => SiteText::get('fresh.meta.title', ['city' => $city->name]),
-            'metaDescription' => SiteText::get('fresh.meta.description', ['city' => $city->name, 'brand' => Setting::get('branding.platform_name', '1CallFix')]),
-            'indexable' => $this->tab === '' && app(\App\Services\Seo\CityPages::class)->freshIndexable($city),
+            'title' => SiteText::get('fresh.meta.title', ['city' => $city->name, 'kinds' => $kinds]),
+            'metaDescription' => SiteText::get('fresh.meta.description', ['city' => $city->name, 'kinds' => $kinds, 'brand' => Setting::get('branding.platform_name', '1CallFix')]),
+            'indexable' => $this->tab === '' && $this->kind === '' && app(\App\Services\Seo\CityPages::class)->freshIndexable($city),
         ]);
     }
 }

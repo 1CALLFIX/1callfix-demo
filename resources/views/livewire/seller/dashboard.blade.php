@@ -42,7 +42,7 @@
                 <p class="mt-1">Add your items now. Customers see your shop on the day we open Fresh.</p>
             </div>
         @endunless
-        @if ($store->isSellable())
+        @if ($store->isSellable() && \App\Support\FreshSettings::on('fresh.badge_today', $store->settingsScope()))
             <button type="button" wire:click="toggleFreshToday" aria-pressed="{{ $store->isFreshToday() ? 'true' : 'false' }}" data-testid="fresh-today"
                     @class(['flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 p-4 text-left', 'border-lime-600 bg-lime-600 text-white' => $store->isFreshToday(), 'border-lime-300 bg-lime-50 text-lime-900' => ! $store->isFreshToday()])>
                 <span class="text-2xl" aria-hidden="true">🌿</span>

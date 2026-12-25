@@ -22,7 +22,7 @@
                 <x-customer.popularity :item="'store:'.$store->id" />
                 <ul class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
                     @if ($store->isFreshToday() && $store->is_open)<li class="rounded-full bg-lime-100 px-3 py-1 text-lime-900">🌿 {{ $t('fresh.badge.today') }}</li>@endif
-                    @if ($store->is_halal && $store->isFreshShop())<li class="rounded-full bg-amber-50 px-3 py-1 text-amber-900">{{ $t('fresh.badge.halal') }}</li>@endif
+                    @if ($store->showsHalal())<li class="rounded-full bg-amber-50 px-3 py-1 text-amber-900">{{ $t('fresh.badge.halal') }}</li>@endif
                     @if ($store->isFreshShop() && filled($store->fssai_number))<li class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">FSSAI {{ $store->fssai_number }}</li>@endif
                     <li @class(['rounded-full px-3 py-1', 'bg-emerald-50 text-emerald-700' => $store->is_open, 'bg-slate-100 text-slate-500' => ! $store->is_open])>{{ $store->is_open ? $t('shop.open_now') : $t('shop.closed_now') }}</li>
                     @if ($rating && $rating->n > 0)

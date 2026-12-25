@@ -27,12 +27,40 @@
         </div>
     @endif
 
+    {{-- Fresh (owner 2026-12-25): the shop types only its prices; name, words, sub-category and weights are ready. --}}
+    @if ($readyItems !== [])
+        <form wire:submit="addReady" class="rounded-2xl border-2 border-lime-300 bg-lime-50 p-4" data-testid="ready-items">
+            <h2 class="text-lg font-bold text-green-900">{{ $products->total() > 0 ? '＋ Add more ready items' : '🥩 Your items are ready. Just type your prices.' }}</h2>
+            <p class="mt-0.5 text-sm text-lime-900">Tap what you sell. Leave an item empty if you do not sell it. We work out 250 g and 500 g for you.</p>
+            {{-- One fold per kind, so a mutton-only shop is not asked about fish. The first opens by itself only while the shop is empty. --}}
+            @foreach (collect($readyItems)->groupBy('group', true) as $group => $items)
+                <details class="mt-3" wire:key="ready-group-{{ $group }}" wire:ignore.self @if ($loop->first && $products->total() === 0) open @endif data-testid="ready-group">
+                <summary class="flex min-h-11 cursor-pointer items-center text-sm font-bold text-slate-900">{{ $group }} ({{ $items->count() }})</summary>
+                <ul class="mt-1 divide-y divide-slate-100 rounded-xl border border-lime-200 bg-white px-3">
+                    @foreach ($items as $key => $item)
+                        <li class="flex items-center justify-between gap-3 py-2" wire:key="ready-{{ $key }}">
+                            <label for="ready-{{ $key }}" class="min-w-0 text-sm"><span class="block font-semibold text-slate-900">{{ $item['name'] }}</span><span class="block text-xs text-slate-500">{{ $item['line'] }}</span></label>
+                            <span class="flex shrink-0 items-center gap-2 text-sm">
+                                <span class="font-semibold">{{ $currencySymbol }}</span>
+                                <input id="ready-{{ $key }}" type="text" inputmode="decimal" wire:model="readyPrices.{{ $key }}" class="min-h-11 w-20 rounded-lg border border-slate-300 px-2 text-right text-base">
+                                <span class="w-14 text-xs text-slate-600">{{ $item['by'] === 'piece' ? 'for 1 piece' : 'for 1 kg' }}</span>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+                </details>
+            @endforeach
+            @error('readyPrices') <p class="mt-2 text-sm text-red-700">{{ $message }}</p> @enderror
+            <button type="submit" wire:loading.attr="disabled" class="mt-4 min-h-12 w-full rounded-xl bg-lime-700 px-5 text-base font-bold text-white hover:bg-lime-800 sm:w-auto">Add these items</button>
+        </form>
+    @endif
+
     @if ($creating)
         <x-ui.card>
             <h2 class="text-lg font-semibold">{{ $isRestaurant ? ($editingId ? 'Edit dish' : 'New dish') : ($editingId ? 'Edit product' : 'New product') }}</h2>
             @if ($editingPending !== '')
                 <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Your new {{ mb_strtolower($editingPending) }} {{ str_contains($editingPending, ',') ? 'are' : 'is' }} waiting for approval (shown below). Customers see the old ones until then. Saving again replaces the waiting change.</p>
-            @elseif ($editingId)
+            @elseif ($editingId && $changesWait)
                 <p class="mt-1 text-xs text-slate-500">Price, discount, stock and "show to customers" change at once. A new name, photos, description or category is checked by 1CallFix first; customers see the old ones until then.</p>
             @endif
             @if ($needsShopType && ! $editingId)

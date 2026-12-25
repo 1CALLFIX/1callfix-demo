@@ -105,7 +105,7 @@
             <fieldset class="block text-sm sm:col-span-2" wire:key="f-fresh-tab">
                 <legend class="font-medium">{!! $num(++$step) !!}What is it?</legend>
                 <div class="mt-1 flex flex-wrap gap-2">
-                    @foreach ($categories as $c)
+                    @foreach (\App\Support\Fresh::lastLevel($categories, $shopType) as $c)
                         <label class="{{ $chip }}"><input type="radio" wire:model="categoryId" value="{{ $c->id }}" class="sr-only"> {{ \App\Support\Fresh::TABS[$c->fresh_tab]['icon'] ?? '' }} {{ $c->name }}</label>
                     @endforeach
                 </div>

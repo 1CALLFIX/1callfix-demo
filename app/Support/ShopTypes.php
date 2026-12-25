@@ -134,7 +134,7 @@ final class ShopTypes
         }
 
         if (Fresh::isKind($store->shop_type)) {
-            return MarketplaceCategory::query()->where('is_active', true)->where('fresh_tab', Fresh::KINDS[$store->shop_type][0])->value('id');
+            return MarketplaceCategory::query()->where('is_active', true)->where('fresh_tab', Fresh::KINDS[$store->shop_type][0])->orderByRaw('fresh_sub is null')->orderBy('position')->value('id');
         }
 
         return MarketplaceCategory::query()->where('module', $store->module)->where('is_active', true)->whereNull('parent_id')

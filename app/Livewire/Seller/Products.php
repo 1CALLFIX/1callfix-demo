@@ -304,6 +304,31 @@ class Products extends Component
         $this->resetPage();
     }
 
+    /** Fresh ready-made items: item key => the price typed for 1 kg or 1 piece (owner 2026-12-25). */
+    public array $readyPrices = [];
+
+    public function addReady(): void
+    {
+        $prices = array_filter(array_map(fn ($p) => str_replace([',', ' ', '₹'], '', (string) $p), $this->readyPrices), fn ($p) => $p !== '');
+        if ($prices === []) {
+            $this->addError('readyPrices', 'Type a price for at least one item.');
+
+            return;
+        }
+        foreach ($prices as $price) {
+            if (! is_numeric($price) || $price < 1 || $price > 100000) {
+                $this->addError('readyPrices', 'Type each price in numbers, for example 900.');
+
+                return;
+            }
+        }
+        $added = \App\Support\Fresh::addReady($this->shop(), $prices, auth()->user());
+        $this->readyPrices = [];
+        $this->resetErrorBag('readyPrices');
+        $this->flash($added === 1 ? '1 item added. Tap Edit to add your own photo.' : $added.' items added. Tap Edit on each to add your own photo.', 'success');
+        $this->dispatch('seller-scroll-top');
+    }
+
     public function startCreate(): void
     {
         $this->resetForm();
@@ -494,7 +519,7 @@ class Products extends Component
             ] + $this->productDetailFields();
         }
         $groupSync = collect($this->groupIds)->values()->mapWithKeys(fn ($id, $i) => [(int) $id => ['position' => $i]])->all();
-        $needsApproval = MarketplaceSettings::on('marketplace.seller_products_need_approval', $this->shopScope($store));
+        $needsApproval = ProductApproval::required($store, $this->shopScope($store));
 
         if ($this->editingId) {
             $product = $this->ownProduct($this->editingId);
@@ -738,7 +763,9 @@ class Products extends Component
         return view('livewire.seller.products', [
             'products' => $products,
             'latestChanges' => $latestChanges,
-            'categories' => \App\Support\Fresh::offeredTo(MarketplaceCategory::where('module', $store->module)->where('is_active', true), $store)->orderBy('position')->orderBy('name')->get(['id', 'name', 'parent_id', 'fresh_tab']),
+            'categories' => \App\Support\Fresh::offeredTo(MarketplaceCategory::where('module', $store->module)->where('is_active', true), $store)->orderBy('position')->orderBy('name')->get(['id', 'name', 'parent_id', 'fresh_tab', 'fresh_sub']),
+            'changesWait' => ProductApproval::required($store, $this->shopScope($store)),
+            'readyItems' => $this->creating ? [] : \App\Support\Fresh::readyFor($store),
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),
             'maxPhotos' => self::MAX_PHOTOS,
             'isRestaurant' => $store->isRestaurant(),

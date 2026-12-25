@@ -12,7 +12,7 @@
             'handed' => ['Handed over', 'violet', '🛵'],
             'done' => ['Completed', 'emerald', '🕘'],
             'cancelled' => ['Cancelled', 'rose', '✖️'],
-            'returns' => [$isRestaurant ? 'Problems' : 'Returns', 'slate', $isRestaurant ? '⚠️' : '↩️'],
+            'returns' => [$problemsOnly ? 'Problems' : 'Returns', 'slate', $problemsOnly ? '⚠️' : '↩️'],
         ] as $key => [$label, $color, $icon])
             <x-partner.tab wire:click="$set('tab', '{{ $key }}')" :active="$activeTab === $key" :color="$color" :icon="$icon" :count="$counts[$key] ?? null">{{ $label }}</x-partner.tab>
         @endforeach
@@ -77,7 +77,7 @@
                 @endif
             </x-ui.card>
         @empty
-            <x-ui.card><p class="text-sm text-slate-600">{{ $isRestaurant ? 'No problems reported.' : 'No returns.' }}</p></x-ui.card>
+            <x-ui.card><p class="text-sm text-slate-600">{{ $problemsOnly ? 'No problems reported.' : 'No returns.' }}</p></x-ui.card>
         @endforelse
     @else
     @forelse ($orders as $order)

@@ -117,8 +117,8 @@ class Home extends Component
         if ($city = $this->shopCity()) {
             $live['shop'] = ['url' => route('customer.shop.home', $city->slug), 'count' => $this->shopsOpen($city)];
         }
-        // Fresh section (2026-12-25): where it is on and ready for Home (Admin → Fresh Settings); counts fresh shops open now.
-        if ($city && $this->freshTabs($city) !== []) {
+        // Fresh section (2026-12-25): where its main switch is on (Admin → Fresh Settings); counts fresh shops open now.
+        if ($city && \App\Support\Fresh::hasDoor($city)) {
             $live['fresh'] = ['url' => route('customer.fresh.home', $city->slug), 'count' => \App\Support\Fresh::openCountIn($city)];
         }
         // Food F3: the visitor's city when Food is on there; the live line counts restaurants open right now.

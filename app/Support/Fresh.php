@@ -40,6 +40,31 @@ final class Fresh
         'piece' => ['name' => 'Pieces', 'values' => ['1 piece' => 1, '2 pieces' => 2, '4 pieces' => 4, '6 pieces' => 6, '12 pieces' => 12, '30 pieces' => 30], 'start' => ['1 piece']],
     ];
 
+    /**
+     * Ready-made items (owner 2026-12-25): a shop types only its price for 1 kg (or 1 piece) and the item is made, with its
+     * words, sub-category and packs. sub-category => [tab, key => [name, line under it, sold by, packs]].
+     */
+    public const READY = [
+        'mutton' => ['meat', [
+            'mutton-curry-cut' => ['Mutton Curry Cut', 'With bone', 'weight', ['250 g', '500 g', '1 kg']],
+            'mutton-boneless' => ['Mutton Boneless', 'Without bone', 'weight', ['250 g', '500 g', '1 kg']],
+            'mutton-keema' => ['Mutton Keema', 'Fine mince', 'weight', ['250 g', '500 g', '1 kg']],
+            'mutton-boti' => ['Mutton Boti', 'Tripe and intestines, cleaned', 'weight', ['250 g', '500 g', '1 kg']],
+            'mutton-paya' => ['Mutton Paya', 'Trotters, cleaned', 'piece', ['2 pieces', '4 pieces']],
+            'mutton-bheja' => ['Mutton Bheja', 'Brain, cleaned', 'piece', ['1 piece', '2 pieces']],
+            'mutton-bones' => ['Mutton Bones', 'For soup', 'weight', ['500 g', '1 kg']],
+        ]],
+        'prawns' => ['fish', [
+            'prawns' => ['Prawns', 'With shell', 'weight', ['250 g', '500 g', '1 kg']],
+            'prawns-peeled' => ['Prawns, Peeled', 'Cleaned, ready to cook', 'weight', ['250 g', '500 g', '1 kg']],
+        ]],
+        'fish' => ['fish', [
+            'rohu' => ['Rohu', 'Whole, cleaned', 'weight', ['500 g', '1 kg', '2 kg']],
+            'catla' => ['Catla', 'Whole, cleaned', 'weight', ['500 g', '1 kg', '2 kg']],
+            'fish-slices' => ['Fish Slices', 'Cut for curry or fry', 'weight', ['250 g', '500 g', '1 kg']],
+        ]],
+    ];
+
     public static function isKind(?string $shopType): bool
     {
         return $shopType !== null && isset(self::KINDS[$shopType]);
@@ -114,8 +139,28 @@ final class Fresh
         $stores = CityModules::whereFreshOn(\App\Livewire\Customer\Shop\Home::publicStoresIn($city), $city, 'fresh.tab.'.$tab);
 
         return Product::query()->where('is_active', true)->where('is_approved', true)
-            ->whereIn('marketplace_category_id', MarketplaceCategory::query()->where('fresh_tab', $tab)->where('is_active', true)->select('id'))
+            ->whereIn('marketplace_category_id', self::activeCategories()->where('fresh_tab', $tab)->select('id'))
             ->whereIn('store_id', $stores->select('stores.id'));
+    }
+
+    /** Fresh categories switched on; a sub-category goes off with the one it is under. */
+    private static function activeCategories(): Builder
+    {
+        return MarketplaceCategory::query()->whereNotNull('fresh_tab')->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('parent_id')->orWhereHas('parent', fn ($p) => $p->where('is_active', true)
+                ->where(fn ($up) => $up->whereNull('parent_id')->orWhereHas('parent', fn ($top) => $top->where('is_active', true)))));
+    }
+
+    /** The sub-categories (Mutton, Prawns…) with something to buy in this tab, when there is a choice to make. @return \Illuminate\Support\Collection<int, MarketplaceCategory> */
+    public static function subsIn(City $city, string $tab): \Illuminate\Support\Collection
+    {
+        if (! self::scopesIn($city, 'fresh.sub_categories')['live']) {
+            return collect();
+        }
+        $subs = self::activeCategories()->where('fresh_tab', $tab)->whereNotNull('fresh_sub')
+            ->whereIn('id', self::products($city, $tab)->select('marketplace_category_id'))->orderBy('position')->get(['id', 'name', 'fresh_sub']);
+
+        return $subs->count() > 1 ? $subs : collect();
     }
 
     /** The tabs that are on and have something to buy. @return list<string> */
@@ -128,7 +173,27 @@ final class Fresh
         return array_values(array_filter(array_keys(self::TABS), fn ($tab) => self::products($city, $tab)->exists()));
     }
 
-    /** The tabs Home may show: none until Fresh is ready for Home (see fresh.home_needs_veg). @return list<string> */
+    /** The tabs switched on here, whether or not anything is on sale in them yet. @return list<string> */
+    public static function tabsOn(City $city): array
+    {
+        return array_values(array_filter(array_keys(self::TABS), fn ($tab) => self::scopesIn($city, 'fresh.tab.'.$tab)['live']));
+    }
+
+    /** The Fresh button (Home, city page): shows as soon as the main switch is on, even before the first shop, unless its own
+     *  switch or "Show Fresh before the first shop is ready" is off (owner 2026-12-25). */
+    public static function hasDoor(City $city): bool
+    {
+        return self::tabsOn($city) !== [] && self::scopesIn($city, 'fresh.home_door')['live']
+            && (self::scopesIn($city, 'fresh.before_shops')['live'] || self::tabsIn($city) !== []);
+    }
+
+    /** "meat, fish & prawns, eggs": the switched-on tabs in words, so no page promises a tab that is off. */
+    public static function kindsLine(City $city): string
+    {
+        return mb_strtolower(implode(', ', array_map(fn ($tab) => SiteText::get('fresh.tab.'.$tab), self::tabsOn($city))));
+    }
+
+    /** The tabs the Home card may show: none until Fresh is ready for Home (see fresh.home_needs_veg). @return list<string> */
     public static function homeTabs(City $city): array
     {
         $tabs = self::tabsIn($city);
@@ -136,10 +201,12 @@ final class Fresh
         return self::waitsForVeg($city) && array_intersect($tabs, self::KINDS['produce']) === [] ? [] : $tabs;
     }
 
-    /** Waiting is on in every live area of the city (one area that does not wait is enough to show). */
+    /** Waiting is on in every live area of the city (one area that does not wait is enough to show). Never when both the
+     *  vegetable and fruit tabs are off: there is nothing to wait for. */
     private static function waitsForVeg(City $city): bool
     {
-        return ! CityModules::freshScopesIn($city, 'fresh.home_needs_veg', '0')['live'];
+        return array_intersect(self::tabsOn($city), self::KINDS['produce']) !== []
+            && ! CityModules::freshScopesIn($city, 'fresh.home_needs_veg', '0')['live'];
     }
 
     /** Fresh shops with something to buy, open now. */
@@ -175,13 +242,79 @@ final class Fresh
     public static function offeredTo(Builder $categories, Store $store): Builder
     {
         if (self::isKind($store->shop_type)) {
-            return $categories->whereIn('fresh_tab', self::KINDS[$store->shop_type]);
+            // A meat shop may sell anything fresh (owner 2026-12-25); a fruit and vegetable shop still sells no meat or fish.
+            return $categories->whereIn('fresh_tab', $store->shop_type === 'meat' ? array_keys(self::TABS) : self::KINDS[$store->shop_type]);
         }
         if (! FreshSettings::on('fresh.shops_can_join')) {
             return $categories->whereNull('fresh_tab');
         }
 
         return $categories->where(fn ($q) => $q->whereNull('fresh_tab')->orWhereNotIn('fresh_tab', self::MEAT_TABS));
+    }
+
+    /** Only the last level of a category list (with Mutton and Chicken there, "Meat" itself is not a choice), the shop's own kind first. */
+    public static function lastLevel(\Illuminate\Support\Collection $categories, ?string $shopType = null): \Illuminate\Support\Collection
+    {
+        $parents = $categories->whereNotNull('fresh_sub')->pluck('parent_id')->unique();
+
+        $order = array_flip(array_values(array_unique(array_merge(self::KINDS[$shopType] ?? [], array_keys(self::TABS)))));
+
+        return $categories->reject(fn ($c) => $parents->contains($c->id))->sortBy(fn ($c) => $order[$c->fresh_tab] ?? 99)->values();
+    }
+
+    /**
+     * The ready-made items this shop can still add: its own kind, tab and sub-category switched on, not in the shop yet.
+     *
+     * @return array<string, array{name: string, line: string, by: string, packs: list<string>, category_id: int, group: string}>
+     */
+    public static function readyFor(Store $store): array
+    {
+        $scope = $store->settingsScope();
+        if (! self::isKind($store->shop_type) || ! FreshSettings::on('fresh.ready_items', $scope)) {
+            return [];
+        }
+        $has = Product::query()->where('store_id', $store->id)->pluck('name')->map(fn ($n) => mb_strtolower(trim($n)))->all();
+        $categories = self::activeCategories()->whereNotNull('fresh_sub')->get(['id', 'name', 'fresh_sub'])->keyBy('fresh_sub');
+        $out = [];
+        foreach (self::READY as $sub => [$tab, $items]) {
+            if (! in_array($tab, self::KINDS[$store->shop_type], true) || ! $categories->has($sub) || ! FreshSettings::on('fresh.tab.'.$tab, $scope)) {
+                continue;
+            }
+            foreach ($items as $key => [$name, $line, $by, $packs]) {
+                if (! in_array(mb_strtolower($name), $has, true) && MarketplaceSettings::blockedWordIn($name.' '.$line) === null) {
+                    $out[$key] = ['name' => $name, 'line' => $line, 'by' => $by, 'packs' => $packs, 'category_id' => $categories[$sub]->id, 'group' => $categories[$sub]->name];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Makes the ready items a price was given for. Their words are 1CallFix's own, so, like items of the 1CallFix list, they
+     * do not wait for approval. @param array<string, int|float|string> $prices key => price of 1 kg or 1 piece
+     */
+    public static function addReady(Store $store, array $prices, ?\App\Models\User $by = null, int $stock = 50): int
+    {
+        $ready = array_intersect_key(self::readyFor($store), array_filter($prices, fn ($p) => is_numeric($p) && $p >= 1));
+        \Illuminate\Support\Facades\DB::transaction(function () use ($store, $prices, $ready, $stock, $by) {
+            foreach ($ready as $key => $item) {
+                $pack = self::PACKS[$item['by']]['name'];
+                $product = Product::create([
+                    'store_id' => $store->id, 'name' => $item['name'], 'description' => $item['line'], 'marketplace_category_id' => $item['category_id'],
+                    'price' => round((float) $prices[$key], 2), 'stock' => $stock, 'tax_percent' => 0, 'is_active' => true, 'is_approved' => true,
+                    'option_names' => [$pack], 'added_via' => 'list',
+                ]);
+                foreach ($item['packs'] as $size) {
+                    $product->variants()->create(['name' => $size, 'options' => [$pack => $size], 'stock' => $stock, 'is_active' => true,
+                        'price_override' => self::packPrice($item['by'], $size, (float) $prices[$key])]);
+                }
+                $product->refresh()->syncStockFromChoices();
+                \App\Services\ActivityLogger::logModel($by, $product, 'Ready-made Fresh item added', ['price' => (float) $prices[$key]]);
+            }
+        });
+
+        return count($ready);
     }
 
     /** 'weight' | 'piece' for an item sold in Fresh packs, else null. */

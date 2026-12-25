@@ -174,7 +174,14 @@ class Store extends Model
     /** The "Fresh today" badge: tapped by the shop today (its own date); gone tomorrow or when it closes. */
     public function isFreshToday(): bool
     {
-        return $this->fresh_on !== null && $this->fresh_on->format('Y-m-d') === $this->localNow()->format('Y-m-d');
+        return $this->fresh_on !== null && $this->fresh_on->format('Y-m-d') === $this->localNow()->format('Y-m-d')
+            && \App\Support\FreshSettings::on('fresh.badge_today', $this->settingsScope());
+    }
+
+    /** The halal badge: a fresh shop that says so, while Fresh Settings shows it. */
+    public function showsHalal(): bool
+    {
+        return $this->is_halal && $this->isFreshShop() && \App\Support\FreshSettings::on('fresh.badge_halal', $this->settingsScope());
     }
 
     /** FSSAI: 14 digits. Required before approval and before taking orders while Food / Fresh Settings says so. */

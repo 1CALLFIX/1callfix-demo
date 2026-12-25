@@ -85,7 +85,7 @@ class Dashboard extends Component
     public function toggleFreshToday(): void
     {
         $store = $this->shop();
-        abort_unless($store->isFreshShop(), 404);
+        abort_unless($store->isFreshShop() && \App\Support\FreshSettings::on('fresh.badge_today', $store->settingsScope()), 404);
         if (! $store->isFreshToday() && ! $store->is_open) {
             $this->notice = 'Open your shop first, then tap Fresh today.';
 
