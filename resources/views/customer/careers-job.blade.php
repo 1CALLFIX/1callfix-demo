@@ -5,9 +5,9 @@
     $c = CareersPage::colours($job->team);
     $open = $job->isAccepting();
     $sections = [
-        ['key' => 'careers.job.duties', 'lines' => $job->duties ?? [], 'dot' => 'bg-blue-500'],
-        ['key' => 'careers.job.requirements', 'lines' => $job->requirements ?? [], 'dot' => 'bg-violet-500'],
-        ['key' => 'careers.job.perks', 'lines' => $job->perks ?? [], 'dot' => 'bg-emerald-500'],
+        ['key' => 'careers.job.duties', 'lines' => $job->words('duties'), 'dot' => 'bg-blue-500'],
+        ['key' => 'careers.job.requirements', 'lines' => $job->words('requirements'), 'dot' => 'bg-violet-500'],
+        ['key' => 'careers.job.perks', 'lines' => $job->words('perks'), 'dot' => 'bg-emerald-500'],
     ];
 @endphp
 {{-- One job on the Careers page (owner 2026-11-21) with its application form. A closed job keeps its page. --}}
@@ -17,20 +17,20 @@
     <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 text-white">
         <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-blue-400/25 blur-3xl"></div>
         <div class="relative mx-auto max-w-5xl px-4 pb-10 pt-8 sm:px-6 lg:px-8">
-            {{-- The team's drawing (owner 2026-12-07): the same one as on the job's share picture. --}}
-            <img src="{{ CareersPage::artUrl($job->team) }}" alt="" width="240" height="240" data-job-art class="pointer-events-none absolute right-4 top-6 h-24 w-24 sm:right-6 sm:top-8 sm:h-48 sm:w-48 lg:right-8 lg:h-60 lg:w-60">
+            {{-- A real photo of the job (owner 2026-12-25): the same one as on its share picture and posters. --}}
+            <img src="{{ $job->photoUrl() }}" alt="" width="240" height="240" data-job-photo class="pointer-events-none absolute right-4 top-6 h-24 w-24 rounded-2xl object-cover ring-2 ring-white/25 sm:right-6 sm:top-8 sm:h-48 sm:w-48 lg:right-8 lg:h-60 lg:w-60">
             <a href="{{ route('customer.careers') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue-100 hover:text-white">
                 <x-icon name="arrow-left" class="h-4 w-4" /> {{ $t('careers.job.back') }}
             </a>
             <div class="mt-3 flex flex-wrap items-center gap-2 pr-24 text-xs font-bold sm:pr-52 lg:pr-64">
                 @if ($job->team)<span class="rounded-full px-2.5 py-1 {{ $c['badge'] }}">{{ $job->team }}</span>@endif
-                <span class="rounded-full bg-white/15 px-2.5 py-1">{{ $job->typeLabel() }}</span>
-                <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ $job->location }}</span>
+                <span class="rounded-full bg-white/15 px-2.5 py-1">{{ $t('careers.type.'.$job->employment_type) }}</span>
+                <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ CareersPage::placeName($job->location) }}</span>
                 <span class="rounded-full bg-white/15 px-2.5 py-1">{{ $job->openings === 1 ? $t('careers.openings_one') : $t('careers.openings', ['count' => $job->openings]) }}</span>
                 @if ($job->needs_two_wheeler)<span class="rounded-full bg-amber-300 px-2.5 py-1 text-amber-950">🛵 {{ $t('careers.job.two_wheeler') }}</span>@endif
             </div>
-            <h1 class="mt-3 pr-20 text-3xl font-extrabold leading-tight tracking-tight sm:pr-52 sm:text-4xl lg:pr-64">{{ $job->title }}</h1>
-            @if ($job->summary)<p class="mt-3 max-w-2xl text-base text-blue-50 sm:pr-52 sm:text-lg lg:pr-0">{{ $job->summary }}</p>@endif
+            <h1 class="mt-3 pr-20 text-3xl font-extrabold leading-tight tracking-tight sm:pr-52 sm:text-4xl lg:pr-64">{{ $job->words('title') }}</h1>
+            @if ($job->summary)<p class="mt-3 max-w-2xl text-base text-blue-50 sm:pr-52 sm:text-lg lg:pr-0">{{ $job->words('summary') }}</p>@endif
             <div class="mt-5 flex flex-wrap items-center gap-3">
                 @if ($job->pay_text)
                     <span class="inline-flex min-h-11 items-center rounded-xl bg-emerald-400 px-4 font-extrabold text-emerald-950"><span class="mr-1.5 text-sm font-bold opacity-80">{{ $t('careers.job.pay') }}</span>{{ $job->pay_text }}</span>
@@ -66,6 +66,42 @@
                     </section>
                 @endif
             @endforeach
+
+            {{-- The posters (owner 2026-12-25), English and Telugu: share or save to post on WhatsApp, Instagram, Facebook. --}}
+            @if ($posters !== [])
+                <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" data-job-posters-public>
+                    <h2 class="text-lg font-extrabold text-slate-900">{{ $t('careers.poster.title') }}</h2>
+                    <div class="mt-4 grid gap-5 md:grid-cols-2">
+                        @foreach ($posters as $lang => $url)
+                            <div x-data="{
+                                    async share() {
+                                        const link = window.location.origin + window.location.pathname;
+                                        const text = @js($job->words('title', $lang)) + '\n' + link;
+                                        const cap = window.Capacitor;
+                                        if (! (cap && cap.isNativePlatform && cap.isNativePlatform())) {
+                                            try {
+                                                const blob = await (await fetch(@js(parse_url($url, PHP_URL_PATH)))).blob();
+                                                const file = new File([blob], @js($job->slug.'-'.$lang.'.jpg'), { type: 'image/jpeg' });
+                                                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+                                            } catch (e) { if (e && e.name === 'AbortError') return; }
+                                        }
+                                        if (cap && cap.isPluginAvailable && cap.isPluginAvailable('Share')) {
+                                            try { await cap.Plugins.Share.share({ text, url: link }); return; } catch (e) { return; }
+                                        }
+                                        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+                                    },
+                                }">
+                                <p class="mb-2 text-sm font-bold text-slate-700">{{ \App\Services\Careers\JobPoster::LANGS[$lang] }}</p>
+                                <a href="{{ $url }}" target="_blank" rel="noopener"><img src="{{ $url }}" alt="{{ $job->words('title', $lang) }} · {{ CareersPage::placeName($job->location, $lang) }}" width="1080" height="1350" loading="lazy" data-public-poster="{{ $lang }}" class="h-auto w-full rounded-xl ring-1 ring-slate-200"></a>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <button type="button" x-on:click="share()" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-green-600 px-4 font-bold text-white hover:bg-green-700">{{ $t('careers.poster.share') }}</button>
+                                    <a href="{{ $url }}" download="{{ $job->slug }}-{{ $lang }}.jpg" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-slate-100 px-4 text-center font-bold text-slate-800 hover:bg-slate-200">{{ $t('careers.poster.download') }}</a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
         </div>
 
         <div class="lg:col-span-2">
@@ -77,7 +113,7 @@
                         <h2 class="text-lg font-extrabold text-slate-900">{{ $t('careers.jobs_title') }}</h2>
                         @forelse ($otherJobs as $other)
                             <a href="{{ $other->url() }}" class="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3 font-semibold text-slate-800 hover:bg-blue-50">
-                                {{ $other->title }} <x-icon name="chevron-right" class="h-4 w-4 shrink-0" />
+                                {{ $other->words('title') }} <x-icon name="chevron-right" class="h-4 w-4 shrink-0" />
                             </a>
                         @empty
                             <p class="mt-2 text-slate-600">{{ $t('careers.no_jobs') }}</p>

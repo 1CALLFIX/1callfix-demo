@@ -74,6 +74,25 @@ final class CareersPage
         return asset('images/careers/'.self::shareStyle($team)['art'].'.png');
     }
 
+    /** The team's real photo (owner 2026-12-25), used until the job gets its own. Credits: photos/credits.json. */
+    public static function photoUrl(?string $team): string
+    {
+        return asset('images/careers/photos/'.self::shareStyle($team)['art'].'.jpg');
+    }
+
+    public static function photoFile(?string $team): string
+    {
+        return public_path('images/careers/photos/'.self::shareStyle($team)['art'].'.jpg');
+    }
+
+    /** A town's name on the Telugu poster and page; one we have no Telugu for stays as typed. */
+    public static function placeName(string $place, ?string $lang = null): string
+    {
+        $te = ['nellore' => 'నెల్లూరు', 'visakhapatnam' => 'విశాఖపట్నం', 'vijayawada' => 'విజయవాడ', 'tirupati' => 'తిరుపతి', 'guntur' => 'గుంటూరు', 'ongole' => 'ఒంగోలు', 'hyderabad' => 'హైదరాబాద్'];
+
+        return ($lang ?? app()->getLocale()) === 'te' ? ($te[mb_strtolower(trim($place))] ?? $place) : $place;
+    }
+
     public static function enabled(): bool
     {
         try {

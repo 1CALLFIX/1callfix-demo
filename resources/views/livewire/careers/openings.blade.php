@@ -90,6 +90,45 @@
                         @error($field) <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                 @endforeach
+                {{-- Owner 2026-12-25: every job carries a photo, and a poster in English and Telugu made by itself. --}}
+                <div class="rounded-xl bg-sky-50 p-3 md:col-span-2" data-job-photo>
+                    <p class="mb-2 text-sm font-bold text-sky-800">📷 Photo of the job</p>
+                    @php($preview = $photo && ! $errors->has('photo') ? rescue(fn () => $photo->temporaryUrl(), null, false) : ($photoPath ? \Illuminate\Support\Facades\Storage::disk('public')->url($photoPath) : null))
+                    <div class="flex flex-wrap items-center gap-3">
+                        <img src="{{ $preview ?: \App\Support\InfoPages\CareersPage::photoUrl($team ?: null) }}" alt="" class="h-24 w-36 rounded-lg object-cover ring-1 ring-sky-200">
+                        <label class="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl bg-white px-4 text-sm font-semibold text-sky-800 ring-1 ring-sky-300 hover:bg-sky-100">
+                            {{ $preview ? 'Change photo' : 'Use your own photo' }} <input type="file" wire:model="photo" accept="image/*" class="hidden">
+                        </label>
+                        @if ($preview)<button type="button" wire:click="removePhoto" class="min-h-[44px] px-2 text-sm font-semibold text-red-600 hover:underline">Remove</button>
+                        @else <span class="text-xs text-gray-500">Until then the team's photo is used.</span>@endif
+                        <span wire:loading wire:target="photo" class="text-xs text-gray-500">Uploading…</span>
+                    </div>
+                    <x-ui.image-size use="job_photo" />
+                    @error('photo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <details class="rounded-xl bg-amber-50 p-3 md:col-span-2" data-job-telugu @if ($titleTe === '' && $dutiesTe === '') @else open @endif>
+                    <summary class="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-amber-900">తెలుగు · Telugu words (optional, for the Telugu poster and page)</summary>
+                    <div class="mt-2 grid gap-4 md:grid-cols-2">
+                        <div class="md:col-span-2">
+                            <label class="mb-1 block text-sm font-medium">Job title in Telugu</label>
+                            <input type="text" wire:model="titleTe" maxlength="150" class="w-full rounded border px-3 py-2 text-sm">
+                            @error('titleTe') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="mb-1 block text-sm font-medium">Short description in Telugu</label>
+                            <textarea wire:model="summaryTe" rows="2" maxlength="600" class="w-full rounded border px-3 py-2 text-sm"></textarea>
+                            @error('summaryTe') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                        @foreach (['dutiesTe' => "What they'll do", 'requirementsTe' => "What we're looking for", 'perksTe' => 'What they get'] as $field => $label)
+                            <div>
+                                <label class="mb-1 block text-sm font-medium">{{ $label }} (Telugu)</label>
+                                <textarea wire:model="{{ $field }}" rows="5" class="w-full rounded border px-3 py-2 text-sm"></textarea>
+                                <p class="mt-1 text-xs text-gray-400">One point per line.</p>
+                                @error($field) <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            </div>
+                        @endforeach
+                    </div>
+                </details>
                 <div class="flex flex-col gap-3 md:col-span-2 md:flex-row md:items-center">
                     <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" wire:model="needsTwoWheeler" class="rounded"> Needs a two-wheeler (the form asks)</label>
                     <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" wire:model="isOpen" class="rounded"> Open for applications</label>
@@ -120,6 +159,20 @@
                                 {{-- Owner 2026-12-07: the picture WhatsApp / Facebook show when this job link is shared. --}}
                                 @if ($job->isAccepting() && ($share = app(\App\Services\Careers\JobShareImage::class)->forJob($job)))
                                     <a href="{{ $share }}" target="_blank" data-share-picture="{{ $job->id }}" class="ml-2 text-xs font-semibold text-emerald-700 hover:underline">🖼 Share picture</a>
+                                @endif
+                                {{-- Owner 2026-12-25: the posters to post on social media, drawn by this screen itself. --}}
+                                @if ($job->isAccepting())
+                                    <div class="mt-2 flex flex-wrap items-center gap-2" data-posters="{{ $job->id }}">
+                                        @foreach (\App\Services\Careers\JobPoster::LANGS as $lang => $label)
+                                            @if ($url = $posters[$job->id][$lang] ?? null)
+                                                <a href="{{ $url }}" download="{{ $job->slug }}-{{ $lang }}.jpg" data-poster="{{ $job->id }}-{{ $lang }}" class="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-sky-50 pr-3 text-xs font-semibold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"><img src="{{ $url }}" alt="" class="h-11 w-9 rounded-l-lg object-cover">⬇ {{ $label }} poster</a>
+                                            @elseif ($lang === 'te' && ! $job->hasTelugu())
+                                                <button type="button" wire:click="edit({{ $job->id }})" class="inline-flex min-h-[44px] items-center rounded-lg bg-amber-50 px-3 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">+ Add Telugu words for a Telugu poster</button>
+                                            @else
+                                                <span class="text-xs text-gray-500">Making the {{ $label }} poster…</span>
+                                            @endif
+                                        @endforeach
+                                    </div>
                                 @endif
                                 @if ($job->pay_text) <p class="text-xs text-emerald-700">{{ $job->pay_text }}</p> @endif
                             </td>
@@ -155,4 +208,8 @@
             </table>
         </div>
     </x-ui.card>
+    <script type="application/json" data-job-posters>@json($postersToDraw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)</script>
+    @assets
+        <script src="{{ asset('js/job-poster.js') }}?v={{ @filemtime(public_path('js/job-poster.js')) }}"></script>
+    @endassets
 </div>

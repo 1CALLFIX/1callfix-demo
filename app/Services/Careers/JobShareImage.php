@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Owner 2026-12-07: "if we share the job link then they can easily know the job details". The picture WhatsApp,
- * Facebook, LinkedIn and X show for a shared /careers link: 1200 × 630 JPEG with the team's drawing
- * (public/images/careers/{art}.png, drawn from resources/images/careers/*.svg), the job title, team, type, place,
+ * Facebook, LinkedIn and X show for a shared /careers link: 1200 × 630 JPEG with the job's real photo (its own or its
+ * team's, owner 2026-12-25; the old drawing only if the photo is missing), the job title, team, type, place,
  * openings, pay and the link to apply. /careers gets one with the open jobs.
  *
  * Made once per wording on the public disk (careers/share/…-{hash}.jpg): an edited job gets a new file name, so apps
@@ -22,8 +22,11 @@ class JobShareImage
     public const W = 1200;
     public const H = 630;
     private const S = 2; // drawn at 2× then scaled down
-    private const VERSION = 1; // bump when the design changes: every picture is made again
+    private const VERSION = 2; // bump when the design changes: every picture is made again
     private const DIR = 'careers/share';
+
+    /** The photo on the picture being made (owner 2026-12-25: real photos instead of drawings). */
+    private ?string $photo = null;
 
     /** Public URL of the job's share picture (made if missing), or null if it could not be made. */
     public function forJob(JobOpening $job): ?string
@@ -41,7 +44,9 @@ class JobShareImage
             'pay' => $job->pay_text,
             'link' => $this->shortLink($job->url()),
             'team' => $job->team,
+            'photo' => $job->photo_path ?: 'team',
         ];
+        $this->photo = $job->photoFile();
 
         return $this->url('job-'.$job->id, $card);
     }
@@ -57,7 +62,9 @@ class JobShareImage
             'more' => max(0, $jobs->count() - 3),
             'link' => $this->shortLink(route('customer.careers')),
             'team' => null,
+            'photo' => 'team',
         ];
+        $this->photo = $jobs->first()?->photoFile() ?? CareersPage::photoFile(null);
 
         return $this->url('careers', $card);
     }
@@ -108,12 +115,22 @@ class JobShareImage
             }
         }
 
-        // The drawing on the right, on a white ring.
+        // The real photo down the right side, else the team's drawing on a white ring.
         $art = public_path('images/careers/'.$style['art'].'.png');
+        $photo = $this->photo && is_file($this->photo) ? @imagecreatefromstring((string) file_get_contents($this->photo)) : false;
         $cx = 960 * $s;
         $cy = 290 * $s;
-        imagefilledellipse($im, $cx, $cy, 452 * $s, 452 * $s, imagecolorallocatealpha($im, 255, 255, 255, 80));
-        if (is_file($art) && ($pic = @imagecreatefrompng($art))) {
+        if ($photo) {
+            [$px, $pw, $ph] = [700 * $s, $w - 700 * $s, 534 * $s];
+            $k = max($pw / imagesx($photo), $ph / imagesy($photo));
+            [$sw, $sh] = [(int) round($pw / $k), (int) round($ph / $k)];
+            imagecopyresampled($im, $photo, $px, 0, (int) ((imagesx($photo) - $sw) / 2), (int) ((imagesy($photo) - $sh) * 0.3), $pw, $ph, $sw, $sh);
+            imagedestroy($photo);
+            imagefilledrectangle($im, $px - 8 * $s, 0, $px, $ph, imagecolorallocate($im, 0xFB, 0xBF, 0x24));
+        } else {
+            imagefilledellipse($im, $cx, $cy, 452 * $s, 452 * $s, imagecolorallocatealpha($im, 255, 255, 255, 80));
+        }
+        if (! $photo && is_file($art) && ($pic = @imagecreatefrompng($art))) {
             $size = 420 * $s;
             imagecopyresampled($im, $pic, $cx - $size / 2, $cy - $size / 2, 0, 0, $size, $size, imagesx($pic), imagesy($pic));
             imagedestroy($pic);

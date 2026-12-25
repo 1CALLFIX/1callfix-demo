@@ -69,21 +69,20 @@
             <div class="mt-5 grid gap-4 md:grid-cols-2">
                 @foreach ($jobs as $job)
                     @php($c = CareersPage::colours($job->team))
-                    <a href="{{ $job->url() }}" data-job-card="{{ $job->slug }}" class="group relative flex flex-col overflow-hidden rounded-2xl bg-white p-5 pl-6 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
-                        <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5 {{ $c['bar'] }}"></span>
-                        {{-- The team's drawing (owner 2026-12-07): the job at a glance. --}}
-                        <div class="flex items-start gap-3">
-                            <div class="min-w-0 flex-1">
+                    <a href="{{ $job->url() }}" data-job-card="{{ $job->slug }}" class="group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
+                        {{-- A real photo of the job (owner 2026-12-25), else its team's. --}}
+                        <img src="{{ $job->photoUrl() }}" alt="" width="800" height="533" loading="lazy" data-job-photo class="h-44 w-full object-cover sm:h-48" style="object-position: center 15%">
+                        <span aria-hidden="true" class="block h-1.5 w-full {{ $c['bar'] }}"></span>
+                        <div class="flex flex-1 flex-col p-5">
+                            <div>
                                 <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                                     @if ($job->team)<span class="rounded-full px-2.5 py-1 {{ $c['badge'] }}">{{ $job->team }}</span>@endif
-                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{{ $job->typeLabel() }}</span>
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-slate-700"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ $job->location }}</span>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{{ $t('careers.type.'.$job->employment_type) }}</span>
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-slate-700"><x-icon name="map-pin" class="h-3.5 w-3.5" />{{ CareersPage::placeName($job->location) }}</span>
                                 </div>
-                                <h3 class="mt-3 text-lg font-extrabold leading-snug text-slate-900 group-hover:text-blue-700">{{ $job->title }}</h3>
+                                <h3 class="mt-3 text-lg font-extrabold leading-snug text-slate-900 group-hover:text-blue-700">{{ $job->words('title') }}</h3>
                             </div>
-                            <img src="{{ CareersPage::artUrl($job->team) }}" alt="" width="96" height="96" loading="lazy" data-job-art class="pointer-events-none h-20 w-20 shrink-0 sm:h-24 sm:w-24">
-                        </div>
-                        @if ($job->summary)<p class="mt-1.5 line-clamp-3 text-sm text-slate-600">{{ $job->summary }}</p>@endif
+                        @if ($job->summary)<p class="mt-1.5 line-clamp-3 text-sm text-slate-600">{{ $job->words('summary') }}</p>@endif
                         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                             <span class="font-semibold text-slate-700">{{ $job->openings === 1 ? $t('careers.openings_one') : $t('careers.openings', ['count' => $job->openings]) }}</span>
                             @if ($job->pay_text)<span class="font-bold text-emerald-700">{{ $job->pay_text }}</span>@endif
@@ -92,6 +91,7 @@
                             {{ $t('careers.view_apply') }}
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                         </span>
+                        </div>
                     </a>
                 @endforeach
             </div>

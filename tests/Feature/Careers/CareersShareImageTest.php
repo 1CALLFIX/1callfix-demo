@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Owner 2026-12-07: "on careers page create relevant images to match the job and if we share the job link then they
- * can easily know the job details". Each team has its drawing on the page, and a shared job link shows a picture with
+ * can easily know the job details". Each job has a real photo on the page (owner 2026-12-25), and a shared job link shows a picture with
  * the job's title, place, openings and pay (og:image, 1200 × 630).
  */
 class CareersShareImageTest extends TestCase
@@ -45,7 +45,7 @@ class CareersShareImageTest extends TestCase
             ->assertSee('<meta property="og:image:height" content="630">', false)
             ->assertSee('<meta property="og:image:alt" content="Partner Onboarding Executive (Field) · Nellore">', false)
             ->assertSee('summary_large_image', false)
-            ->assertSee('images/careers/sales.png', false)
+            ->assertSee('images/careers/photos/sales.jpg', false)
             ->getContent();
 
         $path = $this->sharePath($html);
@@ -68,12 +68,12 @@ class CareersShareImageTest extends TestCase
         $this->assertCount(2, Storage::disk('public')->files('careers/share'));
     }
 
-    public function test_the_careers_page_shares_a_picture_of_the_open_jobs_and_each_card_has_its_drawing(): void
+    public function test_the_careers_page_shares_a_picture_of_the_open_jobs_and_each_card_has_its_photo(): void
     {
         $html = $this->get('/careers')->assertOk()
-            ->assertSee('images/careers/sales.png', false)
-            ->assertSee('images/careers/support.png', false)
-            ->assertSee('images/careers/operations.png', false)
+            ->assertSee('images/careers/photos/sales.jpg', false)
+            ->assertSee('images/careers/photos/support.jpg', false)
+            ->assertSee('images/careers/photos/operations.jpg', false)
             ->getContent();
 
         $this->assertStringStartsWith('careers/share/careers-', $this->sharePath($html));
@@ -87,10 +87,11 @@ class CareersShareImageTest extends TestCase
         $this->assertSame([], Storage::disk('public')->files('careers/share'));
     }
 
-    public function test_every_team_has_a_drawing_and_a_long_title_still_fits(): void
+    public function test_every_team_has_a_photo_and_a_drawing_and_a_long_title_still_fits(): void
     {
         foreach ([...CareersPage::teams(), null, 'A team added later'] as $team) {
             $this->assertFileExists(public_path('images/careers/'.CareersPage::shareStyle($team)['art'].'.png'), (string) $team);
+            $this->assertFileExists(CareersPage::photoFile($team), (string) $team);
         }
 
         $job = JobOpening::create([

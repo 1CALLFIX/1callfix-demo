@@ -6,11 +6,14 @@ use App\Models\JobApplication;
 use App\Models\JobOpening;
 use App\Models\SlugRedirect;
 use App\Services\ActivityLogger;
+use App\Services\Careers\JobPoster;
 use App\Services\SettingsAuditor;
+use App\Support\ImageShrinker;
 use App\Support\InfoPages\CareersPage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Admin → Website & Pages → Careers page (owner 2026-11-21): the jobs on /careers. Add, edit, open/close, reorder and
@@ -19,6 +22,8 @@ use Livewire\Component;
  */
 class Openings extends Component
 {
+    use WithFileUploads;
+
     public bool $pageEnabled = true;
 
     public ?int $editingId = null;
@@ -54,6 +59,25 @@ class Openings extends Component
     public string $applyBy = '';
 
     public bool $isOpen = true;
+
+    /** The job's own photo (owner 2026-12-25); blank = its team's photo. */
+    public $photo = null;
+
+    public string $photoPath = '';
+
+    /** Telugu words of the job; the Telugu poster needs the title and one list. */
+    public string $titleTe = '';
+
+    public string $summaryTe = '';
+
+    public string $dutiesTe = '';
+
+    public string $requirementsTe = '';
+
+    public string $perksTe = '';
+
+    /** A poster this browser has just drawn (public/js/job-poster.js). */
+    public $posterFile = null;
 
     public string $flashMessage = '';
 
@@ -101,6 +125,13 @@ class Openings extends Component
         $this->duties = implode("\n", $job->duties ?? []);
         $this->requirements = implode("\n", $job->requirements ?? []);
         $this->perks = implode("\n", $job->perks ?? []);
+        $this->photoPath = (string) $job->photo_path;
+        $te = $job->telugu ?? [];
+        $this->titleTe = (string) ($te['title'] ?? '');
+        $this->summaryTe = (string) ($te['summary'] ?? '');
+        $this->dutiesTe = implode("\n", $te['duties'] ?? []);
+        $this->requirementsTe = implode("\n", $te['requirements'] ?? []);
+        $this->perksTe = implode("\n", $te['perks'] ?? []);
         $this->needsTwoWheeler = $job->needs_two_wheeler;
         $this->applyBy = $job->apply_by?->toDateString() ?? '';
         $this->isOpen = $job->is_open;
@@ -115,14 +146,16 @@ class Openings extends Component
     private function resetForm(): void
     {
         $this->reset(['editingId', 'showForm', 'title', 'slug', 'team', 'employmentType', 'location', 'region', 'openings',
-            'payText', 'summary', 'duties', 'requirements', 'perks', 'needsTwoWheeler', 'applyBy', 'isOpen']);
+            'payText', 'summary', 'duties', 'requirements', 'perks', 'needsTwoWheeler', 'applyBy', 'isOpen',
+            'photo', 'photoPath', 'titleTe', 'summaryTe', 'dutiesTe', 'requirementsTe', 'perksTe']);
         $this->resetErrorBag();
     }
 
     /** One line per item; blank lines dropped. */
     private static function lines(string $text): array
     {
-        return array_values(array_filter(array_map(fn ($l) => trim($l), preg_split('/\R/', $text)), fn ($l) => $l !== ''));
+        // /u: without it \R also matches the byte 0x85, which cuts some Telugu letters in half.
+        return array_values(array_filter(array_map(fn ($l) => trim($l), preg_split('/\R/u', $text) ?: []), fn ($l) => $l !== ''));
     }
 
     public function save(): void
@@ -144,6 +177,12 @@ class Openings extends Component
             'requirements' => ['nullable', 'string', 'max:4000'],
             'perks' => ['nullable', 'string', 'max:4000'],
             'applyBy' => ['nullable', 'date'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'titleTe' => ['nullable', 'string', 'max:150'],
+            'summaryTe' => ['nullable', 'string', 'max:600'],
+            'dutiesTe' => ['nullable', 'string', 'max:4000'],
+            'requirementsTe' => ['nullable', 'string', 'max:4000'],
+            'perksTe' => ['nullable', 'string', 'max:4000'],
         ], [
             'slug.regex' => 'Use small letters, numbers and dashes only (for example customer-support-executive).',
         ]);
@@ -170,6 +209,14 @@ class Openings extends Component
             'duties' => self::lines($this->duties),
             'requirements' => self::lines($this->requirements),
             'perks' => self::lines($this->perks),
+            'photo_path' => $this->photo ? ImageShrinker::store($this->photo, 'careers/photos', 'job_photo') : ($this->photoPath ?: null),
+            'telugu' => array_filter([
+                'title' => trim($this->titleTe),
+                'summary' => trim($this->summaryTe),
+                'duties' => self::lines($this->dutiesTe),
+                'requirements' => self::lines($this->requirementsTe),
+                'perks' => self::lines($this->perksTe),
+            ]) ?: null,
             'needs_two_wheeler' => $this->needsTwoWheeler,
             'apply_by' => $this->applyBy ?: null,
             'is_open' => $this->isOpen,
@@ -195,6 +242,25 @@ class Openings extends Component
         });
 
         $this->resetForm();
+    }
+
+    /** Back to the team's photo (takes effect on Save, like everything else in the form). */
+    public function removePhoto(): void
+    {
+        $this->authorizeManage();
+        $this->reset(['photo', 'photoPath']);
+    }
+
+    /** Keep a poster this browser has drawn. A job changed meanwhile is simply drawn again. */
+    public function savePoster(int $id, string $lang, string $hash): void
+    {
+        $this->authorizeManage();
+        $file = $this->posterFile;
+        $this->posterFile = null;
+        $job = JobOpening::find($id);
+        if ($job && $file instanceof \Illuminate\Http\UploadedFile) {
+            app(JobPoster::class)->save($job, $lang, $hash, (string) $file->getRealPath());
+        }
     }
 
     public function toggleOpen(int $id): void
@@ -235,8 +301,13 @@ class Openings extends Component
 
     public function render()
     {
+        $jobs = JobOpening::query()->withCount('applications')->orderBy('sort_order')->orderBy('id')->get();
+        $poster = app(JobPoster::class);
+
         return view('livewire.careers.openings', [
-            'jobs' => JobOpening::query()->withCount('applications')->orderBy('sort_order')->orderBy('id')->get(),
+            'jobs' => $jobs,
+            'posters' => $jobs->mapWithKeys(fn ($j) => [$j->id => $poster->urls($j)]),
+            'postersToDraw' => $jobs->flatMap(fn ($j) => $poster->missing($j))->values(),
             'newCounts' => JobApplication::query()->where('status', 'new')->selectRaw('job_opening_id, count(*) as n')->groupBy('job_opening_id')->pluck('n', 'job_opening_id'),
             'teams' => CareersPage::teams(),
             'types' => JobOpening::TYPES,

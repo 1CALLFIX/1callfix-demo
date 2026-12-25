@@ -9,6 +9,7 @@ use App\Models\JobOpening;
 use App\Models\PageView;
 use App\Models\SocialPost;
 use App\Models\Store;
+use App\Services\Careers\JobPoster;
 use App\Services\Coupons\CouponSettings;
 use App\Services\Visitors\PageClassifier;
 use App\Support\AppLinks;
@@ -134,9 +135,17 @@ class PostIdeas
         return JobOpening::query()->open()->limit(5)->get()
             ->map(fn (JobOpening $j) => $this->idea('job', (string) $j->id, '💼 Job', 'Hiring: '.$j->title,
                 "💼 We're hiring in {$cityName}: {$j->title}. Apply in 2 minutes.",
-                "💼 {$cityName} లో ఉద్యోగం: {$j->title}. 2 నిమిషాల్లో అప్లై చేయండి.",
-                "#1CallFix {$tag} #Jobs #Hiring", null, '/careers/'.$j->slug, null))
+                "💼 {$cityName} లో ఉద్యోగం: {$j->words('title', 'te')}. 2 నిమిషాల్లో అప్లై చేయండి.",
+                "#1CallFix {$tag} #Jobs #Hiring", $this->jobPoster($j), '/careers/'.$j->slug, null))
             ->all();
+    }
+
+    /** The job's poster (owner 2026-12-25): Telugu first, else English, else none until it is drawn. */
+    private function jobPoster(JobOpening $job): ?string
+    {
+        $poster = app(JobPoster::class);
+
+        return $poster->path($job, 'te') ?? $poster->path($job, 'en');
     }
 
     private function app(string $tag): array

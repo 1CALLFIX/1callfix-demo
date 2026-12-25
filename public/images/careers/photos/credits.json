@@ -1,0 +1,37 @@
+{
+ "sales": {
+  "page": "https://pixabay.com/photos/man-seller-vendor-stall-market-6891544/",
+  "by": "usamaali9teen",
+  "license": "Pixabay Content License"
+ },
+ "support": {
+  "page": "https://pixabay.com/photos/call-center-headset-smile-10378566/",
+  "by": "geralt",
+  "license": "Pixabay Content License"
+ },
+ "operations": {
+  "page": "https://pixabay.com/photos/people-group-friends-concept-2569234/",
+  "by": "StockSnap",
+  "license": "Pixabay Content License"
+ },
+ "marketing": {
+  "page": "https://pixabay.com/photos/facebook-social-media-7104152/",
+  "by": "ProdeepAhmeed",
+  "license": "Pixabay Content License"
+ },
+ "technology": {
+  "page": "https://pixabay.com/photos/telework-technology-laptop-6795505/",
+  "by": "OleksandrPidvalnyi",
+  "license": "Pixabay Content License"
+ },
+ "finance": {
+  "page": "https://pixabay.com/photos/new-year-calculator-calculation-1680905/",
+  "by": "stevepb",
+  "license": "Pixabay Content License"
+ },
+ "default": {
+  "page": "https://pixabay.com/photos/meeting-brainstorming-business-594091/",
+  "by": "StartupStockPhotos",
+  "license": "Pixabay Content License"
+ }
+}

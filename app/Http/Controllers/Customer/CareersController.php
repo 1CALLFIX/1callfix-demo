@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\JobOpening;
 use App\Services\BrandingAssetService;
+use App\Services\Careers\JobPoster;
 use App\Services\Careers\JobShareImage;
 use App\Support\InfoPages\CareersPage;
 use App\Support\Seo\PublicUrl;
@@ -46,6 +47,8 @@ class CareersController extends Controller
             'job' => $job,
             // Owner 2026-12-07: a shared job link shows the job (title, place, openings, pay) on a picture.
             'shareImage' => $job->isAccepting() ? app(JobShareImage::class)->forJob($job) : null,
+            // Owner 2026-12-25: the English and Telugu posters, ready to share.
+            'posters' => app(JobPoster::class)->urls($job),
             'otherJobs' => JobOpening::query()->open()->whereKeyNot($job->id)->get(),
             'schema' => [CareersPage::jobSchema($job, app(BrandingAssetService::class)->url('logo_display_path'))],
         ]);

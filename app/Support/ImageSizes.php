@@ -28,6 +28,8 @@ final class ImageSizes
         // Restaurant menu items: shown as a small card on the restaurant page and full width on a phone when opened.
         'dish_photo' => [800, 800, 'square', 'JPG, PNG or WebP', 10, 'The dish itself in good light, from above or the side. No text or logos on the photo.'],
         'product_camera' => [1000, 1000, 'square', 'a phone photo', 10, 'Plain background, product filling the frame.'],
+        // Careers (2026-12-25): the photo on a job's card, page, share picture and posters.
+        'job_photo' => [1600, 1067, '3:2 wide', 'JPG, PNG or WebP', 8, 'A real photo of your team doing this job. No text or logos on the photo.'],
         // Hotels H1: front, reception and room photos, shown as a swipeable gallery on the hotel page.
         'hotel_photo' => [1600, 1067, '3:2 wide', 'JPG, PNG or WebP', 8, 'Real photos in daylight: the front, reception, and each room with the bed made. No text or logos on the photo.'],
         // Function halls R1: the hall, stage, dining area, rooms; a swipeable gallery on the hall page.

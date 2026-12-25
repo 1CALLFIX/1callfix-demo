@@ -58,6 +58,7 @@ class UploadHintsAndSaveFeedbackTest extends TestCase
             'claim_photo' => ['Customer/Parcel/Show.php', "'claimPhotos.*'"],
             'return_photo' => ['Customer/Shop/OrderShow.php', "'returnPhotos.*'"],
             'kyc_document' => ['Provider/Auth/Register.php', "'documents.*'"],
+            'job_photo' => ['Careers/Openings.php', "'photo'"],
             'hotel_photo' => ['Hotel/Rooms.php', "'newPhotos.*'"],
             'event_cover' => ['Organiser/EventEditor.php', "'cover'"],
             'organiser_logo' => ['Organiser/Details.php', "'logo'"],
