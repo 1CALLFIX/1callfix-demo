@@ -134,7 +134,7 @@ class Bag extends Component
                 'freeAbove' => $store && $store->free_delivery_above_amount !== null && (float) $store->free_delivery_above_amount > 0 && (float) $store->delivery_fee_flat > 0
                     ? (float) $store->free_delivery_above_amount : null,
                 'promise' => $store ? MarketplaceSettings::deliveryPromise($store) : null,
-                'canCheckout' => $store?->isSellable() && $store->isOpenNow() && ! $store->missingFssai() && $available->isNotEmpty(),
+                'canCheckout' => $store?->isSellable() && ! \App\Support\Fresh::blocks($store) && $store->isOpenNow() && ! $store->missingFssai() && $available->isNotEmpty(),
                 'food' => $food,
             ];
         })->filter(fn ($g) => $g['store'] !== null);

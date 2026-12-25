@@ -180,7 +180,7 @@ class Manage extends Component
         // Pharmacy stays closed until Shop Settings opens it (owner 2026-12-06): a live shop cannot become one before.
         if ($this->editShopType !== '' && $this->editShopType !== (string) $store->shop_type
             && $store->approval_status === 'approved' && ! \App\Support\ShopTypes::isOpen($this->editShopType)) {
-            $this->addError('editShopType', 'Pharmacy shops are not open yet (Shop Settings).');
+            $this->addError('editShopType', \App\Support\Fresh::isKind($this->editShopType) ? 'Fresh shops cannot join yet (Fresh Settings → Fresh shops can join).' : 'Pharmacy shops are not open yet (Shop Settings).');
 
             return;
         }
@@ -214,14 +214,16 @@ class Manage extends Component
 
         // Food F1: no restaurant is approved without its FSSAI licence while Food Settings needs it.
         if ($store->missingFssai()) {
-            session()->flash('error', "{$store->name} has no FSSAI licence number yet. The restaurant adds it on its Restaurant page, then approve.");
+            session()->flash('error', "{$store->name} has no FSSAI licence number yet. The ".($store->isFreshShop() ? 'shop adds it in Shop details' : 'restaurant adds it on its Restaurant page').', then approve.');
 
             return;
         }
 
         // Pharmacy (owner 2026-12-06): closed until Shop Settings opens it, and never without its drug licence number.
         if ($store->shop_type && ! \App\Support\ShopTypes::isOpen($store->shop_type)) {
-            session()->flash('error', "{$store->name} is a pharmacy. Pharmacy shops are not open yet (Shop Settings → Pharmacy shops can open).");
+            session()->flash('error', $store->isFreshShop()
+                ? "{$store->name} is a fresh shop. Fresh shops cannot join yet (Fresh Settings → Fresh shops can join)."
+                : "{$store->name} is a pharmacy. Pharmacy shops are not open yet (Shop Settings → Pharmacy shops can open).");
 
             return;
         }

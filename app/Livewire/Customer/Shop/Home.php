@@ -67,6 +67,8 @@ class Home extends Component
         $term = trim($this->search);
 
         $products = Product::whereIn('store_id', $storeIds)->where('is_active', true)->where('is_approved', true)
+            // Fresh (2026-12-25): meat and fish are not mixed into "Everything"; a search or their own category finds them.
+            ->when($term === '' && ! $categoryIds, fn ($q) => \App\Support\Fresh::withoutMeat($q))
             ->when($categoryIds, fn ($q) => $q->whereIn('marketplace_category_id', $categoryIds))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")))
             ->with('store:id,name,slug,is_open')

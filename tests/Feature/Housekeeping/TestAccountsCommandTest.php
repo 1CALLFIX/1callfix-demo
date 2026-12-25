@@ -31,7 +31,7 @@ class TestAccountsCommandTest extends TestCase
         $this->artisan('test-accounts', ['action' => 'create', '--password' => self::PASSWORD, '--franchise' => $franchise->id])->assertSuccessful();
         $this->artisan('test-accounts', ['action' => 'create', '--password' => self::PASSWORD, '--franchise' => $franchise->id])->assertSuccessful();
 
-        $this->assertSame(23, User::where('email', 'like', '%@1callfix.test')->count()); // + test.propertyseller and test.propertyagent (Property for sale), + test.associate (Field associates), + test.truckdriver (Parcel Stage 3), + test.marketing (Digital Marketing), + test.organiser (Events E1), + test.hall (Function halls R1), + test.homeowner (Property for rent), + test.vehicleowner (Vehicles for rent), + test.renter (Rent anything), + test.secondhand (Second-hand)
+        $this->assertSame(24, User::where('email', 'like', '%@1callfix.test')->count()); // + test.freshseller (Fresh), + test.propertyseller and test.propertyagent (Property for sale), + test.associate (Field associates), + test.truckdriver (Parcel Stage 3), + test.marketing (Digital Marketing), + test.organiser (Events E1), + test.hall (Function halls R1), + test.homeowner (Property for rent), + test.vehicleowner (Vehicles for rent), + test.renter (Rent anything), + test.secondhand (Second-hand)
         $operator = User::where('email', 'test.operator@1callfix.test')->first();
         $this->assertSame(1, RoleAssignment::where('user_id', $operator->id)->count());
         $this->assertTrue($operator->hasPermission('bookings.reassign', ['franchise_id' => $franchise->id]));
@@ -134,6 +134,28 @@ class TestAccountsCommandTest extends TestCase
         $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
         $this->assertFalse($associate->fresh()->is_active);
         $this->assertSame('suspended', $associate->user->fresh()->status);
+    }
+
+    /** Fresh section (owner 2026-12-25): a meat and fish shop with weights; create never switches Fresh on. */
+    public function test_create_makes_a_fresh_shop_owner_who_can_sign_in_and_disable_turns_it_off(): void
+    {
+        [, , $franchise] = $this->makeFranchiseTree();
+        foreach ([1, 2] as $again) {
+            $this->artisan('test-accounts', ['action' => 'create', '--password' => self::PASSWORD, '--franchise' => $franchise->id])->assertSuccessful();
+        }
+        $seller = User::where('email', 'test.freshseller@1callfix.test')->sole();
+        $store = Store::whereHas('provider', fn ($q) => $q->where('user_id', $seller->id))->sole();
+        $this->assertTrue($store->isSellable() && $store->is_open && $store->isFreshToday() && ! $store->missingFssai());
+        $this->assertSame(7, $store->products()->count());
+        $this->assertSame(['250 g', '500 g', '1 kg'], $store->products()->where('name', 'Test Mutton Keema')->sole()->variants()->orderBy('id')->pluck('name')->all());
+        $this->assertFalse(\App\Support\FreshSettings::on('fresh.enabled'));
+
+        Livewire::test(SellerLogin::class)->set('identifier', 'test.freshseller@1callfix.test')->set('password', self::PASSWORD)->call('login')->assertHasNoErrors();
+        $this->assertAuthenticatedAs($seller);
+        auth()->logout();
+        $this->artisan('test-accounts', ['action' => 'disable'])->assertSuccessful();
+        $this->assertSame('suspended', $seller->fresh()->status);
+        $this->assertFalse($store->fresh()->isSellable() && $store->fresh()->is_open);
     }
 
     /** Thumb rule for E-commerce Phase 1: the seller login owns an approved, open shop with a product; disable shuts it. */

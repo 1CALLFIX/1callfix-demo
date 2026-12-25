@@ -84,6 +84,8 @@ class AdminNav
                     ['label' => 'Shop Tax Report', 'route' => 'admin.shop-tax-report', 'icon' => 'chart-bar', 'permission' => 'marketplace_tax_report.view'],
                     // super_admin only (permission never seeded to a role).
                     ['label' => 'Shop Settings', 'route' => 'admin.marketplace-orders.settings', 'icon' => 'gear', 'permission' => 'marketplace_settings.manage'],
+                    // Fresh section (2026-12-25): every Fresh switch, Super Admin only.
+                    ['label' => 'Fresh Settings', 'route' => 'admin.fresh.settings', 'icon' => 'gear', 'permission' => 'marketplace_settings.manage'],
                 ],
             ],
             // Food runs on the shop engine (same stores/products/orders tables), filtered to the food module.

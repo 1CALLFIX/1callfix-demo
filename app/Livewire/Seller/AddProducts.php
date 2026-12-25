@@ -120,7 +120,7 @@ class AddProducts extends Component
     /** id => "Parent › Name" of the categories this shop can use. */
     private function categoryLabels($store): array
     {
-        return MarketplaceCategory::with('parent')->where('module', $store->module)->where('is_active', true)->orderBy('name')->get()
+        return \App\Support\Fresh::offeredTo(MarketplaceCategory::with('parent')->where('module', $store->module)->where('is_active', true), $store)->orderBy('name')->get()
             ->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name.' › ' : '').$c->name])->sort()->all();
     }
 
@@ -271,7 +271,7 @@ class AddProducts extends Component
             "rows.$k.name" => 'name', "rows.$k.price" => 'price', "rows.$k.stock" => 'stock', "rows.$k.unit_value" => 'amount', "rows.$k.unit" => 'unit',
         ])->all());
 
-        $validCategories = MarketplaceCategory::where('module', $store->module)->where('is_active', true)->pluck('id')->all();
+        $validCategories = \App\Support\Fresh::offeredTo(MarketplaceCategory::where('module', $store->module)->where('is_active', true), $store)->pluck('id')->all();
         // Trusted shops (2026-12-05): an item from our list (name unchanged) or from a trusted shop shows at once.
         $scope = $this->shopScope($store);
         $trustedOrOff = ! ProductApproval::newProductWaits($store, $scope);

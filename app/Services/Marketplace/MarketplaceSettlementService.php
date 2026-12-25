@@ -120,7 +120,9 @@ class MarketplaceSettlementService
         // Food F4: a restaurant is paid once the problem-report window (minutes) has passed, not the shop return days.
         $releaseAt = $order->isFood()
             ? ($order->completed_at ?? now())->copy()->addMinutes(max(1, (int) \App\Support\FoodSettings::get('food.issue_window_minutes', $scope)))
-            : ($order->completed_at ?? now())->copy()->addDays($windowDays);
+            : ($order->isFresh() // Fresh (2026-12-25): the same, with Fresh Settings' minutes
+                ? ($order->completed_at ?? now())->copy()->addMinutes(MarketplaceReturnService::freshWindowMinutes($order))
+                : ($order->completed_at ?? now())->copy()->addDays($windowDays));
 
         $settlement = DB::transaction(function () use (
             $order, $seller, $rider, $mode, $goodsAmount, $sellerShare, $goodsPlatform, $goodsFranchise,

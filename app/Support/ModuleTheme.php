@@ -16,6 +16,7 @@ class ModuleTheme
         'services' => '#2563EB', // 1CallFix blue
         'food' => '#E23744',     // tomato red
         'shop' => '#16A34A',     // green
+        'fresh' => '#65A30D',    // leaf green (Fresh section 2026-12-25)
         'parcel' => '#7C3AED',   // purple
         'hotels' => '#0284C7',   // sky blue (Hotels 2026-11-12)
         // Owner 2026-11-22: own colours for the newer businesses too (homepage doors and the businesses bar).
@@ -70,6 +71,7 @@ class ModuleTheme
             str_starts_with($route, 'customer.food.') => 'food',
             str_starts_with($route, 'customer.hotels.') => 'hotels',
             str_starts_with($route, 'customer.shop.') => 'shop',
+            str_starts_with($route, 'customer.fresh.') => 'fresh',
             str_starts_with($route, 'customer.parcels.'), $route === 'customer.city.parcel' => 'parcel',
             str_starts_with($route, 'customer.services.'), str_starts_with($route, 'customer.categories.'),
             in_array($route, ['customer.city.services', 'customer.city.item', 'customer.city.legacy'], true) => 'services',

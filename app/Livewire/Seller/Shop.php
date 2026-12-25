@@ -51,6 +51,8 @@ class Shop extends Component
     /** Shop types (owner 2026-12-06, App\Support\ShopTypes): what the shop sells, and a pharmacy's drug licence number. */
     public string $shopType = '';
     public string $drugLicence = '';
+    /** Fresh section (2026-12-25): the shop's own word, shown to customers as such. */
+    public bool $halal = false;
 
     /** Food F1 (restaurants only). */
     public string $fssai = '';
@@ -82,8 +84,9 @@ class Shop extends Component
         $this->pan = (string) $store->pan;
         $this->shopType = (string) $store->shop_type;
         $this->drugLicence = (string) $store->drug_licence;
+        $this->fssai = (string) $store->fssai_number;
+        $this->halal = (bool) $store->is_halal;
         if ($store->isRestaurant()) {
-            $this->fssai = (string) $store->fssai_number;
             $this->cuisines = $store->cuisineList();
             $this->costForTwo = $store->cost_for_two !== null ? (string) (float) $store->cost_for_two : '';
             $this->packagingCharge = (float) $store->packaging_charge > 0 ? (string) (float) $store->packaging_charge : '';
@@ -158,6 +161,9 @@ class Shop extends Component
 
         if ($store->isRestaurant()) {
             $this->validateRestaurant($store);
+        } elseif (\App\Support\Fresh::isKind($this->shopType)) {
+            $this->fssai = preg_replace('/\s+/', '', $this->fssai);
+            $this->validate(['fssai' => ['nullable', 'regex:/^\d{14}$/']], ['fssai.regex' => 'The FSSAI number is 14 digits.']);
         }
 
         // A pin moved outside every zone would send riders to the wrong place; keep the shop where it was.
@@ -182,6 +188,10 @@ class Shop extends Component
         ];
         if (! $store->isRestaurant()) {
             $fields['shop_type'] = $this->shopType ?: null;
+            if (\App\Support\Fresh::isKind($this->shopType)) {
+                $fields['fssai_number'] = $this->fssai ?: null;
+                $fields['is_halal'] = $this->shopType === 'meat' && $this->halal;
+            }
             $fields['drug_licence'] = ($this->shopType === 'pharmacy' ? strtoupper(trim($this->drugLicence)) : '') ?: null;
         }
         if ($this->logo) {

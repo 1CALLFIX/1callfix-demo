@@ -4,6 +4,8 @@
             <h1 class="text-2xl font-bold">{{ $pageTitle }}</h1>
             @if ($pageTitle === 'Food Settings')
                 <p class="text-sm text-gray-500">Restaurant rules, kitchen timing and order acceptance for Food delivery. Order timings, rider pay, commission and tax are shared with the shop: set them on <a href="{{ route('admin.marketplace-orders.settings') }}" class="underline">Shop Settings</a>. Switch Food on or off per location on the <a href="{{ route('admin.modules.index') }}" class="underline">Modules</a> screen.</p>
+            @elseif ($pageTitle === 'Fresh Settings')
+                <p class="text-sm text-gray-500">Vegetables, fruits, meat, fish and eggs from local shops. The first switch turns the whole Fresh section on or off. Choose a franchise or zone below to switch it for one area only.</p>
             @elseif ($pageTitle === 'Hotel Settings')
                 <p class="text-sm text-gray-500">Hotel sign-ups, booking, payment, cancellation and GST rules for Hotels. Switch Hotels on or off per location on the <a href="{{ route('admin.modules.index') }}" class="underline">Modules</a> screen.</p>
             @elseif ($pageTitle === 'Rental Settings')
@@ -16,7 +18,9 @@
                 <p class="text-sm text-gray-500">Seller sign-ups, order timings and rider pay for the shop (Commerce). Switch the shop on or off per location on the <a href="{{ route('admin.modules.index') }}" class="underline">Modules</a> screen.</p>
             @endif
         </div>
-        @if ($pageTitle === 'Hotel Settings')
+        @if ($pageTitle === 'Fresh Settings')
+            <a href="{{ route('admin.stores.index') }}" class="text-sm underline">Stores →</a>
+        @elseif ($pageTitle === 'Hotel Settings')
             <a href="{{ route('admin.hotel-reservations.index') }}" class="text-sm underline">Hotel Reservations →</a>
         @elseif ($pageTitle === 'Event Settings')
             <a href="{{ route('admin.events.index') }}" class="text-sm underline">Events & organisers →</a>

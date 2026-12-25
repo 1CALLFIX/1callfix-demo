@@ -93,6 +93,12 @@ class MarketplaceOrder extends Model implements Orderable
         return (float) $this->discount_amount > 0 || (float) $this->coupon_discount_amount > 0 || ! empty($this->coupon_code);
     }
 
+    /** Fresh section (2026-12-25): an order from a meat, fish, fruit or vegetable shop (problems in minutes, nothing sent back). */
+    public function isFresh(): bool
+    {
+        return ! $this->isFood() && (bool) $this->store?->isFreshShop();
+    }
+
     public function isFood(): bool
     {
         return $this->module === Modules::FOOD;

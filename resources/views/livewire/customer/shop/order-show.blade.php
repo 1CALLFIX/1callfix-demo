@@ -191,7 +191,7 @@
 
             {{-- E-commerce Phase 3b: returns — damaged or wrong item, within the return window.
                  Food F4: the same section reports a problem with a food order (nothing comes back). --}}
-            @php $rk = $order->isFood() ? 'food.issue.' : 'shop_order.return.'; @endphp
+            @php $rk = $order->isFood() ? 'food.issue.' : ($order->isFresh() ? 'fresh.issue.' : 'shop_order.return.'); @endphp
             <section class="mt-4 rounded-3xl border border-slate-200 bg-white p-4 text-sm sm:p-5" data-testid="problem-section">
                 @if ($returnRow)
                     @php
@@ -221,7 +221,7 @@
                         <form wire:submit="requestReturn" class="space-y-3">
                             <h2 class="font-semibold">{{ $t($rk.'link') }}</h2>
                             <div class="flex flex-wrap gap-2">
-                                @foreach ($order->isFood() ? \App\Models\MarketplaceReturn::FOOD_REASONS : \App\Models\MarketplaceReturn::REASONS as $value => $label)
+                                @foreach (\App\Models\MarketplaceReturn::reasonsFor($order) as $value => $label)
                                     <label @class(['cursor-pointer rounded-xl border px-3 py-2', 'border-blue-600 bg-blue-50' => $returnReason === $value, 'border-slate-300' => $returnReason !== $value])>
                                         <input type="radio" wire:model.live="returnReason" value="{{ $value }}" class="sr-only"> {{ $t($rk.'reason.'.$value) }}
                                     </label>

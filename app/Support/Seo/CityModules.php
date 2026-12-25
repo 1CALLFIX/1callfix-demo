@@ -19,7 +19,7 @@ use App\Support\Modules;
 final class CityModules
 {
     /** Second segments with a page today. */
-    public const LIVE_SEGMENTS = ['services', 'shop', 'parcel', 'food', 'hotels', 'events', 'halls', 'rentals', 'property', 'vehicles', 'rent', 'second-hand', 'property-for-sale'];
+    public const LIVE_SEGMENTS = ['services', 'shop', 'parcel', 'food', 'hotels', 'events', 'halls', 'rentals', 'property', 'vehicles', 'rent', 'second-hand', 'property-for-sale', 'fresh'];
 
     /** Other words people type for a live page: 301 to it, query string kept (Second-hand 2026-11-19: /used; Property for sale 2026-12-12). */
     public const ALIAS_SEGMENTS = ['used' => 'second-hand', 'real-estate' => 'property-for-sale', 'plots' => 'property-for-sale', 'land-for-sale' => 'property-for-sale'];
@@ -125,6 +125,34 @@ final class CityModules
     public static function propertySaleLiveIn(City $city): bool
     {
         return self::propertySaleScopesIn($city)['live'];
+    }
+
+    /**
+     * Fresh (2026-12-25): where its main switch, and one more Fresh switch when given ($want '0' = where that one is off), are
+     * on. Fresh sells through the shop, so the shop must be live in the city too.
+     *
+     * @return array{zones: list<int>, franchises: list<int>, live: bool}
+     */
+    public static function freshScopesIn(City $city, ?string $also = null, string $want = '1'): array
+    {
+        if (! self::shopLiveIn($city)) {
+            return ['zones' => [], 'franchises' => [], 'live' => false];
+        }
+
+        return self::scopesIn($city, fn (array $scope) => \App\Support\FreshSettings::on('fresh.enabled', $scope)
+            && ($also === null || \App\Support\FreshSettings::on($also, $scope) === ($want === '1')));
+    }
+
+    /** /{city}/fresh opens when Fresh is on in at least one zone of the city. */
+    public static function freshLiveIn(City $city): bool
+    {
+        return self::freshScopesIn($city)['live'];
+    }
+
+    /** Keep only shops whose own zone has Fresh (and the given switch) on. */
+    public static function whereFreshOn(\Illuminate\Database\Eloquent\Builder $query, City $city, ?string $also = null): \Illuminate\Database\Eloquent\Builder
+    {
+        return self::whereScopes($query, self::freshScopesIn($city, $also));
     }
 
     /** Keep only posts whose own zone has Property for sale on. */

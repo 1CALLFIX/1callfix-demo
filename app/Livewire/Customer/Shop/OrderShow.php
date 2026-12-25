@@ -140,7 +140,7 @@ class OrderShow extends Component
         $food = $this->order->isFood();
         $photoNeeded = ! $food || $returns->foodPhotoRequired($this->order);
         $this->validate([
-            'returnReason' => ['required', 'in:'.implode(',', array_keys($food ? \App\Models\MarketplaceReturn::FOOD_REASONS : \App\Models\MarketplaceReturn::REASONS))],
+            'returnReason' => ['required', 'in:'.implode(',', array_keys(\App\Models\MarketplaceReturn::reasonsFor($this->order)))],
             'returnDescription' => ['required', 'string', 'min:10', 'max:1000'],
             'returnQty' => ['array'],
             'returnQty.*' => ['nullable', 'integer', 'min:0', 'max:1000'],
@@ -172,7 +172,7 @@ class OrderShow extends Component
             return;
         }
         $this->reset('returning', 'returnDescription', 'returnQty', 'returnPhotos');
-        $this->flash = \App\Support\SiteText::get($food ? 'food.issue.sent' : 'shop_order.msg.return_sent');
+        $this->flash = \App\Support\SiteText::get($food ? 'food.issue.sent' : ($this->order->isFresh() ? 'fresh.issue.sent' : 'shop_order.msg.return_sent'));
         $this->flashType = 'success';
     }
 
@@ -257,7 +257,7 @@ class OrderShow extends Component
             'returnRow' => \App\Models\MarketplaceReturn::where('marketplace_order_id', $this->order->id)->latest('id')->first(),
             // Food F4: a food order has no return; the same section reports a problem within the Food Settings window.
             'canReturn' => app(\App\Services\Marketplace\MarketplaceReturnService::class)->cannotRequest($this->order, auth()->id()) === null,
-            'foodIssueMinutes' => $this->order->isFood() ? app(\App\Services\Marketplace\MarketplaceReturnService::class)->foodWindowMinutes($this->order) : null,
+            'foodIssueMinutes' => $this->order->isFresh() ? \App\Services\Marketplace\MarketplaceReturnService::freshWindowMinutes($this->order) : ($this->order->isFood() ? app(\App\Services\Marketplace\MarketplaceReturnService::class)->foodWindowMinutes($this->order) : null),
             'foodPhotoNeeded' => $this->order->isFood() && app(\App\Services\Marketplace\MarketplaceReturnService::class)->foodPhotoRequired($this->order),
             'foodPaused' => $this->order->isFood() && $this->order->customer_id === auth()->id()
                 && app(\App\Services\Marketplace\MarketplaceReturnService::class)->foodReportingPaused($this->order),

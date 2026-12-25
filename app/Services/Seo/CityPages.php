@@ -53,6 +53,13 @@ class CityPages
         return $this->servicesIndexable($city) || $this->shopIndexable($city) || $this->parcelIndexable($city) || $this->foodIndexable($city);
     }
 
+    /** Fresh section (2026-12-25): real when Fresh is on and a real (never a test) shop has something in it. */
+    public function freshIndexable(City $city): bool
+    {
+        return $this->cityIsPublic($city) && CityModules::freshLiveIn($city) && collect(array_keys(\App\Support\Fresh::TABS))
+            ->contains(fn ($tab) => \App\Support\Fresh::products($city, $tab)->whereIn('store_id', $this->realStores($city)->select('stores.id'))->exists());
+    }
+
     /** Food F3: the city's food page is real when Food is on there and a real restaurant has a dish. */
     public function foodIndexable(City $city): bool
     {

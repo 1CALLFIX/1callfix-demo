@@ -18,7 +18,7 @@ final class PageClassifier
         'customer.services.index' => 'service', 'customer.offers' => 'service', 'customer.categories.index' => 'service',
         'customer.city.services' => 'service',
         'customer.city.parcel' => 'parcel',
-        'customer.shop.home' => 'shop',
+        'customer.shop.home' => 'shop', 'customer.fresh.home' => 'shop',
         'customer.food.home' => 'food',
         'customer.hotels.home' => 'hotel',
         'customer.events.home' => 'events',

@@ -531,6 +531,10 @@ Route::get('/{city}/shop', \App\Livewire\Customer\Shop\Home::class)->where('city
 Route::get('/{city}/shop/{storeSlug}', \App\Livewire\Customer\Shop\StoreShow::class)->where(['city' => $cityPattern, 'storeSlug' => '[A-Za-z0-9_-]+'])->middleware('page.cache')->name('customer.shop.store');
 Route::get('/{city}/shop/{storeSlug}/{productSlug}', \App\Livewire\Customer\Shop\ProductShow::class)->where(['city' => $cityPattern, 'storeSlug' => '[A-Za-z0-9_-]+', 'productSlug' => '[A-Za-z0-9_-]+'])->middleware('page.cache')->name('customer.shop.product');
 
+// Fresh section (2026-12-25): /{city}/fresh, vegetables, fruits, meat, fish and eggs from the city's shops. An item's own page is
+// the shop's (/{city}/shop/{shop}/{product}). 404 unless Super Admin has Fresh on in some zone of the city (Fresh Settings).
+Route::get('/{city}/fresh', \App\Livewire\Customer\Fresh\Home::class)->where('city', $cityPattern)->middleware('page.cache')->name('customer.fresh.home');
+
 // Food F3: restaurants, city-prefixed like the shop (/{city}/food, /{city}/food/{restaurant}). 404 while Food is off for
 // that city (Admin → Modules). The cart, checkout and orders are the shop's (/cart, /shop/checkout, /shop/orders).
 Route::get('/{city}/food', \App\Livewire\Customer\Food\Home::class)->where('city', $cityPattern)->middleware('page.cache')->name('customer.food.home');

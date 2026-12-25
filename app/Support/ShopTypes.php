@@ -27,6 +27,21 @@ final class ShopTypes
             'example' => 'Aashirvaad atta, 5 kg, 250 rupees, 10 pieces',
             'categories' => ['Grocery'],
         ],
+        // Fresh section (owner 2026-12-25): offered only while Fresh Settings → "Fresh shops can join" is on.
+        'meat' => [
+            'label' => 'Meat, chicken & fish', 'te' => 'మాంసం, చికెన్, చేపలు', 'icon' => '🥩', 'colour' => 'red',
+            'fields' => ['name', 'fresh_tab', 'packs', 'price', 'stock'],
+            'example' => 'Mutton curry cut, 900 rupees a kg',
+            'categories' => ['Meat'],
+            'closed_unless' => 'fresh.shops_can_join',
+        ],
+        'produce' => [
+            'label' => 'Fruits & vegetables', 'te' => 'పండ్లు, కూరగాయలు', 'icon' => '🥕', 'colour' => 'lime',
+            'fields' => ['name', 'fresh_tab', 'packs', 'price', 'stock'],
+            'example' => 'Tomato, 40 rupees a kg',
+            'categories' => ['Vegetables'],
+            'closed_unless' => 'fresh.shops_can_join',
+        ],
         'clothing' => [
             'label' => 'Clothing & footwear', 'te' => 'బట్టలు', 'icon' => '👕', 'colour' => 'pink',
             'fields' => ['name', 'sizes', 'colours', 'price', 'stock'],
@@ -97,6 +112,10 @@ final class ShopTypes
     {
         $switch = self::TYPES[$type]['closed_unless'] ?? null;
 
+        if ($switch !== null && str_starts_with($switch, 'fresh.')) {
+            return FreshSettings::on($switch);
+        }
+
         return $switch === null || MarketplaceSettings::on($switch);
     }
 
@@ -112,6 +131,10 @@ final class ShopTypes
         $names = self::get(self::of($store))['categories'];
         if ($names === []) {
             return null;
+        }
+
+        if (Fresh::isKind($store->shop_type)) {
+            return MarketplaceCategory::query()->where('is_active', true)->where('fresh_tab', Fresh::KINDS[$store->shop_type][0])->value('id');
         }
 
         return MarketplaceCategory::query()->where('module', $store->module)->where('is_active', true)->whereNull('parent_id')

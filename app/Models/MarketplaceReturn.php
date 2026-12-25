@@ -34,6 +34,19 @@ class MarketplaceReturn extends Model
 
     public const REASONS = ['damaged' => 'Damaged', 'wrong_item' => 'Wrong item'];
 
+    /** Fresh section (2026-12-25): a problem with a fresh order (nothing comes back). Customer words: SiteText fresh.issue.reason.*. */
+    public const FRESH_REASONS = ['not_fresh' => 'Not fresh', 'wrong_item' => 'Wrong item', 'damaged' => 'Damaged', 'missing' => 'Item missing'];
+
+    /** The reasons a customer can pick for this order. @return array<string, string> */
+    public static function reasonsFor(?MarketplaceOrder $order): array
+    {
+        return match (true) {
+            (bool) $order?->isFood() => self::FOOD_REASONS,
+            (bool) $order?->isFresh() => self::FRESH_REASONS,
+            default => self::REASONS,
+        };
+    }
+
     /** Food F4: a problem with a food order (nothing comes back). Customer words: SiteText food.issue.reason.*. */
     public const FOOD_REASONS = ['missing' => 'Item missing', 'wrong_item' => 'Wrong item', 'spilled' => 'Spilled or damaged', 'quality' => 'Poor quality'];
 

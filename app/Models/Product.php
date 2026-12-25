@@ -83,6 +83,10 @@ class Product extends Model
     protected static function booted(): void
     {
         static::saved(function (Product $product) {
+            // Fresh (2026-12-25): one price for 1 kg / 1 piece rules every pack, wherever the price was changed.
+            if (! $product->wasRecentlyCreated && $product->wasChanged('price') && ! empty($product->option_names)) {
+                \App\Support\Fresh::reprice($product);
+            }
             if ($product->is_approved && $product->is_active && ($product->wasRecentlyCreated || $product->wasChanged(['is_approved', 'is_active']))) {
                 $store = Store::query()->whereKey($product->store_id)->whereNotNull('field_associate_id')->whereNotNull('approved_at')->first();
                 if ($store) {

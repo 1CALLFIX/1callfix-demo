@@ -53,7 +53,7 @@ class ShopSubCategoriesTest extends TestCase
         $phones = MarketplaceCategory::create(['module' => 'commerce', 'parent_id' => $b->id, 'name' => 'Accessories', 'slug' => 'acc', 'is_active' => true]);
         $tops = MarketplaceCategory::create(['module' => 'commerce', 'parent_id' => $a->id, 'name' => 'Topwear', 'slug' => 'top', 'is_active' => true]);
 
-        $sorted = MarketplaceCategory::query()->orderBy('name')->get();
+        $sorted = MarketplaceCategory::query()->whereNull('fresh_tab')->orderBy('name')->get();
         $this->assertSame(['Clothing', 'Topwear', 'Electronics', 'Accessories'], MarketplaceCategory::grouped($sorted)->pluck('name')->all());
     }
 }

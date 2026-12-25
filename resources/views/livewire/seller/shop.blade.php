@@ -147,6 +147,25 @@
             <p class="mt-2 text-xs text-slate-500">The delivery fee goes to the rider. Free delivery applies to online payments only; cash orders always pay the fee.</p>
         </x-ui.card>
 
+        @if (\App\Support\Fresh::isKind($shopType))
+            {{-- Fresh section (2026-12-25): what a meat, fish, fruit or vegetable shop adds, and nothing more. --}}
+            <x-ui.card data-testid="fresh-details">
+                <h2 class="text-sm font-semibold">🌿 Fresh shop</h2>
+                <label class="mt-3 block text-sm">
+                    <span class="font-medium">FSSAI number</span>
+                    <input type="text" inputmode="numeric" maxlength="14" wire:model="fssai" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" placeholder="14 digits">
+                    <span class="text-xs text-slate-500">On your FSSAI registration or licence paper. A small shop needs only the basic registration.</span>
+                    @error('fssai') <span class="block text-sm text-red-700">{{ $message }}</span> @enderror
+                </label>
+                @if ($shopType === 'meat')
+                    <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-300 px-3 text-sm has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50">
+                        <input type="checkbox" wire:model="halal" class="h-5 w-5 rounded" data-testid="halal"> <span class="font-medium">All our meat is halal</span>
+                    </label>
+                    <p class="mt-1 text-xs text-slate-500">Customers see “Halal, as told by the shop”. Tick it only when it is true for everything you sell.</p>
+                @endif
+            </x-ui.card>
+        @endif
+
         @if ($store->isRestaurant())
             {{-- Food F1: restaurant details. The lists and limits come from Admin → Food Settings. --}}
             <x-ui.card>

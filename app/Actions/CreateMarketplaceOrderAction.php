@@ -53,6 +53,10 @@ class CreateMarketplaceOrderAction
         if (! $store->isSellable()) {
             throw new \RuntimeException('This store is not taking orders.');
         }
+        // Fresh (2026-12-25): switched off here by Super Admin, or its FSSAI number is missing.
+        if (\App\Support\Fresh::blocks($store)) {
+            throw new \RuntimeException('This store is not taking orders.');
+        }
         if (! $store->is_open) {
             throw new \RuntimeException('This store is closed right now.');
         }

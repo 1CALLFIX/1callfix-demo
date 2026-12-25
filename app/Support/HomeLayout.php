@@ -56,6 +56,8 @@ final class HomeLayout
         'doors' => 'Explore doors (Services / Parcel / Shop)',
         'categories' => 'Category icons',
         'hero_banner' => 'Top banner',
+        // Fresh section (2026-12-25): drawn only where Fresh is on and ready for Home (Admin → Fresh Settings).
+        'fresh' => 'Fresh for your kitchen (vegetables, fruits, meat, fish, eggs)',
         'parcel_card' => 'Send a parcel card',
         'module_cards' => 'Business cards (each business with its icons and offer line)',
         'new' => 'New & noteworthy',

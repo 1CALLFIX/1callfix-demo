@@ -197,7 +197,8 @@
     <div class="space-y-2">
         @forelse ($products as $p)
             <x-ui.card class="!p-3" wire:key="product-{{ $p->id }}">
-                <div class="flex items-center gap-3">
+                {{-- Phone: the name and price get the full row, stock and buttons sit below (2026-12-25; names were squeezed out). --}}
+                <div class="flex flex-wrap items-center gap-3 sm:flex-nowrap">
                     @if ($url = ($p->image_urls[0] ?? null))
                         <img src="{{ $url }}" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover">
                     @else
@@ -208,6 +209,7 @@
                         <p class="text-sm text-slate-600">
                             {{ $currencySymbol }}{{ number_format($p->effective_price, 2) }}
                             @if ($p->discount_percent)<span class="text-xs text-slate-400 line-through">{{ $currencySymbol }}{{ number_format((float) $p->price, 2) }}</span>@endif
+                            @if ($by = \App\Support\Fresh::soldBy($p)) {{ $by === 'piece' ? 'for 1 piece' : 'for 1 kg' }}@endif
                             @if ($p->category) · {{ $p->category->name }}@endif
                             @if ($p->unitLabel()) · {{ $p->unitLabel() }}@endif
                         </p>
@@ -232,7 +234,7 @@
                             @endif
                         @endif
                     </div>
-                    <div class="flex shrink-0 flex-col items-end gap-1">
+                    <div class="flex w-full shrink-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end sm:gap-1">
                         @if ($isRestaurant)
                             <button type="button" wire:click="toggleSoldOut({{ $p->id }})" @class(['min-h-9 rounded-full border px-3 text-xs font-semibold',
                                 'border-red-300 bg-red-50 text-red-800' => $p->isSoldOutNow(), 'border-slate-300 text-slate-700' => ! $p->isSoldOutNow()])>{{ $p->isSoldOutNow() ? 'Sold out — make available' : 'Sold out today' }}</button>

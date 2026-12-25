@@ -77,6 +77,9 @@ class MarketplaceReturnService
         if ($order->isFood()) {
             return $this->cannotReportFood($order);
         }
+        if ($order->isFresh()) {
+            return $this->cannotReportFresh($order);
+        }
         if ($order->status !== 'completed' || ! $order->completed_at) {
             return 'A return can be asked for once the order is delivered or collected.';
         }
@@ -89,6 +92,27 @@ class MarketplaceReturnService
         }
 
         return null;
+    }
+
+    /** Fresh section (2026-12-25): like food, a problem is reported within minutes of delivery (Fresh Settings). */
+    private function cannotReportFresh(MarketplaceOrder $order): ?string
+    {
+        if ($order->status !== 'completed' || ! $order->completed_at) {
+            return SiteText::get('fresh.issue.not_yet');
+        }
+        if ($order->completed_at->copy()->addMinutes(self::freshWindowMinutes($order))->isPast()) {
+            return SiteText::get('fresh.issue.closed');
+        }
+        if (MarketplaceReturn::where('marketplace_order_id', $order->id)->where('status', '!=', MarketplaceReturn::DECLINED)->exists()) {
+            return SiteText::get('fresh.issue.already');
+        }
+
+        return null;
+    }
+
+    public static function freshWindowMinutes(MarketplaceOrder $order): int
+    {
+        return max(1, (int) \App\Support\FreshSettings::get('fresh.problem_window_minutes', $order->store?->settingsScope() ?? []));
     }
 
     /** Food F4: why a problem cannot be reported on this food order now, or null. */
@@ -144,8 +168,8 @@ class MarketplaceReturnService
             throw new \RuntimeException($why);
         }
         $food = $order->isFood();
-        if (! array_key_exists($reason, $food ? MarketplaceReturn::FOOD_REASONS : MarketplaceReturn::REASONS)) {
-            throw new \RuntimeException($food ? SiteText::get('food.issue.pick_reason') : 'Returns are for damaged or wrong items only.');
+        if (! array_key_exists($reason, MarketplaceReturn::reasonsFor($order))) {
+            throw new \RuntimeException($food || $order->isFresh() ? SiteText::get('food.issue.pick_reason') : 'Returns are for damaged or wrong items only.');
         }
         if ($photoPaths === [] && (! $food || $this->foodPhotoRequired($order))) {
             throw new \RuntimeException($food ? SiteText::get('food.issue.photo_needed') : 'Add at least one photo of the item.');
@@ -332,6 +356,21 @@ class MarketplaceReturnService
             $order = MarketplaceOrder::find($r->marketplace_order_id);
             if ($order?->isFood()) {
                 return $this->decideFood($r, $order, $admin, $accept, $note, $fault);
+            }
+
+            if ($accept && $order?->isFresh()) {
+                // Fresh food never goes back to the shop: accepting opens the refund, which still needs its own request and
+                // approval (manual money approval model). It comes out of the shop's held earnings, like a shop return.
+                $r->status = MarketplaceReturn::RECEIVED;
+                $r->received_at = now();
+                $r->refund_status = MarketplaceReturn::REFUND_AWAITING_REQUEST;
+                $r->decided_by_id = $admin->id;
+                $r->decision_note = $note;
+                $r->decided_at = now();
+                $r->save();
+                ActivityLogger::logModel($admin, $r, "Fresh problem accepted (#{$r->id})", ['note' => $note, 'amount' => $r->refund_amount]);
+
+                return ['ok' => true, 'message' => 'Problem accepted. Nothing is sent back. Next: request the refund.'];
             }
 
             $r->status = $accept ? MarketplaceReturn::ACCEPTED : MarketplaceReturn::DECLINED;

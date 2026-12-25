@@ -40,6 +40,7 @@ final class HomeDoors
         'services' => [1, 'images/home/door-services.svg'],
         'parcel' => [2, 'images/home/door-parcel.svg'],
         'shop' => [3, 'images/home/door-shop.svg'],
+        'fresh' => [3, 'images/home/door-fresh.svg'], // Fresh section (2026-12-25): right after Shop
         'food' => [4, 'images/home/door-food.svg'], // Food F3
         'hotels' => [5, 'images/home/door-hotels.svg'], // Hotels (2026-11-12)
         'events' => [6, 'images/home/door-events.svg'], // Events E2 (2026-11-13)
@@ -155,7 +156,9 @@ final class HomeDoors
                 'badge' => self::badge(isset($info['count']) ? (int) $info['count'] : null),
             ];
         }
-        usort($doors, fn ($a, $b) => [$a['order'], $a['key']] <=> [$b['order'], $b['key']]);
+        // Same number: by name, as always; Fresh goes right after Shop (both start at 3).
+        $name = fn (array $d) => $d['key'] === 'fresh' ? 'shop+' : $d['key'];
+        usort($doors, fn ($a, $b) => [$a['order'], $name($a)] <=> [$b['order'], $name($b)]);
 
         return $doors;
     }

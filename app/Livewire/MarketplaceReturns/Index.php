@@ -81,7 +81,7 @@ class Index extends Component
     public function render(MarketplaceReturnService $service)
     {
         $query = $service->visibleTo(MarketplaceReturn::query(), auth()->user())
-            ->with(['order:id,code,module,payment_method,total_amount', 'store:id,name', 'customer:id,name', 'franchise:id,name', 'deliveryWorker.user:id,name']);
+            ->with(['order:id,code,module,store_id,payment_method,total_amount', 'order.store:id,shop_type', 'store:id,name', 'customer:id,name', 'franchise:id,name', 'deliveryWorker.user:id,name']);
         $query = match ($this->statusFilter) {
             'food' => $query->whereIn('status', MarketplaceReturn::OPEN)->whereHas('order', fn ($q) => $q->where('module', \App\Support\Modules::FOOD)),
             'open' => $query->whereIn('status', MarketplaceReturn::OPEN),

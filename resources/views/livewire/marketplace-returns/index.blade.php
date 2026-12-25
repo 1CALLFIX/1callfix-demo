@@ -31,7 +31,7 @@
                     <td class="px-4 py-2">{{ $r->order?->code }}<span class="block text-xs text-gray-500">{{ $r->store?->name }} · {{ ucfirst($r->order?->payment_method ?? '') }}</span></td>
                     <td class="px-4 py-2">{{ $r->franchise?->name ?? 'HQ' }}</td>
                     @php $isFood = $r->order?->module === \App\Support\Modules::FOOD; @endphp
-                    <td class="px-4 py-2">@if ($isFood)<x-ui.badge color="amber">Food</x-ui.badge> @endif{{ ($isFood ? \App\Models\MarketplaceReturn::FOOD_REASONS : \App\Models\MarketplaceReturn::REASONS)[$r->reason] ?? $r->reason }}
+                    <td class="px-4 py-2">@if ($isFood)<x-ui.badge color="amber">Food</x-ui.badge> @endif@if ($r->order?->isFresh())<x-ui.badge color="green">Fresh</x-ui.badge> @endif{{ \App\Models\MarketplaceReturn::reasonsFor($r->order)[$r->reason] ?? $r->reason }}
                         @if ($r->fault)<span class="block text-xs font-medium text-gray-700">{{ \App\Models\MarketplaceReturn::FAULTS[$r->fault] ?? $r->fault }}@if ($r->restaurant_paid !== null) · restaurant ₹{{ number_format((float) $r->restaurant_paid, 2) }}, platform ₹{{ number_format((float) $r->platform_paid, 2) }}@endif</span>@endif
                         @if ($isFood && ($answer = $r->restaurantAnswer()))
                             <span @class(['block text-xs font-medium', 'text-red-700' => $answer === 'disputed', 'text-gray-700' => $answer !== 'disputed'])>Restaurant: {{ ['agreed' => 'agrees', 'disputed' => 'disputes', 'no_reply' => 'no answer in time (counts as agree)', 'waiting' => 'can answer until '.$r->respondByLocal()][$answer] }}@if ($r->restaurant_note) — "{{ $r->restaurant_note }}"@endif</span>
@@ -42,7 +42,7 @@
                     </td>
                     <td class="px-4 py-2 text-right tabular-nums">₹{{ number_format((float) $r->refund_amount, 2) }}<span class="block text-xs text-gray-500">to {{ $r->refund_destination === 'original' ? 'original method' : 'wallet' }}</span></td>
                     <td class="px-4 py-2">
-                        <x-ui.badge :color="$r->status === 'refunded' ? 'green' : ($r->status === 'declined' ? 'gray' : 'amber')">{{ $isFood && $r->status === 'received' ? 'Accepted' : ucfirst($r->status) }}</x-ui.badge>
+                        <x-ui.badge :color="$r->status === 'refunded' ? 'green' : ($r->status === 'declined' ? 'gray' : 'amber')">{{ ($isFood || $r->order?->isFresh()) && $r->status === 'received' ? 'Accepted' : ucfirst($r->status) }}</x-ui.badge>
                         @if ($r->refund_status)<span class="block text-xs text-gray-500">Refund: {{ str_replace('_', ' ', $r->refund_status) }}</span>@endif
                         @if ($r->pickup_status)<span class="block text-xs text-gray-500">Rider pickup: {{ ['open' => 'waiting for a rider', 'assigned' => 'rider going to the customer', 'picked' => 'rider bringing it to the shop', 'dropped' => 'done', 'cancelled' => 'withdrawn'][$r->pickup_status] ?? $r->pickup_status }}</span>@endif
                         @if ($r->escalation_level > 0)<span class="block text-xs font-semibold text-red-700">Escalated to level {{ $r->escalation_level }}</span>@endif

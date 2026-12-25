@@ -100,6 +100,36 @@
                 </fieldset>
             @endunless
             @break
+        @case('fresh_tab')
+            {{-- Fresh (2026-12-25): tap what it is; decides the Fresh tab it shows in. --}}
+            <fieldset class="block text-sm sm:col-span-2" wire:key="f-fresh-tab">
+                <legend class="font-medium">{!! $num(++$step) !!}What is it?</legend>
+                <div class="mt-1 flex flex-wrap gap-2">
+                    @foreach ($categories as $c)
+                        <label class="{{ $chip }}"><input type="radio" wire:model="categoryId" value="{{ $c->id }}" class="sr-only"> {{ \App\Support\Fresh::TABS[$c->fresh_tab]['icon'] ?? '' }} {{ $c->name }}</label>
+                    @endforeach
+                </div>
+                @error('categoryId') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
+            </fieldset>
+            @break
+        @case('packs')
+            @unless ($editingId)
+                <fieldset class="block text-sm sm:col-span-2" wire:key="f-packs">
+                    <legend class="font-medium">{!! $num(++$step) !!}How do you sell it?</legend>
+                    <div class="mt-1 flex flex-wrap gap-2">
+                        <label class="{{ $chip }}"><input type="radio" wire:model.live="sellBy" value="weight" class="sr-only"> ⚖️ By weight</label>
+                        <label class="{{ $chip }}"><input type="radio" wire:model.live="sellBy" value="piece" class="sr-only"> 🔢 By the piece</label>
+                    </div>
+                    <p class="mt-3 text-slate-600">{{ $sellBy === 'piece' ? 'Tap how many together' : 'Tap the weights you sell' }}</p>
+                    <div class="mt-1 flex flex-wrap gap-2" wire:key="packs-{{ $sellBy }}">
+                        @foreach (array_keys(\App\Support\Fresh::PACKS[$sellBy]['values'] ?? []) as $p)
+                            <label class="{{ $chip }}" wire:key="pack-{{ $p }}"><input type="checkbox" wire:model="packs" value="{{ $p }}" class="sr-only"> {{ $p }}</label>
+                        @endforeach
+                    </div>
+                    @error('packs') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
+                </fieldset>
+            @endunless
+            @break
         @case('category')
             <label class="block text-sm" wire:key="f-category">
                 <span class="font-medium">{!! $num(++$step) !!}Category</span>
@@ -121,8 +151,9 @@
             @break
         @case('price')
             <label class="block text-sm" wire:key="f-price">
-                <span class="font-medium">{!! $num(++$step) !!}Price ({{ $currencySymbol }})</span>
+                <span class="font-medium">{!! $num(++$step) !!}@if (in_array('packs', $essential, true)) Price for {{ $sellBy === 'piece' ? '1 piece' : '1 kg' }} ({{ $currencySymbol }}) @else Price ({{ $currencySymbol }}) @endif</span>
                 <input type="text" inputmode="decimal" wire:model="price" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base">
+                @if (in_array('packs', $essential, true))<span class="block text-xs text-slate-500">We work out the price of every pack from this.{{ $editingId ? ' Changing it changes all of them.' : '' }}</span>@endif
                 @error('price') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
             </label>
             @break
@@ -134,7 +165,7 @@
                 </div>
             @else
                 <label class="block text-sm" wire:key="f-stock">
-                    <span class="font-medium">{!! $num(++$step) !!}<span class="qf-one">In stock</span><span class="qf-each">How many of each size / colour</span></span>
+                    <span class="font-medium">{!! $num(++$step) !!}<span class="qf-one">{{ in_array('packs', $essential, true) ? 'How many packs of each today' : 'In stock' }}</span><span class="qf-each">How many of each size / colour</span></span>
                     <input type="text" inputmode="numeric" wire:model="stock" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base">
                     @error('stock') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
                 </label>
@@ -160,7 +191,7 @@
             @error('description') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
         </label>
         <div class="sm:col-span-2">@include('livewire.products.partials.details-fields')</div>
-        @unless (in_array('category', $essential, true))
+        @unless (in_array('category', $essential, true) || in_array('fresh_tab', $essential, true))
             <label class="block">
                 <span class="font-medium">Category</span>
                 <select wire:model="categoryId" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base">

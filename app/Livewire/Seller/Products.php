@@ -48,7 +48,7 @@ class Products extends Component
     {
         $store = $this->shop();
         $restaurant = $store->isRestaurant();
-        $categories = MarketplaceCategory::with('parent:id,name')->where('module', $store->module)->where('is_active', true)->get(['id', 'name', 'parent_id'])
+        $categories = \App\Support\Fresh::offeredTo(MarketplaceCategory::with('parent:id,name')->where('module', $store->module)->where('is_active', true), $store)->get(['id', 'name', 'parent_id'])
             ->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name.' › ' : '').$c->name])->all();
         $fields = [
             'name' => ['prop' => 'name', 'label' => 'Name', 'type' => 'text', 'main' => true, 'max' => 150,
@@ -81,6 +81,11 @@ class Products extends Component
                 $units = ShopTypes::units($type);
                 $fields['unit_value'] = ['prop' => 'unitValue', 'label' => 'Size', 'type' => 'number', 'hint' => 'The amount in one pack (5 for "5 kg")'];
                 $fields['unit'] = ['prop' => 'unit', 'label' => 'Unit', 'type' => 'choice', 'options' => array_combine($units, $units), 'hint' => 'The unit of that amount'];
+            }
+            // Fresh (2026-12-25): the price said is for 1 kg or 1 piece; each pack's price is worked out from it.
+            if (ShopTypes::has($type, 'packs')) {
+                $fields['price']['hint'] = 'Selling price in rupees for 1 kg (or for 1 piece when it is sold by the piece)';
+                unset($fields['stock']);
             }
             if (ShopTypes::has($type, 'sizes') && ! $this->editingId) {
                 $fields['sizes'] = ['prop' => 'sizes', 'label' => 'Sizes', 'type' => 'multi', 'options' => array_combine($info['sizes'], $info['sizes']), 'hint' => 'Every size they said they have'];
@@ -162,6 +167,10 @@ class Products extends Component
     public string $otherColours = '';
     public bool $needsPrescription = false;
 
+    /** Fresh (2026-12-25): sold by 'weight' or by the 'piece', and the packs tapped (Fresh::PACKS). */
+    public string $sellBy = 'weight';
+    public array $packs = ['250 g', '500 g', '1 kg'];
+
     /** When the Add form opened (server clock) and which product it copies: the Ease report times every new product. */
     #[\Livewire\Attributes\Locked]
     public ?int $openedAt = null;
@@ -186,6 +195,21 @@ class Products extends Component
     {
         $this->openedAt = now()->getTimestamp();
         $this->categoryId ??= ShopTypes::defaultCategoryId($this->shop());
+        $this->freshStart();
+    }
+
+    /** Fresh: ready to sell, so the seller types only a name and a price. */
+    private function freshStart(): void
+    {
+        if ($this->shop()->isFreshShop() && $this->stock === '0') {
+            $this->stock = '50';
+        }
+    }
+
+    public function updatedSellBy(): void
+    {
+        $this->sellBy = isset(\App\Support\Fresh::PACKS[$this->sellBy]) ? $this->sellBy : 'weight';
+        $this->packs = \App\Support\Fresh::PACKS[$this->sellBy]['start'];
     }
 
     /** The one-tap "What do you sell?" (owner 2026-12-06). A closed kind (pharmacy) cannot be picked here. */
@@ -198,6 +222,7 @@ class Products extends Component
         $store->update(['shop_type' => $type]);
         ActivityLogger::logModel(auth()->user(), $store, 'Seller chose the kind of shop', ['shop_type' => $type]);
         $this->categoryId = ShopTypes::defaultCategoryId($store);
+        $this->freshStart();
         $this->flash('Done. Your form now asks only what a '.mb_strtolower(ShopTypes::get($type)['label']).' needs.', 'success');
     }
 
@@ -224,6 +249,10 @@ class Products extends Component
         $variants = $product->option_names ? $product->variants()->where('is_active', true)->get() : collect();
         $this->sizes = $variants->pluck('options.Size')->filter()->unique()->values()->all();
         $this->colours = $variants->pluck('options.Colour')->filter()->unique()->values()->all();
+        if ($by = \App\Support\Fresh::soldBy($product)) {
+            $this->sellBy = $by;
+            $this->packs = $variants->pluck('options.'.\App\Support\Fresh::PACKS[$by]['name'])->filter()->values()->all();
+        }
         $this->stock = (string) ($variants->isNotEmpty() ? (int) $variants->first()->stock : $product->stock);
         $this->creating = true;
         $this->openedAt = now()->getTimestamp();
@@ -303,6 +332,7 @@ class Products extends Component
         $this->unit = (string) $product->unit;
         $this->needsPrescription = (bool) $product->needs_prescription;
         $this->editingHasChoices = ! empty($product->option_names);
+        $this->sellBy = \App\Support\Fresh::soldBy($product) ?? 'weight';
         $this->photos = $product->images ?? [];
         $details = $product->only(['highlights', 'details', 'faqs']);
         // A change already waiting for approval: the form shows it, so the seller edits what they asked for.
@@ -385,8 +415,24 @@ class Products extends Component
 
                 return;
             }
+            // Fresh: the packs tapped become the choices a customer picks, each with its own worked-out price.
+            if (! $this->editingId && ShopTypes::has($type, 'packs')) {
+                $pack = \App\Support\Fresh::PACKS[$this->sellBy] ?? \App\Support\Fresh::PACKS['weight'];
+                $tapped = array_values(array_intersect(array_keys($pack['values']), $this->packs)); // smallest first
+                if ($tapped === []) {
+                    $this->addError('packs', $this->sellBy === 'piece' ? 'Tap how many pieces you sell together.' : 'Tap the weights you sell.');
+
+                    return;
+                }
+                if ($this->categoryId === null) {
+                    $this->addError('categoryId', 'Tap what it is.');
+
+                    return;
+                }
+                $choices = [$pack['name'] => $tapped];
+            }
             // Clothing: the sizes and colours tapped become the choices a customer picks, "how many of each" each.
-            if (! $this->editingId) {
+            if (! $this->editingId && ! ShopTypes::has($type, 'packs')) {
                 $colours = array_merge($this->colours, preg_split('/\s*[,\n]\s*/u', trim($this->otherColours), -1, PREG_SPLIT_NO_EMPTY));
                 $colours = array_values(array_unique(array_map(fn ($c) => mb_convert_case(trim($c), MB_CASE_TITLE), $colours)));
                 $sizes = array_values(array_unique(array_map('trim', $this->sizes)));
@@ -407,7 +453,8 @@ class Products extends Component
 
             return;
         }
-        if ($this->categoryId !== null && ! MarketplaceCategory::whereKey($this->categoryId)->where('module', $store->module)->where('is_active', true)->exists()) {
+        $keeps = $this->editingId && $this->ownProduct($this->editingId)->marketplace_category_id === $this->categoryId;
+        if ($this->categoryId !== null && ! $keeps && ! \App\Support\Fresh::offeredTo(MarketplaceCategory::whereKey($this->categoryId)->where('module', $store->module)->where('is_active', true), $store)->exists()) {
             $this->addError('categoryId', 'Choose one of the listed categories.');
 
             return;
@@ -503,6 +550,7 @@ class Products extends Component
                 $product = Product::create($fields + ['store_id' => $store->id, 'is_approved' => ! $waits, 'tax_percent' => 0]);
                 if ($choices !== []) {
                     $this->makeChoices($product, $choices, (int) $this->stock);
+                    \App\Support\Fresh::reprice($product->fresh());
                 }
 
                 return $product;
@@ -660,7 +708,7 @@ class Products extends Component
     private function resetForm(): void
     {
         $this->reset(['editingHasChoices', 'editingId', 'name', 'description', 'categoryId', 'price', 'discountPercent', 'maxCartQuantity', 'photos', 'uploads', 'newUploads', 'editingPending', 'foodType', 'groupIds',
-            'brand', 'model', 'warranty', 'unitValue', 'unit', 'sizes', 'colours', 'otherColours', 'needsPrescription', 'openedAt', 'copiedFrom', 'voiceUsed',
+            'brand', 'model', 'warranty', 'unitValue', 'unit', 'sizes', 'colours', 'otherColours', 'needsPrescription', 'sellBy', 'packs', 'openedAt', 'copiedFrom', 'voiceUsed',
             'highlightsText', 'detailRows', 'faqRows']);
         $this->stock = '0';
         $this->isActive = true;
@@ -690,7 +738,7 @@ class Products extends Component
         return view('livewire.seller.products', [
             'products' => $products,
             'latestChanges' => $latestChanges,
-            'categories' => MarketplaceCategory::where('module', $store->module)->where('is_active', true)->orderBy('position')->orderBy('name')->get(['id', 'name', 'parent_id']),
+            'categories' => \App\Support\Fresh::offeredTo(MarketplaceCategory::where('module', $store->module)->where('is_active', true), $store)->orderBy('position')->orderBy('name')->get(['id', 'name', 'parent_id', 'fresh_tab']),
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),
             'maxPhotos' => self::MAX_PHOTOS,
             'isRestaurant' => $store->isRestaurant(),
@@ -700,7 +748,8 @@ class Products extends Component
             'shopType' => ShopTypes::of($store),
             'typeInfo' => ShopTypes::get(ShopTypes::of($store)),
             'needsShopType' => ! $store->isRestaurant() && $store->shop_type === null,
-            'shopTypes' => collect(ShopTypes::TYPES)->map(fn ($t, $key) => $t + ['open' => ShopTypes::isOpen($key)]),
+            // A Fresh kind is not shown at all until Super Admin lets fresh shops join.
+            'shopTypes' => collect(ShopTypes::TYPES)->reject(fn ($t, $key) => \App\Support\Fresh::isKind($key) && ! ShopTypes::isOpen($key))->map(fn ($t, $key) => $t + ['open' => ShopTypes::isOpen($key)]),
             'units' => ShopTypes::units(ShopTypes::of($store)),
             // Asked once, after a first product added with the timed form (shops from before 2026-12-06 are not asked).
             'askHelp' => ! $store->isRestaurant() && $store->first_add_help === null && ! $this->creating

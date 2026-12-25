@@ -228,7 +228,7 @@ class Orders extends Component
                 'returns' => \App\Models\MarketplaceReturn::where('store_id', $store->id)->whereIn('status', ['requested', 'accepted'])->count(),
             ],
             'returns' => $this->tab === 'returns'
-                ? \App\Models\MarketplaceReturn::where('store_id', $store->id)->with('order:id,code')->latest('id')->limit(50)->get()
+                ? \App\Models\MarketplaceReturn::where('store_id', $store->id)->with(['order:id,code,module,store_id', 'order.store:id,shop_type'])->latest('id')->limit(50)->get()
                 : collect(),
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),
             // Food F2: the cooking time pre-filled on Accept (its usual time plus busy minutes).

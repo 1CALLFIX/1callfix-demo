@@ -131,6 +131,7 @@ class Manage extends Component
             ['Availability & Shifts', 'When service pros take jobs.', ['route' => 'admin.providers.availability'], 'provider_availability.manage'],
             ['Commission Defaults', 'The platform\'s share of each job.', ['tab' => 'commission'], null],
             ['Shop settings', 'Rules for shops and their orders.', ['route' => 'admin.marketplace-orders.settings'], 'marketplace_settings.manage'],
+            ['Fresh settings', 'Switch the Fresh section on or off, its tabs and its rules.', ['route' => 'admin.fresh.settings'], 'marketplace_settings.manage'],
             ['Food settings', 'Rules for restaurants and food orders.', ['route' => 'admin.food.settings'], 'marketplace_settings.manage'],
             ['Parcel settings', 'Rules for riders and parcel orders.', ['route' => 'admin.parcel-orders.settings'], 'parcel_settings.manage'],
         ]],

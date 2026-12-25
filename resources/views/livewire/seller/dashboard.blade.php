@@ -28,6 +28,30 @@
 
     <x-partner.certificate-card app="seller" />
 
+    @if ($store->isFreshShop())
+        {{-- Fresh section (2026-12-25) --}}
+        @if ($store->missingFssai())
+            <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                <p class="font-semibold">Add your FSSAI number.</p>
+                <p class="mt-1">Every food shop needs it by law. Customers see your shop once it is added. <a href="{{ route('seller.shop') }}" wire:navigate class="font-medium underline">Add it now</a></p>
+            </div>
+        @endif
+        @unless (\App\Support\Fresh::onFor($store))
+            <div class="rounded-2xl border border-lime-300 bg-lime-50 p-4 text-sm text-lime-900" data-testid="fresh-not-open">
+                <p class="font-semibold">Fresh is opening soon in your area.</p>
+                <p class="mt-1">Add your items now. Customers see your shop on the day we open Fresh.</p>
+            </div>
+        @endunless
+        @if ($store->isSellable())
+            <button type="button" wire:click="toggleFreshToday" aria-pressed="{{ $store->isFreshToday() ? 'true' : 'false' }}" data-testid="fresh-today"
+                    @class(['flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 p-4 text-left', 'border-lime-600 bg-lime-600 text-white' => $store->isFreshToday(), 'border-lime-300 bg-lime-50 text-lime-900' => ! $store->isFreshToday()])>
+                <span class="text-2xl" aria-hidden="true">🌿</span>
+                <span><span class="block font-bold">{{ $store->isFreshToday() ? 'Fresh today ✓' : 'Got fresh stock? Tap “Fresh today”' }}</span>
+                    <span class="block text-sm opacity-90">{{ $store->isFreshToday() ? 'Customers see the badge. Tap to take it off.' : 'Puts a green badge on your shop until you close.' }}</span></span>
+            </button>
+        @endif
+    @endif
+
     @if ($store->isRestaurant())
         {{-- Food F1: the kitchen at a glance — FSSAI, opening hours, busy mode. --}}
         @if ($store->missingFssai())

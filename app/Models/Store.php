@@ -31,6 +31,8 @@ class Store extends Model
         'is_open', 'is_active', 'prescription_required',
         // Shop types (2026-12-06, AppSupportShopTypes) and a pharmacy's drug licence number.
         'shop_type', 'drug_licence',
+        // Fresh section (2026-12-25): the day it tapped "Fresh today", and its own word that the meat is halal.
+        'fresh_on', 'is_halal',
         'approval_status', 'approval_note', 'approved_at', 'approved_by',
         'tax_percent', 'minimum_order_amount', 'delivery_fee_flat', 'free_delivery_above_amount',
         // Food F1 (restaurants)
@@ -49,12 +51,15 @@ class Store extends Model
         'busy_until' => 'datetime',
         'prep_minutes' => 'integer',
         'busy_extra_minutes' => 'integer',
+        'fresh_on' => 'date:Y-m-d',
+        'is_halal' => 'boolean',
     ];
 
     /** E-commerce Phase 1: customers see and buy only from a store that is approved and switched on. */
     public function scopeSellable($query)
     {
-        return $query->where('is_active', true)->where('approval_status', 'approved');
+        // Fresh (2026-12-25): a meat, fish, fruit or vegetable shop is on sale only where Super Admin has Fresh on.
+        return \App\Support\Fresh::gate($query->where('is_active', true)->where('approval_status', 'approved'));
     }
 
     /**
@@ -160,9 +165,26 @@ class Store extends Model
         return collect(explode(',', (string) $this->cuisines))->map(fn ($c) => trim($c))->filter()->values()->all();
     }
 
-    /** FSSAI: 14 digits. Required before approval and before taking orders while Food Settings says so. */
+    /** Fresh section (2026-12-25): a meat, fish, fruit or vegetable shop. */
+    public function isFreshShop(): bool
+    {
+        return \App\Support\Fresh::isKind($this->shop_type);
+    }
+
+    /** The "Fresh today" badge: tapped by the shop today (its own date); gone tomorrow or when it closes. */
+    public function isFreshToday(): bool
+    {
+        return $this->fresh_on !== null && $this->fresh_on->format('Y-m-d') === $this->localNow()->format('Y-m-d');
+    }
+
+    /** FSSAI: 14 digits. Required before approval and before taking orders while Food / Fresh Settings says so. */
     public function missingFssai(): bool
     {
+        if ($this->isFreshShop()) {
+            return \App\Support\FreshSettings::on('fresh.fssai_required', $this->settingsScope())
+                && ! preg_match('/^\d{14}$/', (string) $this->fssai_number);
+        }
+
         return $this->isRestaurant()
             && \App\Support\FoodSettings::on('food.fssai_required', $this->settingsScope())
             && ! preg_match('/^\d{14}$/', (string) $this->fssai_number);

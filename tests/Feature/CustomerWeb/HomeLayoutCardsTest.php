@@ -82,7 +82,7 @@ class HomeLayoutCardsTest extends TestCase
     {
         $this->forgetSavedOrder();
         $this->assertFalse(HomeLayout::hasSavedOrder());
-        $this->assertSame(['doors', 'categories', 'hero_banner', 'parcel_card', 'module_cards'], array_slice(HomeLayout::order(), 0, 5));
+        $this->assertSame(['doors', 'categories', 'hero_banner', 'parcel_card', 'fresh', 'module_cards'], array_slice(HomeLayout::order(), 0, 6));
 
         Setting::set('home.doors.position', 'after_categories');
         Setting::set(\App\Support\SiteControls::HOME_CATEGORIES_FIRST, '0');
@@ -264,7 +264,7 @@ class HomeLayoutCardsTest extends TestCase
         $migration->up();
         request()->attributes->replace([]);
 
-        $this->assertSame(['hero_banner', 'doors', 'most_booked', 'offers', 'module_cards', 'categories'], array_slice(HomeLayout::order(), 0, 6));
+        $this->assertSame(['hero_banner', 'fresh', 'doors', 'most_booked', 'offers', 'module_cards', 'categories'], array_slice(HomeLayout::order(), 0, 7));
         $this->assertFalse(HomeCards::cardShown('parcel'));
         $this->assertNotContains('parcel_card', HomeLayout::visible());
         $this->assertSame('Best offers near you', SiteText::get('home.offers.title'));
@@ -277,7 +277,7 @@ class HomeLayoutCardsTest extends TestCase
         }
         request()->attributes->replace([]);
 
-        $this->assertSame(['doors', 'hero_banner', 'most_booked', 'offers', 'module_cards'], array_slice(HomeLayout::order(), 0, 5));
+        $this->assertSame(['doors', 'hero_banner', 'fresh', 'most_booked', 'offers', 'module_cards'], array_slice(HomeLayout::order(), 0, 6));
         $this->assertTrue(HomeCards::cardShown('parcel'));
         $this->assertSame(39, HomeCards::cardOrder('parcel'));
         $this->assertGreaterThan(HomeCards::cardOrder('food'), HomeCards::cardOrder('parcel'));
@@ -314,7 +314,7 @@ class HomeLayoutCardsTest extends TestCase
         $this->actingAs($this->makeSuperAdmin());
         $page = Livewire::test(Manage::class);
         // Move the business cards to the very top.
-        foreach (range(1, 4) as $_) {
+        foreach (range(1, 5) as $_) { // one more since the Fresh section (2026-12-25)
             $page->call('moveUp', 'module_cards');
         }
         $page->set('sectionShow.trust', false)->call('save')->assertSee('Saved. The homepage shows it now.');

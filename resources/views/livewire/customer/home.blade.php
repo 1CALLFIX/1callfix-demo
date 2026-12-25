@@ -57,6 +57,12 @@
         @include('livewire.customer.partials.home-hero-banner')
         @break
 
+    @case('fresh')
+        @if ($fresh)
+            @include('livewire.customer.partials.home-fresh')
+        @endif
+        @break
+
     @case('shop_categories')
     @case('shops')
     @case('shop_products')

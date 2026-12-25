@@ -96,6 +96,8 @@ class TestAccountsCommand extends Command
         // post that this same owner said yes to (both /login, then Account → Sell land or a house).
         'propertyseller' => ['Test Property Seller', 'customer', null, null, '6000000122'],
         'propertyagent' => ['Test Property Agent', 'customer', null, null, '6000000123'],
+        // Fresh section (2026-12-25): a meat and fish shop owner (/seller/login). Never switches Fresh on.
+        'freshseller' => ['Test Fresh Seller', 'provider', null, null, '6000000124'],
     ];
 
     /**
@@ -271,6 +273,8 @@ class TestAccountsCommand extends Command
                     FieldWorkerCapability::firstOrCreate(['field_worker_id' => $worker->id, 'capability_type' => 'commerce_delivery_rider']);
                 } elseif ($key === 'seller') {
                     $this->makeTestShop($user, $franchise, $zone);
+                } elseif ($key === 'freshseller') {
+                    $this->makeTestFreshShop($user, $franchise, $zone);
                 } elseif ($key === 'restaurant') {
                     $this->makeTestRestaurant($user, $franchise, $zone);
                 } elseif ($key === 'hotel') {
@@ -308,13 +312,13 @@ class TestAccountsCommand extends Command
                     $this->giveTestIdCardPhoto($user);
                 }
 
-                return [$key, $email, $roleSlug ? "{$roleSlug} @ {$scopeType} #{$scopeIds[$scopeType]}" : ($key === 'rider' ? 'parcel + shop rider (approved)' : ($key === 'truckdriver' ? 'mini truck driver (approved, AP 26 TT 0001)' : ($key === 'seller' ? 'seller, shop approved' : ($key === 'restaurant' ? 'restaurant, approved' : ($key === 'hotel' ? 'hotel, approved' : ($key === 'organiser' ? 'event organiser, approved, 1 event in review' : ($key === 'hall' ? 'one approved test hall of every kind' : ($key === 'homeowner' ? 'one approved test property of every kind for rent' : ($key === 'vehicleowner' ? 'one approved test vehicle of every kind for rent' : ($key === 'renter' ? 'customer with '.count(self::TEST_RENT_ITEMS).' approved Rent anything items' : ($key === 'secondhand' ? 'customer with '.count(self::TEST_SECONDHAND_ITEMS).' approved Second-hand posts' : ($key === 'associate' ? 'field associate, credited with the test shop and restaurant' : ($key === 'propertyseller' ? 'customer with 1 verified farm land for sale' : ($key === 'propertyagent' ? 'customer (agent) with 1 verified flat for sale' : $userRole))))))))))))))];
+                return [$key, $email, $roleSlug ? "{$roleSlug} @ {$scopeType} #{$scopeIds[$scopeType]}" : ($key === 'rider' ? 'parcel + shop rider (approved)' : ($key === 'truckdriver' ? 'mini truck driver (approved, AP 26 TT 0001)' : ($key === 'freshseller' ? 'fresh shop (meat, fish, eggs), approved' : ($key === 'seller' ? 'seller, shop approved' : ($key === 'restaurant' ? 'restaurant, approved' : ($key === 'hotel' ? 'hotel, approved' : ($key === 'organiser' ? 'event organiser, approved, 1 event in review' : ($key === 'hall' ? 'one approved test hall of every kind' : ($key === 'homeowner' ? 'one approved test property of every kind for rent' : ($key === 'vehicleowner' ? 'one approved test vehicle of every kind for rent' : ($key === 'renter' ? 'customer with '.count(self::TEST_RENT_ITEMS).' approved Rent anything items' : ($key === 'secondhand' ? 'customer with '.count(self::TEST_SECONDHAND_ITEMS).' approved Second-hand posts' : ($key === 'associate' ? 'field associate, credited with the test shop and restaurant' : ($key === 'propertyseller' ? 'customer with 1 verified farm land for sale' : ($key === 'propertyagent' ? 'customer (agent) with 1 verified flat for sale' : $userRole)))))))))))))))];
             });
         }
 
         $this->info("Test accounts for franchise #{$franchise->id} {$franchise->name}, zone #{$zone->id} {$zone->name}:");
         $this->table(['Account', 'Login email', 'Access'], $rows);
-        $this->line('Staff log in at /admin/login, the provider at /provider/login, the rider and the truck driver at /rider/login, the seller at /seller/login, the hotel at /provider/login (opens /hotel), the organiser at /provider/login (opens /organiser), the customer, the field associate (Account → My field work), the property seller and the property agent (Account → Sell land or a house) at /login.');
+        $this->line('Staff log in at /admin/login, the provider at /provider/login, the rider and the truck driver at /rider/login, the seller and the fresh seller at /seller/login, the hotel at /provider/login (opens /hotel), the organiser at /provider/login (opens /organiser), the customer, the field associate (Account → My field work), the property seller and the property agent (Account → Sell land or a house) at /login.');
 
         return self::SUCCESS;
     }
@@ -373,6 +377,50 @@ class TestAccountsCommand extends Command
         $owners = User::whereIn('email', ['test.seller'.self::DOMAIN, 'test.restaurant'.self::DOMAIN])->pluck('id');
         Store::whereIn('provider_id', Provider::whereIn('user_id', $owners)->select('id'))
             ->update(['field_associate_id' => $associate->id]);
+    }
+
+    /** Fresh section (2026-12-25): items by weight and by the piece. Price is for 1 kg / 1 piece. */
+    private const TEST_FRESH_ITEMS = [
+        'Test Mutton Curry Cut' => ['meat', 'With bone', 'weight', 900],
+        'Test Mutton Boneless' => ['meat', 'Without bone', 'weight', 1100],
+        'Test Mutton Keema' => ['meat', 'Fine mince', 'weight', 1000],
+        'Test Paya' => ['meat', 'Cleaned', 'piece', 150],
+        'Test Rohu Fish' => ['fish', 'Whole, cleaned', 'weight', 220],
+        'Test Prawns' => ['fish', 'With shell', 'weight', 500],
+        'Test Eggs' => ['eggs', 'Farm eggs', 'piece', 7],
+    ];
+
+    private function makeTestFreshShop(User $user, Franchise $franchise, Zone $zone): void
+    {
+        $provider = Provider::updateOrCreate(['user_id' => $user->id], [
+            'franchise_id' => $franchise->id, 'zone_id' => $zone->id, 'provider_type' => 'independent',
+            'kyc_status' => 'approved', 'is_active' => true, 'is_online' => false, 'skills' => null,
+        ]);
+        $store = Store::withTrashed()->firstOrNew(['provider_id' => $provider->id]);
+        $store->fill([
+            'franchise_id' => $franchise->id, 'zone_id' => $zone->id, 'module' => Modules::COMMERCE, 'shop_type' => 'meat',
+            'name' => $store->name ?: 'Test Fresh Shop', 'address_line' => $store->address_line ?: 'Test address, '.$zone->name,
+            'lat' => $store->lat ?? $zone->center_lat ?? 0, 'lng' => $store->lng ?? $zone->center_lng ?? 0,
+            'phone' => $user->phone, 'is_active' => true, 'is_open' => true, 'fssai_number' => '10000000000000', 'is_halal' => true,
+            'approval_status' => 'approved', 'approved_at' => $store->approved_at ?? now(),
+        ])->save();
+        if ($store->trashed()) {
+            $store->restore();
+        }
+        $store->forceFill(['fresh_on' => $store->localNow()->format('Y-m-d'), 'delivery_fee_flat' => 30])->save();
+        foreach (self::TEST_FRESH_ITEMS as $name => [$tab, $description, $by, $price]) {
+            $pack = \App\Support\Fresh::PACKS[$by];
+            $product = Product::updateOrCreate(['store_id' => $store->id, 'name' => $name], [
+                'description' => $description, 'marketplace_category_id' => MarketplaceCategory::where('fresh_tab', $tab)->value('id'),
+                'price' => $price, 'tax_percent' => 0, 'stock' => 50, 'is_active' => true, 'is_approved' => true, 'option_names' => [$pack['name']],
+            ]);
+            foreach ($by === 'piece' ? ($tab === 'eggs' ? ['6 pieces', '12 pieces', '30 pieces'] : ['2 pieces', '4 pieces']) : $pack['start'] as $size) {
+                $product->variants()->updateOrCreate(['name' => $size], [
+                    'options' => [$pack['name'] => $size], 'price_override' => \App\Support\Fresh::packPrice($by, $size, $price), 'stock' => 50, 'is_active' => true,
+                ]);
+            }
+            $product->syncStockFromChoices();
+        }
     }
 
     /** The test seller's shop: approved, active and open, with the TEST_SHOP_PRODUCTS, so real orders can be placed. */

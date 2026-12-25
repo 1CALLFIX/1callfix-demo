@@ -73,6 +73,7 @@ class Home extends Component
             'cards' => \App\Support\HomeLayout::shown('module_cards') ? $this->moduleCards($parcelActive, $parcelFrom, $parcelScope) : [],
             'sections' => $sections = \App\Support\HomeLayout::visible(),
             'shop' => $shop = $this->shopRows($sections),
+            'fresh' => in_array('fresh', $sections, true) ? $this->freshCard() : null,
             'inCart' => $shop['products']->isNotEmpty() ? $this->cartQuantities() : [],
             'heroBanners' => $this->bannersFor('top'),
             'midBanners' => $this->bannersFor('mid'),
@@ -116,6 +117,10 @@ class Home extends Component
         if ($city = $this->shopCity()) {
             $live['shop'] = ['url' => route('customer.shop.home', $city->slug), 'count' => $this->shopsOpen($city)];
         }
+        // Fresh section (2026-12-25): where it is on and ready for Home (Admin → Fresh Settings); counts fresh shops open now.
+        if ($city && $this->freshTabs($city) !== []) {
+            $live['fresh'] = ['url' => route('customer.fresh.home', $city->slug), 'count' => \App\Support\Fresh::openCountIn($city)];
+        }
         // Food F3: the visitor's city when Food is on there; the live line counts restaurants open right now.
         $city = app(\App\Services\Seo\CityContext::class)->current();
         if ($city && \App\Support\Seo\CityModules::foodLiveIn($city)) {
@@ -142,6 +147,23 @@ class Home extends Component
         }
 
         return \App\Support\HomeDoors::doors($live);
+    }
+
+    /** The Fresh tabs Home may show in this city; empty while Fresh is off or not ready. @return list<string> */
+    private function freshTabs(\App\Models\City $city): array
+    {
+        return once(fn () => \App\Support\Fresh::homeTabs($city));
+    }
+
+    /** The "Fresh for your kitchen" card: one picture per tab with something to buy. Null = not drawn. */
+    private function freshCard(): ?array
+    {
+        $city = $this->shopCity();
+        $tabs = $city && \App\Support\Fresh::scopesIn($city, 'fresh.home_card')['live'] ? $this->freshTabs($city) : [];
+
+        return $tabs === [] ? null : ['url' => route('customer.fresh.home', $city->slug), 'tabs' => array_map(fn ($tab) => \App\Support\Fresh::TABS[$tab] + [
+            'key' => $tab, 'url' => route('customer.fresh.home', [$city->slug, 'tab' => $tab]), 'image' => \App\Support\Fresh::tabImage($city, $tab),
+        ], $tabs)];
     }
 
     /** The visitor's city when the shop is on there, else null. */
@@ -347,7 +369,7 @@ class Home extends Component
     /** Top-level shop categories that have something a visitor may buy in this city (or under a child category). */
     private function shopCategories(\App\Models\City $city, int $limit): Collection
     {
-        $sellable = \App\Models\Product::query()->where('is_active', true)->where('is_approved', true)
+        $sellable = \App\Support\Fresh::withoutMeat(\App\Models\Product::query())->where('is_active', true)->where('is_approved', true)
             ->whereHas('store', fn ($q) => $q->whereIn('stores.id', $this->shopStores($city)->select('stores.id')))
             ->whereNotNull('marketplace_category_id')->distinct()->pluck('marketplace_category_id');
         $parents = \App\Models\MarketplaceCategory::query()->whereIn('id', $sellable)->pluck('parent_id', 'id');
@@ -394,7 +416,7 @@ class Home extends Component
                     ->whereHas('products', fn ($q) => $q->where('is_active', true)->where('is_approved', true))->orderByDesc('is_open')->orderBy('name')->limit(self::SHOP_ROW_LIMIT)->get()
                 : collect(),
             'products' => in_array('shop_products', $wanted, true)
-                ? \App\Models\Product::query()->where('is_active', true)->where('is_approved', true)
+                ? \App\Support\Fresh::withoutMeat(\App\Models\Product::query())->where('is_active', true)->where('is_approved', true)
                     ->whereIn('store_id', $this->shopStores($city)->select('stores.id'))
                     ->with('store:id,name,slug,is_open')->orderByRaw('stock > 0 desc')->latest('id')->limit(self::SHOP_ROW_LIMIT)->get()
                 : collect(),

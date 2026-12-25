@@ -66,7 +66,7 @@ class Dashboard extends Component
             return;
         }
         if (! $store->is_open && $store->missingFssai()) {
-            $this->notice = 'Add your FSSAI licence number on the Restaurant page before you open.';
+            $this->notice = $store->isFreshShop() ? 'Add your FSSAI number in Shop details before you open.' : 'Add your FSSAI licence number on the Restaurant page before you open.';
 
             return;
         }
@@ -76,8 +76,23 @@ class Dashboard extends Component
 
             return;
         }
-        $store->update(['is_open' => ! $store->is_open]);
+        // Fresh: closing also ends "Fresh today", so tomorrow's customers never see an old badge.
+        $store->update(['is_open' => ! $store->is_open] + ($store->is_open ? ['fresh_on' => null] : []));
         $this->notice = $store->is_open ? 'Your shop is open for orders.' : 'Your shop is closed. Customers cannot order until you open it.';
+    }
+
+    /** Fresh section (2026-12-25): one tap each morning puts the "Fresh today" badge on; tapping again takes it off. */
+    public function toggleFreshToday(): void
+    {
+        $store = $this->shop();
+        abort_unless($store->isFreshShop(), 404);
+        if (! $store->isFreshToday() && ! $store->is_open) {
+            $this->notice = 'Open your shop first, then tap Fresh today.';
+
+            return;
+        }
+        $store->update(['fresh_on' => $store->isFreshToday() ? null : $store->localNow()->format('Y-m-d')]);
+        $this->notice = $store->isFreshToday() ? 'Customers now see “Fresh today” on your shop, until you close or the day ends.' : 'The “Fresh today” badge is off.';
     }
 
     /** Food F1: "Busy" adds minutes to the cooking time customers see, for at most Food Settings' hours. */

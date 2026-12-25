@@ -28,10 +28,10 @@
             <x-ui.card class="!p-4" wire:key="return-{{ $r->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                        <p class="font-semibold">{{ $isRestaurant ? 'Problem' : 'Return' }} #{{ $r->id }} · order {{ $r->order?->code }}</p>
-                        <p class="text-sm text-slate-600">{{ ($isRestaurant ? \App\Models\MarketplaceReturn::FOOD_REASONS : \App\Models\MarketplaceReturn::REASONS)[$r->reason] ?? $r->reason }}: {{ $r->description }}</p>
+                        <p class="font-semibold">{{ $isRestaurant || $r->order?->isFresh() ? 'Problem' : 'Return' }} #{{ $r->id }} · order {{ $r->order?->code }}</p>
+                        <p class="text-sm text-slate-600">{{ \App\Models\MarketplaceReturn::reasonsFor($r->order)[$r->reason] ?? $r->reason }}: {{ $r->description }}</p>
                     </div>
-                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{{ $isRestaurant && $r->status === 'received' ? 'Accepted' : ucfirst($r->status) }}</span>
+                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{{ ($isRestaurant || $r->order?->isFresh()) && $r->status === 'received' ? 'Accepted' : ucfirst($r->status) }}</span>
                 </div>
                 <div data-zoom-gallery class="mt-2 flex gap-2">@foreach ($r->photoUrls() as $src)<a href="{{ $src }}" target="_blank" rel="noopener"><img data-zoom src="{{ $src }}" alt="Return photo" class="h-16 w-16 rounded-lg object-cover"></a>@endforeach</div>
                 @if ($isRestaurant && $r->restaurant_respond_by)

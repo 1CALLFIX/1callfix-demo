@@ -180,6 +180,10 @@ class SitemapController extends Controller
                 });
         }
 
+        if ($pages->freshIndexable($city)) {
+            $add($this->abs('/'.$city->slug.'/fresh'), null, '0.8');
+        }
+
         if ($pages->parcelIndexable($city)) {
             $add($this->abs('/'.$city->slug.'/parcel'), null, '0.7');
         }
