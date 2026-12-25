@@ -44,7 +44,7 @@ class JobShareImage
             'pay' => $job->pay_text,
             'link' => $this->shortLink($job->url()),
             'team' => $job->team,
-            'photo' => $job->photo_path ?: 'team',
+            'photo' => $job->photo_path ?: CareersPage::photoVersion($job->team),
         ];
         $this->photo = $job->photoFile();
 
@@ -62,7 +62,7 @@ class JobShareImage
             'more' => max(0, $jobs->count() - 3),
             'link' => $this->shortLink(route('customer.careers')),
             'team' => null,
-            'photo' => 'team',
+            'photo' => $jobs->first()?->photo_path ?: CareersPage::photoVersion($jobs->first()?->team),
         ];
         $this->photo = $jobs->first()?->photoFile() ?? CareersPage::photoFile(null);
 

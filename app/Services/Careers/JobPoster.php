@@ -70,7 +70,7 @@ class JobPoster
     public function hash(array $card): string
     {
         // The host a page is opened on (www or bare) must not change the poster.
-        $card['photo'] = parse_url($card['photo'], PHP_URL_PATH);
+        $card['photo'] = parse_url($card['photo'], PHP_URL_PATH).'?'.parse_url($card['photo'], PHP_URL_QUERY);
         unset($card['logo']);
 
         return substr(sha1(json_encode([self::VERSION, $card])), 0, 12);

@@ -77,7 +77,15 @@ final class CareersPage
     /** The team's real photo (owner 2026-12-25), used until the job gets its own. Credits: photos/credits.json. */
     public static function photoUrl(?string $team): string
     {
-        return asset('images/careers/photos/'.self::shareStyle($team)['art'].'.jpg');
+        return asset('images/careers/photos/'.self::shareStyle($team)['art'].'.jpg').'?v='.self::photoVersion($team);
+    }
+
+    /** Changes with the picture itself, so browsers, posters and share pictures never keep a replaced photo. */
+    public static function photoVersion(?string $team): string
+    {
+        $file = self::photoFile($team);
+
+        return is_file($file) ? substr((string) md5_file($file), 0, 8) : '0';
     }
 
     public static function photoFile(?string $team): string
