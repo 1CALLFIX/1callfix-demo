@@ -70,6 +70,23 @@ class HomeDoorsBarTest extends TestCase
         $this->assertSame($doors, $bar);
     }
 
+    /**
+     * Owner 2026-12-26: the bar stayed on (or stayed away) after a quick scroll, because Alpine's throttle drops the last
+     * scroll event. It must check on every frame, when the page changes size, and right after a reload.
+     */
+    public function test_the_bar_never_misses_the_last_scroll_and_is_right_after_a_reload(): void
+    {
+        $this->activateParcelFor($this->franchise);
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('/<nav class="cf-doorbar".*?>\s*<ul>/s', $html, $nav));
+        $this->assertStringNotContainsString('throttle', $nav[0], 'a throttle drops the last scroll event');
+        $this->assertStringContainsString('@scroll.window.passive="queue()"', $nav[0]);
+        $this->assertStringContainsString('@pageshow.window="queue()"', $nav[0]);
+        $this->assertStringContainsString('ResizeObserver', $nav[0]);
+        $this->assertStringContainsString('data-doors-bar-start', $html, 'right before the page scripts have loaded');
+    }
+
     public function test_one_business_needs_no_bar(): void
     {
         $this->get('/')->assertOk()->assertSee('data-testid="home-doors"', false)->assertDontSee('data-testid="doors-bar"', false);

@@ -27,7 +27,10 @@
          slim bar right under it: names only (owner: "just show the modules names only … fit the modules without any
          slider bar … add some beauty"), each a pill in its business colour, all of them fitting with no scrolling
          (one row on computers, rows of 4 on phones), over a thin line in all the business colours. It shows as soon as
-         the door pictures go under the top bar. Admin → Homepage sections → doors → 📌. Styled inline: no build. --}}
+         the door pictures go under the top bar. Admin → Homepage sections → doors → 📌. Styled inline: no build.
+         Owner 2026-12-26: checked once per frame (never a throttle: Alpine's drops the last scroll, which left the bar
+         stuck on or off), and again when the page changes size or comes back. The small script after the doors
+         (data-doors-bar-start) keeps it right on a reload until Alpine has started. --}}
     @if (\App\Support\HomeDoors::sticky() && count($doors) > 1)
         @php
             $barCount = count($doors);
@@ -50,11 +53,13 @@
             @media (prefers-reduced-motion:reduce){.cf-doorbar a{transition:none}.cf-doorbar a:hover{transform:none}}
         </style>
         <nav class="cf-doorbar" aria-label="{{ \App\Support\SiteText::get('home.explore_title', ['brand' => $platform]) }}" data-testid="doors-bar"
-             x-data="{ on: false, top: 0,
+             x-data="{ on: false, top: 0, frame: 0,
+                 queue() { if (! this.frame) this.frame = requestAnimationFrame(() => { this.frame = 0; this.check(); }); },
                  check() { const h = document.querySelector('header'); this.top = h ? h.getBoundingClientRect().bottom : 0;
                            const g = document.querySelector('[data-testid=home-doors-grid]'); if (! g) { this.on = false; return; } const r = g.getBoundingClientRect();
                            this.on = r.top + r.height * 0.55 < this.top; } }"
-             x-init="check()" @scroll.window.throttle.80ms="check()" @resize.window.throttle.200ms="check()"
+             x-init="check(); if (window.ResizeObserver) new ResizeObserver(() => queue()).observe(document.body)"
+             @scroll.window.passive="queue()" @resize.window="queue()" @pageshow.window="queue()"
              x-show="on" x-transition.opacity.duration.150ms :style="{ top: top + 'px' }"
              style="display:none;--line:{{ $barLine }};--cols:{{ $barCount }};--cols-phone:{{ $barCount <= 4 ? $barCount : (int) ceil($barCount / 2) }}">
             <ul>
@@ -126,4 +131,18 @@
         </ul>
         <button type="button" class="cf-doors-arrow r" :data-on="r ? '' : null" @click="go(1)" aria-label="Scroll right" tabindex="-1">›</button>
     </div>
+    @if (\App\Support\HomeDoors::sticky() && count($doors) > 1)
+        <script data-doors-bar-start>
+            (function () {
+                var bar = document.querySelector('.cf-doorbar'), grid = document.querySelector('[data-testid=home-doors-grid]'), head = document.querySelector('header');
+                (function check() {
+                    if (! bar || ! grid || ! head || ! bar.isConnected || bar._x_dataStack) return; // Alpine has it now
+                    var top = head.getBoundingClientRect().bottom, r = grid.getBoundingClientRect();
+                    bar.style.top = top + 'px';
+                    bar.style.display = r.top + r.height * 0.55 < top ? '' : 'none';
+                    requestAnimationFrame(check);
+                })();
+            })();
+        </script>
+    @endif
 </section>

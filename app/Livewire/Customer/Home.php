@@ -61,8 +61,10 @@ class Home extends Component
         $location = $this->location();
         $catalog = $this->catalog();
         $zone = $location->zone();
-        $parcelScope = $zone ? array_filter(['zone_id' => $zone->id, 'franchise_id' => $zone->franchise_id, 'city_id' => $zone->franchise?->city_id, 'country_id' => $zone->franchise?->country_id]) : [];
-        $parcelActive = $zone !== null && app(\App\Services\ModuleActivationService::class)->isActive(\App\Support\Modules::PARCEL, $parcelScope);
+        // No location chosen yet: Parcel follows the same city as every other business (owner 2026-12-26).
+        $parcelZone = $zone ?? $this->cityParcelZone();
+        $parcelScope = $parcelZone ? $this->parcelScope($parcelZone) : [];
+        $parcelActive = $parcelZone !== null && app(\App\Services\ModuleActivationService::class)->isActive(\App\Support\Modules::PARCEL, $parcelScope);
 
         return view('livewire.customer.home', [
             'activeZone' => $zone,
@@ -94,6 +96,25 @@ class Home extends Component
             'indexable' => true,
             'schema' => \App\Services\Seo\SeoSettings::homeSchema(app(\App\Services\BrandingAssetService::class)->url('logo_display_path')),
         ]);
+    }
+
+    private function parcelScope(\App\Models\Zone $zone): array
+    {
+        return array_filter(['zone_id' => $zone->id, 'franchise_id' => $zone->franchise_id, 'city_id' => $zone->franchise?->city_id, 'country_id' => $zone->franchise?->country_id]);
+    }
+
+    /**
+     * For a visitor with no location yet: the first area of the city the other businesses are shown for
+     * (CityContext::current(), the only live city) where Parcel is on, else null. Only decides what the homepage shows;
+     * nothing is saved as the visitor's location, and the pickup address still decides what can be sent.
+     */
+    private function cityParcelZone(): ?\App\Models\Zone
+    {
+        $city = app(\App\Services\Seo\CityContext::class)->current();
+
+        return $city ? \App\Models\Zone::with('franchise')->where('is_active', true)
+            ->whereHas('franchise', fn ($q) => $q->where('city_id', $city->id)->where('status', 'active'))->orderBy('id')->get()
+            ->first(fn ($zone) => app(\App\Services\ModuleActivationService::class)->isActive(\App\Support\Modules::PARCEL, $this->parcelScope($zone))) : null;
     }
 
     /**

@@ -157,6 +157,15 @@ easy to operate, user friendly, colourful and attractive. Never make a module co
   a new app gets its own entry there, so nobody mistakes one app for another.
 - Check every new screen against this rule before calling it done.
 
+### THUMB RULE — ALL MODULES FOLLOW THE LOCATION THE SAME WAY
+Owner rule 2026-12-26: "all of the services are location oriented". On the homepage every module (services, parcel,
+shop, food, hotels and every future one) shows or hides by ONE location rule; no module may appear later than the rest.
+- Location chosen: what is on there. No location yet: what is on in the only live city (`CityContext::current()`).
+  More than one live city and none chosen: no city module shows until the visitor picks a location.
+- Showing a module never saves a location for the visitor; the address still decides what can be booked.
+- A new module's homepage door gets a test with NO location chosen (`tests/Feature/CustomerWeb/HomeDoorsTest.php`).
+- Fixes stay small: do not disturb working code around them.
+
 ### THUMB RULE — EVERYTHING PUBLIC CAN BE SHARED
 Owner rule 2026-11-06. Every module, and every service, product, shop, restaurant, dish, hotel room, rental item
 and any future item, has a Share option. An item with a photo gets `<x-customer.item-actions :item="'type:'.$id"

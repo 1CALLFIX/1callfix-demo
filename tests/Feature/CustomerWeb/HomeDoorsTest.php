@@ -74,6 +74,37 @@ class HomeDoorsTest extends TestCase
     }
 
     /**
+     * Owner 2026-12-26: "all of the services are location oriented … then parcel should also be visible". Before a
+     * location is chosen every business follows the same rule: the only live city's businesses show, Parcel included.
+     */
+    public function test_a_visitor_with_no_location_yet_sees_parcel_with_the_other_businesses(): void
+    {
+        $this->activateParcelFor($this->franchise);
+        $this->activateMarketplaceModuleFor($this->franchise);
+        $chosen = $this->doorsOrder($this->get('/')->assertOk()->getContent());
+
+        app(CustomerLocationContext::class)->clear();
+        $html = $this->get('/')->assertOk()->assertSee('From ₹')->getContent();
+
+        $this->assertSame(['services', 'parcel', 'shop'], $this->doorsOrder($html));
+        $this->assertSame($chosen, $this->doorsOrder($html), 'the same businesses before and after choosing the location');
+        $this->assertNull(app(CustomerLocationContext::class)->zone(), 'looking at the homepage never picks a location for the visitor');
+    }
+
+    public function test_with_no_location_parcel_stays_hidden_where_it_is_off_or_the_city_is_not_known(): void
+    {
+        $this->activateMarketplaceModuleFor($this->franchise);
+        app(CustomerLocationContext::class)->clear();
+        $this->assertSame(['services', 'shop'], $this->doorsOrder($this->get('/')->assertOk()->getContent()), 'off in the city');
+
+        // Two live cities: nobody knows which one the visitor is in, so no city business shows, Parcel included.
+        $this->activateParcelFor($this->franchise);
+        $this->liveCity('Second City');
+        app(\App\Services\Seo\CityContext::class)->flush();
+        $this->assertSame(['services'], $this->doorsOrder($this->get('/')->assertOk()->getContent()));
+    }
+
+    /**
      * Owner 2026-11-23: the live line leaves the screen (kept for screen readers); the number sits as a badge on the
      * picture, only from the Super Admin's "from" number up (default 10, so "1 shop" never shows at launch).
      */
