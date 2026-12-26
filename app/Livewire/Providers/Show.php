@@ -135,9 +135,9 @@ class Show extends Component
         // the checkbox list (render()'s own `categories` query) only ever
         // offers active ones, but the array is client-editable Livewire
         // state, not a trusted source on its own. Matches render()'s filter
-        // exactly (`is_active = true`) so a category deactivated after being
+        // exactly (assignableByStaff) so a category deactivated after being
         // assigned drops out on the next save rather than lingering forever.
-        $validIds = ServiceCategory::whereIn('id', $ids)->where('is_active', true)->pluck('id')->all();
+        $validIds = ServiceCategory::whereIn('id', $ids)->assignableByStaff()->pluck('id')->all();
 
         $this->provider->update(['skills' => $validIds]);
         $this->skillsInput = $validIds;
@@ -493,7 +493,7 @@ class Show extends Component
             // ReviewService's docblock). Now that a write path exists,
             // surface the actual rows here too, not just the rollup.
             'recentReviews' => $this->provider->reviews()->with('customer')->latest()->limit(10)->get(),
-            'categories' => ServiceCategory::where('is_active', true)->orderBy('module')->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'module']),
+            'categories' => ServiceCategory::query()->assignableByStaff()->orderBy('module')->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'module']),
         ])->layout('layouts.admin', ['title' => 'Review Provider']);
     }
 }

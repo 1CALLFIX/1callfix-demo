@@ -2,19 +2,25 @@
 
 namespace Tests\Feature\Deeni;
 
+use App\Livewire\Partners\Setup;
+use App\Livewire\Providers\Show;
 use App\Models\Provider;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
+use App\Services\Catalog\ServiceCatalogQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\Feature\Rbac\RbacTestHelpers;
 use Tests\Feature\Support\BookingFixtureHelpers;
 use Tests\TestCase;
 
 class DeeniPilotCommandTest extends TestCase
 {
     use BookingFixtureHelpers;
+    use RbacTestHelpers;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -61,6 +67,29 @@ class DeeniPilotCommandTest extends TestCase
 
         $this->artisan('deeni:pilot', ['action' => 'off'])->assertSuccessful();
         $this->assertSame(0, Service::where('is_active', true)->count());
+    }
+
+    /** Live 2026-12-26: staff could tick only what customers already see, but nothing shows until a teacher is approved. */
+    public function test_staff_can_tick_the_hidden_category_for_the_first_teacher_and_customers_still_do_not_see_it(): void
+    {
+        [, , $franchise, $zone] = $this->makeFranchiseTree();
+        $this->artisan('deeni:pilot', ['action' => 'setup']);
+        $lady = $this->category('deeni-pilot-lady');
+        $this->actingAs($this->makeSuperAdmin());
+
+        Livewire::test(Setup::class)->call('startAdding')->set('kind', 'service')->assertSee('Quran Lady Teacher')
+            ->set('owner', 'Test Teacher')->set('phone', '9876500299')->set('business', 'Test Teacher')->set('address', 'Trunk Road, Nellore')
+            ->set('zoneId', (string) $zone->id)->set('asked', true)->set('skills', [$lady->id])->call('add')->assertHasNoErrors();
+        $added = Provider::whereHas('user', fn ($q) => $q->where('phone', 'like', '%9876500299'))->sole();
+        $this->assertSame([$lady->id], array_map('intval', $added->skills));
+
+        $teacher = $this->makeProviderIn($franchise, $zone);
+        Livewire::test(Show::class, ['providerId' => $teacher->id])->assertSee('Quran Lady Teacher')->set('skillsInput', [$lady->id])->call('updateSkills');
+        $this->assertSame([$lady->id], $teacher->fresh()->skills);
+
+        $this->assertFalse(app(ServiceCatalogQuery::class)->categories()->whereKey($lady->id)->exists());
+        $this->artisan('deeni:pilot', ['action' => 'on']);
+        $this->assertTrue($lady->fresh()->is_active);
     }
 
     public function test_the_test_teachers_sign_in_have_only_their_own_category_and_are_switched_off_by_disable(): void

@@ -56,6 +56,15 @@ class ServiceCategory extends Model
         return Storage::disk('public')->url($this->image);
     }
 
+    /** Hidden from customers until a partner is approved for them, so staff must be able to tick them first (Deeni test). */
+    public const STAFF_FIRST = ['deeni-pilot', 'deeni-pilot-lady'];
+
+    /** What staff can tick for a partner: everything customers can see, plus the ones waiting for their first partner. */
+    public function scopeAssignableByStaff($query)
+    {
+        return $query->where(fn ($q) => $q->where('is_active', true)->orWhereIn('external_id', self::STAFF_FIRST));
+    }
+
     public function parent() { return $this->belongsTo(ServiceCategory::class, 'parent_id'); } // deprecated, kept for backward compat, unused going forward
     public function children() { return $this->hasMany(ServiceCategory::class, 'parent_id'); } // deprecated, kept for backward compat, unused going forward
     public function subcategories() { return $this->hasMany(ServiceSubcategory::class, 'category_id'); }

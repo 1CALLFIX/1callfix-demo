@@ -6,6 +6,7 @@ use App\Actions\AddPartnerForThemAction;
 use App\Actions\RegisterHotelAction;
 use App\Exceptions\AccountAlreadyExistsException;
 use App\Models\Provider;
+use App\Models\ServiceCategory;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Zone;
@@ -304,7 +305,8 @@ class Setup extends Component
 
     private function services()
     {
-        return once(fn () => app(ServiceCatalogQuery::class)->categories()->get(['id', 'name']));
+        return once(fn () => app(ServiceCatalogQuery::class)->categories()->get(['id', 'name'])
+            ->concat(ServiceCategory::whereIn('external_id', ServiceCategory::STAFF_FIRST)->where('is_active', false)->orderBy('sort_order')->get(['id', 'name'])));
     }
 
     /** @return array<string, string> scope columns shared by every business table */
