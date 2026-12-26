@@ -98,6 +98,10 @@ class TestAccountsCommand extends Command
         'propertyagent' => ['Test Property Agent', 'customer', null, null, '6000000123'],
         // Fresh section (2026-12-25): a meat and fish shop owner (/seller/login). Never switches Fresh on.
         'freshseller' => ['Test Fresh Seller', 'provider', null, null, '6000000124'],
+        // Deeni services test (2026-12-26): a lady and a man Quran teacher, service partners (/provider/login) with only
+        // their own Deeni category, so the walk-through shows who is offered what. Needs "deeni:pilot setup" first.
+        'ladyteacher' => ['Test Lady Teacher', 'provider', null, null, '6000000125'],
+        'manteacher' => ['Test Man Teacher', 'provider', null, null, '6000000126'],
     ];
 
     /**
@@ -303,7 +307,12 @@ class TestAccountsCommand extends Command
                         'kyc_status' => 'approved',
                         'is_active' => true,
                         'is_online' => false, // goes online from the provider panel, which also sends its location
-                        'skills' => ServiceCategory::where('is_active', true)->pluck('id')->all(),
+                        // The general test provider never takes Deeni work: a family asking for a lady teacher must get one.
+                        'skills' => match ($key) {
+                            'ladyteacher' => ServiceCategory::where('external_id', 'deeni-pilot-lady')->pluck('id')->all(),
+                            'manteacher' => ServiceCategory::where('external_id', 'deeni-pilot')->pluck('id')->all(),
+                            default => ServiceCategory::where('is_active', true)->where(fn ($q) => $q->whereNull('external_id')->orWhereNotIn('external_id', array_keys(DeeniPilotCommand::CATEGORIES)))->pluck('id')->all(),
+                        },
                     ]);
                 }
 

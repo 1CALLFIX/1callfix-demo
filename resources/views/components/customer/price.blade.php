@@ -34,7 +34,7 @@
          the announced text are identical here, so splitting them would just
          put the same words in the accessibility tree twice. --}}
     <span @class(['text-[11px] uppercase tracking-wide text-slate-500', 'text-xs' => $isLarge])>
-        {{ $card['price_prefix'] }}
+        @unless ($card['is_free'] ?? false){{ $card['price_prefix'] }}@endunless
     </span>
 
     <span @class([
@@ -42,7 +42,7 @@
         'text-lg' => ! $isLarge && $size !== 'xs',
         'text-sm' => $size === 'xs',
         'text-3xl' => $isLarge,
-    ])>{{ $currencySymbol }}{{ number_format($card['price'], 2) }}</span>
+    ])>{{ ($card['is_free'] ?? false) ? \App\Support\SiteText::get('ui.price.free') : $currencySymbol.number_format($card['price'], 2) }}</span>
 
     @if ($card['original_price'] !== null)
         <span @class(['text-slate-400 line-through', 'text-sm' => $size !== 'xs', 'text-[11px]' => $size === 'xs'])>

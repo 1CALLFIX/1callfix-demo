@@ -140,7 +140,7 @@ class Index extends Component
                 ->where('notified_at', '>=', now()->subSeconds($window))
                 ->orWhereHas('booking', fn ($b) => $b->whereNotNull('scheduled_at')))
             ->with([
-                'booking.service:id,name',
+                'booking.service:id,external_id,name,price_type,base_price,discount_price',
                 'booking.address:id,label,address_line',
                 'booking.customer:id,name',
                 // TimezoneResolver reads franchise->country->default_timezone;
@@ -157,7 +157,7 @@ class Index extends Component
 
         $activeJob = Booking::where('provider_id', $provider->id)
             ->whereIn('status', ['assigned', 'provider_en_route', 'in_progress'])
-            ->with(['service:id,name', 'address:id,label', 'franchise.country'])
+            ->with(['service:id,external_id,name,price_type,base_price,discount_price', 'address:id,label', 'franchise.country'])
             ->latest('id')
             ->first();
 

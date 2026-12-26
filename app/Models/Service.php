@@ -168,6 +168,18 @@ class Service extends Model
         return (float) ($override ?? $this->discount_price ?? $this->base_price);
     }
 
+    /** The only services that are free on purpose (external_id), the Deeni trial classes 2026-12-26. */
+    public const FREE_ON_PURPOSE = ['deeni-pilot-quran-lady', 'deeni-pilot-quran-man'];
+
+    /**
+     * Free on purpose, and still ₹0 here: nothing to pay, so it is booked without a payment step. Any other ₹0 service is
+     * a price somebody forgot: it is never called "Free" and never confirmed unpaid.
+     */
+    public function isFree(?int $franchiseId = null): bool
+    {
+        return in_array($this->external_id, self::FREE_ON_PURPOSE, true) && $this->price_type === 'fixed' && $this->resolvePrice($franchiseId) <= 0;
+    }
+
     public function setCashPrice(float $price, bool $offerRequiresOnline): void
     {
         $this->preresolvedCashPrice = $price;

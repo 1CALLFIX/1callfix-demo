@@ -313,6 +313,7 @@ class ServiceShow extends Component
             'selectedOptions' => $selectedOptions,
             'optionsTotal' => $this->optionsTotal($selectedOptions),
             'estimatedTotal' => $estimatedTotal,
+            'isFree' => $service->isFree($this->location()->franchiseId()),
             'quantitySubtotal' => $estimatedTotal * $this->quantity,
             'missingRequiredGroups' => $this->missingRequiredGroups(),
             'reviews' => $ratings->recentFor($service->id, self::REVIEW_LIMIT),

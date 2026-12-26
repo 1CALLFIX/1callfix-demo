@@ -152,6 +152,7 @@ class CatalogPresenter
             'url' => \App\Support\Seo\PublicUrl::service($service),
 
             'price' => $finalPrice,
+            'is_free' => $finalPrice <= 0 && in_array($service->external_id, Service::FREE_ON_PURPOSE, true),
             'original_price' => $hasSaving ? $listPrice : null,
             'discount_percent' => $hasSaving ? (int) round((($listPrice - $finalPrice) / $listPrice) * 100) : null,
             // `quote_on_inspection` renders as "Starts from" — Service::

@@ -87,6 +87,16 @@ class CreateBookingAction
 
         $booking = DB::transaction(function () use ($data, $paymentMethod, &$walletPayment) {
             $booking = $this->createWithinTransaction($data);
+            $this->saveOptions($booking, (array) ($data['option_ids'] ?? []));
+
+            // A free service has nothing to pay: it is a booking at once, never a payment attempt waiting for ₹0.
+            if ((float) $booking->price_quoted <= 0 && $booking->service->isFree($booking->franchise_id)) {
+                $this->refuseSecondFreeBooking($booking);
+                $booking->payment_status = 'paid';
+                $booking->save();
+
+                return $booking;
+            }
 
             // Owner decision 2026-10-17 — part of the booking from the referral balance, the rest online.
             // ReferralBalanceUse refuses anything but an online booking, so it never mixes with wallet or cash.
@@ -436,6 +446,27 @@ class CreateBookingAction
         }
 
         return [$effective['price'], $effective['sale']];
+    }
+
+    /** What the customer tapped ("Who will learn?" → "Child"), kept for the professional and staff. Only this service's own choices. */
+    private function saveOptions(Booking $booking, array $optionIds): void
+    {
+        $options = \App\Models\ServiceOption::query()->whereIn('id', array_map('intval', $optionIds))->where('is_active', true)
+            ->whereHas('group', fn ($q) => $q->where('service_id', $booking->service_id))->get();
+        foreach ($options as $option) {
+            $booking->options()->create(['service_option_id' => $option->id, 'price_delta' => $option->price_delta]);
+        }
+    }
+
+    /** No payment holds people back here, so one open free booking of a service at a time. */
+    private function refuseSecondFreeBooking(Booking $booking): void
+    {
+        \App\Models\User::whereKey($booking->customer_id)->lockForUpdate()->first(); // two quick taps wait for each other
+        $open = Booking::where('customer_id', $booking->customer_id)->where('service_id', $booking->service_id)
+            ->whereKeyNot($booking->id)->whereNotIn('status', ['completed', 'cancelled', 'disputed'])->exists();
+        if ($open) {
+            throw new \RuntimeException('You already have a free booking for this. You can book again after it is done or cancelled.');
+        }
     }
 
     private function payWithWallet(Booking $booking): Payment

@@ -5,7 +5,7 @@
     computed by CreateBookingAction at booking time, and the screen says so.
 --}}
 @php
-    $stepLabels = ['configure' => 'Options', 'address' => 'Address', 'schedule' => 'Time', 'pay' => 'Payment'];
+    $stepLabels = ['configure' => 'Options', 'address' => 'Address', 'schedule' => 'Time', 'pay' => $isFree ? 'Confirm' : 'Payment'];
     $currentIndex = array_search($step, $steps, true);
     $estimate = max(0, $baseEstimate + $optionsEstimate - $couponDiscount);
 @endphp
@@ -205,7 +205,12 @@
             @endif
 
             {{-- ============================ STEP: pay ============================ --}}
-            @if ($step === 'pay')
+            @if ($step === 'pay' && $isFree)
+                <section class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5" data-testid="free-booking">
+                    <h2 class="text-base font-semibold text-emerald-900">🎉 {{ \App\Support\SiteText::get('ui.free.title') }}</h2>
+                    <p class="mt-1 text-sm text-emerald-900">{{ \App\Support\SiteText::get('ui.free.line') }}</p>
+                </section>
+            @elseif ($step === 'pay')
                 <section class="rounded-xl border border-slate-200 p-4 sm:p-5">
                     <h2 class="text-base font-semibold">How would you like to pay?</h2>
 
@@ -299,7 +304,7 @@
                 <p class="text-xs text-slate-500">{{ $service->category?->name }}</p>
 
                 <dl class="mt-3 space-y-1.5 text-sm">
-                    <div class="flex justify-between"><dt class="text-slate-600">Base ({{ $card['price_prefix'] }})</dt><dd>{{ $currencySymbol }}{{ number_format($baseEstimate, 2) }}</dd></div>
+                    @unless ($isFree)<div class="flex justify-between"><dt class="text-slate-600">Base ({{ $card['price_prefix'] }})</dt><dd>{{ $currencySymbol }}{{ number_format($baseEstimate, 2) }}</dd></div>@endunless
                     @if ($optionsEstimate != 0)
                         <div class="flex justify-between"><dt class="text-slate-600">Options</dt><dd>{{ $optionsEstimate > 0 ? '+' : '−' }}{{ $currencySymbol }}{{ number_format(abs($optionsEstimate), 2) }}</dd></div>
                     @endif
@@ -307,7 +312,7 @@
                         <div class="flex justify-between text-emerald-700"><dt>Coupon discount</dt><dd>−{{ $currencySymbol }}{{ number_format($couponDiscount, 2) }}</dd></div>
                     @endif
                     <div class="mt-1 flex justify-between border-t border-slate-200 pt-2 font-semibold">
-                        <dt>Estimated total</dt><dd>{{ $currencySymbol }}{{ number_format($estimate, 2) }}</dd>
+                        <dt>Estimated total</dt><dd>{{ $isFree ? \App\Support\SiteText::get('ui.price.free') : $currencySymbol.number_format($estimate, 2) }}</dd>
                     </div>
                 </dl>
 
@@ -336,7 +341,7 @@
                         @if ($addr)<p><span class="text-slate-400">Address:</span> {{ $addr->label }}</p>@endif
                         <p><span class="text-slate-400">Time:</span> {{ $scheduledAt ? \Illuminate\Support\Carbon::parse($scheduledAt)->format('D j M, g:i A') : 'As soon as possible' }}</p>
                         {{-- Only a method the customer can really use (owner walk-through 2026-11-07: "Pay: Wallet" showed with the wallet greyed out). --}}
-                        @if ($step === 'pay' && ! ($paymentMethod === 'wallet' && $walletBalance < $estimate))<p class="capitalize"><span class="text-slate-400">Pay:</span> {{ $paymentMethod }}</p>@endif
+                        @if ($step === 'pay' && ! $isFree && ! ($paymentMethod === 'wallet' && $walletBalance < $estimate))<p class="capitalize"><span class="text-slate-400">Pay:</span> {{ $paymentMethod }}</p>@endif
                     </div>
                 @endif
             </div>

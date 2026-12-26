@@ -133,6 +133,12 @@ class CreateBookingBundleAction
                 $total = 0.0;
 
                 foreach ($children as $child) {
+                    // A free service has no payment to wait for, so it never joins a paid cart.
+                    $service = \App\Models\Service::find($child['service_id']);
+                    if ($service?->isFree((int) $child['franchise_id'])) {
+                        throw new \RuntimeException("{$service->name} is free: please book it on its own.");
+                    }
+
                     $booking = $this->createBooking->createWithinTransaction([
                         'booking_bundle_id' => $bundle->id,
                         'franchise_id' => $child['franchise_id'],

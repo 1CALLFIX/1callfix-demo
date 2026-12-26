@@ -37,6 +37,7 @@
                 <div class="flex justify-between"><dt class="text-gray-500">Address</dt><dd class="text-right">{{ $booking->address->address_line ?? '—' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-gray-500">Franchise / Zone</dt><dd>{{ $booking->franchise->name ?? '—' }} / {{ $booking->zone->name ?? '—' }}</dd></div>
             </dl>
+            <x-booking-answers :booking="$booking" class="mt-3" />
         </x-ui.card>
 
         @if (! empty($booking->acquisition))

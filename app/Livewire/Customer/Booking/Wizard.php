@@ -426,7 +426,12 @@ class Wizard extends Component
             return;
         }
 
-        if (! array_key_exists($this->paymentMethod, $this->enabledPaymentMethods())) {
+        $free = $service->isFree($address->franchise_id);
+        if ($free) {
+            $this->paymentMethod = 'online'; // nothing is charged; the action confirms it at once
+        }
+
+        if (! $free && ! array_key_exists($this->paymentMethod, $this->enabledPaymentMethods())) {
             $this->error = "The payment method '{$this->paymentMethod}' is not available here.";
 
             return;
@@ -444,9 +449,10 @@ class Wizard extends Component
                 'scheduled_at' => \App\Support\BookingSchedule::parse($this->scheduledAt),
                 'payment_method' => $this->paymentMethod,
                 'customer_note' => $this->customerNote ?: null,
+                'option_ids' => $this->selectedOptions()->pluck('id')->all(),
                 // Judged server-side by the engine; cash is rejected there (online only).
-                'coupon_code' => $this->couponCodeForBooking(),
-                'use_referral_balance' => $this->useReferralBalance && $this->paymentMethod === 'online',
+                'coupon_code' => $free ? null : $this->couponCodeForBooking(),
+                'use_referral_balance' => ! $free && $this->useReferralBalance && $this->paymentMethod === 'online',
             ]);
         } catch (ModuleNotActiveException $e) {
             $this->error = $e->getMessage();
@@ -492,6 +498,7 @@ class Wizard extends Component
             'service' => $service,
             'card' => $card,
             'currencySymbol' => $presenter->currencySymbol(),
+            'isFree' => $service->isFree($this->resolvedAddress()?->franchise_id),
             'groups' => $this->optionGroups(),
             'selectedOptions' => $selectedOptions,
             'optionsEstimate' => $optionsEstimate,

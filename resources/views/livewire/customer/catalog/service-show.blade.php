@@ -270,7 +270,7 @@
                     <div class="mt-4 flex items-baseline justify-between gap-4 border-t border-slate-200 pt-4">
                         <span class="text-sm font-medium text-slate-700">Estimated total</span>
                         <span class="text-xl font-bold text-slate-900">
-                            {{ $currencySymbol }}{{ number_format($estimatedTotal, 2) }}
+                            {{ $isFree ? \App\Support\SiteText::get('ui.price.free') : $currencySymbol.number_format($estimatedTotal, 2) }}
                         </span>
                     </div>
 
@@ -309,6 +309,7 @@
                          the cart page's own stepper — the subtotal is computed
                          in PHP, never in the browser.
                     --}}
+                    @unless ($isFree)
                     <div class="mt-3 rounded-lg border border-slate-200 p-3">
                         <div class="flex items-end justify-between gap-3">
                             <div>
@@ -367,6 +368,8 @@
                         @endif
                     </div>
 
+                    @endunless
+
                     {{-- ====================== Availability ======================
                          A real count from DispatchService::nearbyForService() —
                          the same read-only call GET /api/providers/nearby uses.
@@ -408,7 +411,7 @@
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-4">
             <span>
                 <span class="block text-[11px] uppercase tracking-wide text-slate-500">Estimated total</span>
-                <span class="block text-lg font-bold text-slate-900">{{ $currencySymbol }}{{ number_format($estimatedTotal, 2) }}</span>
+                <span class="block text-lg font-bold text-slate-900">{{ $isFree ? \App\Support\SiteText::get('ui.price.free') : $currencySymbol.number_format($estimatedTotal, 2) }}</span>
             </span>
             <a href="{{ route('customer.book', $service) }}"
                class="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
