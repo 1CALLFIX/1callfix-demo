@@ -40,6 +40,19 @@ class Provider extends Model
     ];
 
     protected $casts = ['skills' => 'array', 'is_online' => 'boolean', 'location_updated_at' => 'datetime', 'kyc_deadline_at' => 'datetime'];
+
+    /** Service professionals: partners who run no shop, stay, rental, event, hall, home or vehicle listing. */
+    public function scopeServiceProfessionals($query)
+    {
+        $query->whereDoesntHave('stores');
+        foreach ([Property::class, Vehicle::class, EquipmentItem::class, Accommodation::class, EventOrganiser::class,
+            Hall::class, HouseListing::class, VehicleListing::class] as $listing) {
+            $query->whereNotIn('id', $listing::query()->whereNotNull('provider_id')->select('provider_id'));
+        }
+
+        return $query;
+    }
+
     public function user() { return $this->belongsTo(User::class); }
     public function franchise() { return $this->belongsTo(Franchise::class); }
 

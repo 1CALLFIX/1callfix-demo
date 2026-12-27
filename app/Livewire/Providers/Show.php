@@ -129,18 +129,8 @@ class Show extends Component
             return;
         }
 
-        $ids = array_values(array_unique(array_map('intval', $this->skillsInput)));
-
-        // Silently drop any id that isn't a real, still-active category —
-        // the checkbox list (render()'s own `categories` query) only ever
-        // offers active ones, but the array is client-editable Livewire
-        // state, not a trusted source on its own. Matches render()'s filter
-        // exactly (assignableByStaff) so a category deactivated after being
-        // assigned drops out on the next save rather than lingering forever.
-        $validIds = ServiceCategory::whereIn('id', $ids)->assignableByStaff()->pluck('id')->all();
-
-        $this->provider->update(['skills' => $validIds]);
-        $this->skillsInput = $validIds;
+        // Unknown and switched-off categories are dropped, and the change is logged (see the action).
+        $this->skillsInput = app(\App\Actions\ChangePartnerServicesAction::class)->handle(auth()->user(), $this->provider, $this->skillsInput);
         $this->flashType = 'success';
         $this->flashMessage = 'Assigned categories updated.';
     }

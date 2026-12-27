@@ -82,13 +82,7 @@ class Index extends Component
             'halls' => $query->whereIn('id', $listings(\App\Models\Hall::class)),
             'homes' => $query->whereIn('id', $listings(\App\Models\HouseListing::class)),
             'vehicles' => $query->whereIn('id', $listings(\App\Models\VehicleListing::class)),
-            'service' => $query->whereDoesntHave('stores')
-                ->whereNotIn('id', $listings(\App\Models\Accommodation::class))
-                ->whereNotIn('id', $listings(\App\Models\EventOrganiser::class))
-                ->whereNotIn('id', $listings(\App\Models\Hall::class))
-                ->whereNotIn('id', $listings(\App\Models\HouseListing::class))
-                ->whereNotIn('id', $listings(\App\Models\VehicleListing::class))
-                ->whereNot($rentals),
+            'service' => $query->serviceProfessionals(),
             default => $query,
         };
     }

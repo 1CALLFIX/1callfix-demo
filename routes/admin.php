@@ -94,6 +94,8 @@ Route::middleware(['auth', \Illuminate\Session\Middleware\AuthenticateSession::c
         // Workers and Drivers lists redirect to the People tab, query string kept, so bookmarks keep working.
         Route::get('/partners', PartnersIndex::class)->name('admin.partners.index');
         // Add a partner and fill in for them (owner 2026-12-25). Permission partners.fill_details, checked in the component.
+        // Change services (owner 2026-12-27): tap each partner's trades. Permission providers.review_kyc, checked in the component.
+        Route::get('/partner-services', \App\Livewire\Partners\ChangeServices::class)->name('admin.partner-services');
         Route::get('/partner-setup', \App\Livewire\Partners\Setup::class)->name('admin.partner-setup');
         Route::get('/workers', fn (\Illuminate\Http\Request $request) => redirect()->route('admin.partners.index', ['tab' => 'people'] + $request->query(), 301))->name('admin.workers.index');
         Route::get('/workers/{workerId}', WorkersShow::class)->name('admin.workers.show');

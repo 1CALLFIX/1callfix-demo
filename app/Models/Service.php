@@ -47,6 +47,15 @@ class Service extends Model
         'age_restriction' => 'boolean',
     ];
 
+    /** external_id prefix of ready-made jobs added without a price (owner 2026-12-27): enter the price, then switch them on. */
+    public const PRICE_NEEDED = 'price-needed:';
+
+    /** A ready-made job still without its price. A service made free on purpose (a trial class) is not one. */
+    public function needsPrice(?float $price = null): bool
+    {
+        return str_starts_with((string) $this->external_id, self::PRICE_NEEDED) && ($price ?? (float) $this->base_price) <= 0;
+    }
+
     /**
      * A price already resolved for this row by
      * FlashSaleService::effectivePricesFor(), batched for a whole page.

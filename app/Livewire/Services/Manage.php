@@ -566,6 +566,12 @@ class Manage extends Component
             return;
         }
 
+        if ($this->editIsActive && $service->needsPrice((float) $this->editBasePrice)) {
+            $this->addError('editBasePrice', 'Enter the price before switching this on.');
+
+            return;
+        }
+
         if (! $this->applyEditSlug($service)) {
             return;
         }
@@ -672,6 +678,12 @@ class Manage extends Component
         }
 
         $service = Service::findOrFail($serviceId);
+        if (! $service->is_active && $service->needsPrice()) {
+            $this->addError('permission', 'Enter the price of "'.$service->name.'" first (Edit), then switch it on.');
+
+            return;
+        }
+
         $service->update(['is_active' => ! $service->is_active]);
     }
 

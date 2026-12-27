@@ -157,7 +157,7 @@ final class SiteControls
 
     public static function categoryLimit(): int
     {
-        return self::int(self::HOME_CATEGORY_LIMIT, 16, 4, 40);
+        return self::int(self::HOME_CATEGORY_LIMIT, 24, 4, 40);
     }
 
     public static function columnsMobile(): int
