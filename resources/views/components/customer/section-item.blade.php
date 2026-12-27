@@ -22,7 +22,7 @@
          class="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <a href="{{ $main['url'] }}" wire:navigate class="shrink-0">
         @if ($main['image_url'])
-            <img src="{{ $main['image_url'] }}" alt="" loading="lazy" decoding="async" width="96" height="96"
+            <img src="{{ \App\Support\PhotoSize::url($main['image_url'], 240, 240) }}" alt="" loading="lazy" decoding="async" width="96" height="96"
                  class="h-20 w-20 rounded-xl object-cover sm:h-24 sm:w-24">
         @else
             <span class="flex h-20 w-20 items-center justify-center rounded-xl bg-slate-100 text-2xl font-bold text-slate-400 sm:h-24 sm:w-24">{{ mb_substr($main['name'], 0, 1) }}</span>

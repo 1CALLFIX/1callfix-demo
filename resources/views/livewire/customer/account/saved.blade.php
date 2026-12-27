@@ -35,7 +35,7 @@
                         <a href="{{ $item->url }}" class="block">
                             <span class="flex aspect-square w-full items-center justify-center bg-slate-100 text-3xl font-bold text-slate-300">
                                 @if ($item->image_url)
-                                    <img src="{{ $item->image_url }}" alt="" loading="lazy" class="h-full w-full object-cover">
+                                    <img src="{{ \App\Support\PhotoSize::url($item->image_url, 400, 400) }}" alt="" loading="lazy" class="h-full w-full object-cover">
                                 @else
                                     {{ mb_substr($item->title, 0, 1) }}
                                 @endif

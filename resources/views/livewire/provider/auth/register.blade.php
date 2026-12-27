@@ -218,7 +218,7 @@
                                           style="background-color: {{ preg_match('/^#[0-9a-fA-F]{6}$/', (string) $cat->color) ? $cat->color.'26' : '#E2E8F0' }}">
                                         <x-customer.initial :name="$cat->name" />
                                         @if ($cat->image_url)
-                                            <img src="{{ $cat->image_url }}" alt="" loading="lazy" decoding="async" width="80" height="80"
+                                            <img src="{{ \App\Support\PhotoSize::url($cat->image_url, 160, 160) }}" alt="" loading="lazy" decoding="async" width="80" height="80"
                                                  class="absolute inset-0 h-full w-full p-0.5 {{ $imgFit }}">
                                         @endif
                                     </span>

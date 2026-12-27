@@ -163,7 +163,7 @@
                                class="group relative block h-full overflow-hidden rounded-3xl bg-white shadow-lg shadow-slate-900/10 transition duration-300 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
                                 @if ($tile['image_url'])
                                     <span class="{{ $controls::frameClasses() }} absolute inset-0 overflow-hidden rounded-3xl">
-                                        <img src="{{ $tile['image_url'] }}" alt="{{ $tile['name'] }}" loading="lazy" decoding="async"
+                                        <img src="{{ \App\Support\PhotoSize::url($tile['image_url'], 600, 450) }}" alt="{{ $tile['name'] }}" loading="lazy" decoding="async"
                                              class="h-full w-full {{ $controls::imageClasses() }}">
                                     </span>
                                 @endif

@@ -20,7 +20,7 @@
     <x-customer.initial :name="$name" />
 
     @if ($imageUrl)
-        <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async" width="36" height="36"
+        <img src="{{ \App\Support\PhotoSize::url($imageUrl, 96, 96) }}" alt="" loading="lazy" decoding="async" width="36" height="36"
              class="absolute inset-0 h-full w-full {{ \App\Support\SiteControls::imageClasses() }}">
     @endif
 </span>

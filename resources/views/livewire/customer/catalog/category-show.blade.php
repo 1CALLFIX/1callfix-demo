@@ -20,7 +20,7 @@
         {{-- ============================ Header ============================ --}}
         <header class="mt-4 flex flex-col gap-6 sm:flex-row sm:items-center">
             @if ($category->image_url)
-                <img src="{{ $category->image_url }}" alt="" loading="lazy" decoding="async"
+                <img src="{{ \App\Support\PhotoSize::url($category->image_url, 240, 240) }}" alt="" loading="lazy" decoding="async"
                      width="112" height="112"
                      class="h-20 w-20 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-28">
             @endif

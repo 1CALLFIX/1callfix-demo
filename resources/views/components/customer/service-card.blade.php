@@ -54,7 +54,7 @@
             <x-customer.initial :name="$card['name']" />
         </span>
         @if ($card['image_url'])
-            <img src="{{ $card['image_url'] }}" alt="" loading="lazy" decoding="async" width="300" height="300"
+            <img src="{{ \App\Support\PhotoSize::url($card['image_url'], 360, 360) }}" alt="" loading="lazy" decoding="async" width="300" height="300"
                  class="absolute inset-0 h-full w-full {{ \App\Support\SiteControls::imageClasses() }}">
         @endif
         @if ($card['discount_percent'] ?? null)
@@ -113,7 +113,7 @@
         </span>
 
         @if ($card['image_url'])
-            <img src="{{ $card['image_url'] }}"
+            <img src="{{ \App\Support\PhotoSize::url($card['image_url'], 720, 540) }}"
                  alt=""
                  loading="lazy"
                  decoding="async"

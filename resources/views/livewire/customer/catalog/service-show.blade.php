@@ -35,7 +35,7 @@
                         {{-- The LCP element on this screen, so it loads eagerly
                              and at high priority while everything below stays
                              lazy. Explicit dimensions reserve the box. --}}
-                        <img src="{{ $card['image_url'] }}" alt=""
+                        <img src="{{ \App\Support\PhotoSize::url($card['image_url'], 1200, 675) }}" alt=""
                              fetchpriority="high" decoding="async"
                              width="1200" height="675"
                              class="aspect-video w-full object-cover">

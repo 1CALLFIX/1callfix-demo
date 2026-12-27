@@ -48,7 +48,7 @@
             <x-customer.initial :name="$category->name" />
 
             @if ($category->image_url)
-                <img src="{{ $category->image_url }}" alt="" loading="lazy" decoding="async"
+                <img src="{{ \App\Support\PhotoSize::url($category->image_url, 200, 200) }}" alt="" loading="lazy" decoding="async"
                      width="160" height="160"
                      class="absolute inset-0 h-full w-full p-1 {{ $imgFit }}">
             @endif
@@ -71,7 +71,7 @@
             <x-customer.initial :name="$category->name" />
 
             @if ($category->image_url)
-                <img src="{{ $category->image_url }}" alt="" loading="lazy" decoding="async"
+                <img src="{{ \App\Support\PhotoSize::url($category->image_url, 120, 120) }}" alt="" loading="lazy" decoding="async"
                      width="96" height="96"
                      class="absolute inset-0 h-full w-full p-0.5 {{ $imgFit }}">
             @endif
