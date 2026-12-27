@@ -91,6 +91,36 @@ class ServicesFromSheetTest extends TestCase
         $this->get('/services')->assertSuccessful();
     }
 
+    public function test_every_ready_job_and_its_subcategory_gets_a_photo_and_uploaded_ones_stay(): void
+    {
+        foreach (['Home Repairs', 'Appliance Repair', 'Laptop Repair', 'Computer Repair', 'CCTV', 'IT & Networking', 'Beauty Care'] as $i => $name) {
+            ServiceCategory::create(['module' => 'service', 'name' => $name, 'sort_order' => $i, 'is_active' => true]);
+        }
+        (require database_path('migrations/2026_12_27_100000_home_service_trades.php'))->up();
+        $this->migrate();
+        (require database_path('migrations/2026_12_27_400000_bike_service.php'))->up();
+        Service::where('name', 'Tap Repair')->sole()->update(['cover_image' => 'services/ours.jpg']);
+        ServiceSubcategory::where('name', 'Termite')->sole()->update(['image' => 'subcategories/ours.jpg']);
+        $other = Service::create(['category_id' => ServiceCategory::where('name', 'CCTV')->sole()->id, 'name' => 'Printer Repair', 'base_price' => 99, 'is_active' => true]);
+
+        $photos = require database_path('migrations/2026_12_27_500000_photos_for_ready_jobs.php');
+        $photos->up();
+        $photos->up();
+
+        $ready = Service::where('external_id', 'like', Service::PRICE_NEEDED.'%')->get();
+        $this->assertCount(119, $ready);
+        $this->assertSame([], $ready->whereNull('cover_image')->pluck('name')->all());
+        $this->assertCount(119, $ready->unique('cover_image'), 'no photo is used for two jobs');
+        $this->assertEqualsCanonicalizing($ready->pluck('name')->all(), array_keys($photos::PHOTOS));
+        $this->assertSame('services/ours.jpg', Service::where('name', 'Tap Repair')->sole()->cover_image);
+        $this->assertNull($other->refresh()->cover_image, 'only the ready-made jobs are touched');
+
+        $this->assertSame([], ServiceSubcategory::whereNull('image')->pluck('name')->all());
+        $this->assertSame('subcategories/ours.jpg', ServiceSubcategory::where('name', 'Termite')->sole()->image);
+        $this->assertSame(Service::where('name', 'Bike Full Service')->sole()->cover_image, ServiceSubcategory::where('name', 'Service & Repairs')->sole()->image);
+        $this->get('/services')->assertSuccessful();
+    }
+
     public function test_missing_categories_are_skipped(): void
     {
         $this->migrate();
