@@ -72,6 +72,25 @@ class ServicesFromSheetTest extends TestCase
         $this->assertSame('fixed', Service::where('name', 'Ceiling Fan Repair')->sole()->price_type);
     }
 
+    public function test_bike_service_is_its_own_category_with_priced_jobs(): void
+    {
+        $bike = fn () => (require database_path('migrations/2026_12_27_400000_bike_service.php'))->up();
+        $bike();
+        $this->assertSame(0, ServiceCategory::count(), 'a database without the live categories is left alone');
+
+        foreach (['CCTV', 'IT & Networking', 'Beauty Care'] as $i => $name) {
+            ServiceCategory::create(['module' => 'service', 'name' => $name, 'sort_order' => $i + 1, 'is_active' => true]);
+        }
+        $bike();
+        $bike();
+
+        $this->assertSame(['CCTV', 'IT & Networking', 'Bike Service', 'Beauty Care'], ServiceCategory::orderBy('sort_order')->pluck('name')->all());
+        $c = ServiceCategory::where('slug', 'bike-service')->sole();
+        $this->assertSame(['Service & Repairs', 'Puncture & Breakdown'], $c->subcategories()->orderBy('sort_order')->pluck('name')->all());
+        $this->assertSame(5, $c->services()->where('is_active', true)->where('base_price', '>', 0)->count());
+        $this->get('/services')->assertSuccessful();
+    }
+
     public function test_missing_categories_are_skipped(): void
     {
         $this->migrate();
