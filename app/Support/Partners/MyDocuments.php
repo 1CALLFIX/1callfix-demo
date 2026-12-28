@@ -33,6 +33,32 @@ final class MyDocuments
         self::MISSING => ['➕', 'Missing', 'bg-blue-100 text-blue-800'],
     ];
 
+    /** What to photograph, in plain words. Shown when the document's own name does not already say it in brackets. */
+    public const HINTS = [
+        'id_proof' => 'Aadhaar, PAN, passport or voter ID. The side with your photo and name.',
+        'address_proof' => 'Aadhaar back side, electricity bill or ration card, with your address.',
+        'bank_details' => 'Bank passbook first page or a cancelled cheque: name, account number and IFSC. Not your Aadhaar.',
+        'business_proof' => 'Shop licence, trade licence or business registration.',
+        'tax_document' => 'GST certificate.',
+    ];
+
+    public static function hint(string $type, string $label): ?string
+    {
+        return str_contains($label, '(') ? null : (self::HINTS[$type] ?? null);
+    }
+
+    /** One-tap reasons for the reviewer: chip => the words the partner reads. @return array<string, string> */
+    public static function reasons(string $type, string $label): array
+    {
+        return [
+            'Wrong document' => 'This is not the right document. Please send: '.rtrim(self::hint($type, $label) ?? $label, '.').'.',
+            'Not clear' => 'The photo is not clear. Please take it again in good light.',
+            'Cut off' => 'A part is cut off. All four corners must be visible.',
+            'Name does not match' => 'The name does not match your account. Please send the document in your own name.',
+            'Expired' => 'This document is out of date. Please send a valid one.',
+        ];
+    }
+
     public static function provider(User $user): ?Provider
     {
         return $user->providerProfile()->with('franchise')->first();

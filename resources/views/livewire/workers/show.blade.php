@@ -19,6 +19,13 @@
         </div>
     @endif
 
+    @if ($fieldWorker->kyc_status === 'rejected' && ($downWa = app(\App\Services\Kyc\KycDocumentService::class)->turnedDownWhatsappUrl($fieldWorker)))
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="turned-down">
+            <span>Application not approved. Emails and app alerts do not always arrive: tell them on WhatsApp.</span>
+            <a href="{{ $downWa }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-lg bg-green-600 px-4 font-semibold text-white hover:bg-green-700">📲 Tell them on WhatsApp</a>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <x-ui.card>
             <div class="font-semibold mb-2">Details</div>
@@ -114,38 +121,7 @@
         @if ($fieldWorker->currentDocuments->isEmpty())
             <p class="text-sm text-gray-400">No documents uploaded yet.</p>
         @else
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                @foreach ($fieldWorker->currentDocuments as $doc)
-                    <div class="border rounded overflow-hidden text-center" wire:key="doc-{{ $doc->id }}">
-                        <a href="{{ route('admin.kyc.documents.field-worker', $doc->id) }}" target="_blank" class="block p-3 hover:bg-gray-50">
-                            <div class="text-xs font-medium mb-1">{{ str_replace('_', ' ', $doc->type) }}</div>
-                            <x-ui.status-badge type="document" :status="$doc->status" />
-                        </a>
-                        @if ($doc->status === 'rejected' && $doc->rejection_reason)
-                            <p class="px-2 pb-2 text-[11px] text-red-600 break-words">{{ $doc->rejection_reason }}</p>
-                        @endif
-                        @if ($fieldWorker->kyc_status === 'pending')
-                            <div class="px-2 pb-2 space-y-1">
-                                <input type="text" wire:model="documentRejectionReason.{{ $doc->id }}"
-                                       placeholder="Reason (needed to reject)"
-                                       class="w-full border rounded px-2 py-1 text-[11px]">
-                                <div class="flex gap-1">
-                                    <x-ui.button size="sm" variant="success" class="flex-1"
-                                                 wire:click="approveDocument({{ $doc->id }})"
-                                                 wire:loading.attr="disabled" wire:target="approveDocument, rejectDocument">
-                                        Approve
-                                    </x-ui.button>
-                                    <x-ui.button size="sm" variant="danger" class="flex-1"
-                                                 wire:click="rejectDocument({{ $doc->id }})"
-                                                 wire:loading.attr="disabled" wire:target="approveDocument, rejectDocument">
-                                        Reject
-                                    </x-ui.button>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
+            <x-admin.document-cards :subject="$fieldWorker" route="admin.kyc.documents.field-worker" />
         @endif
     </x-ui.card>
 

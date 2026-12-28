@@ -55,6 +55,9 @@ final class PushApp
         if ($user->fcm_token && ! $tokens->contains($user->fcm_token)) {
             return $user->fcm_token;
         }
+        if ($notification instanceof Notification && method_exists($notification, 'pushAnyApp') && $notification->pushAnyApp()) {
+            return $tokens->first();
+        }
 
         return null;
     }

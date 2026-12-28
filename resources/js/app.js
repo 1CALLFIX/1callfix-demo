@@ -19,3 +19,4 @@ import './rotating-placeholder';
 import './native-app';
 import './app-banner';
 import './ticket-qr';
+import './photo-shrink';

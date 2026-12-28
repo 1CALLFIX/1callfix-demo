@@ -138,8 +138,12 @@ class Show extends Component
         unset($this->documentRejectionReason[$documentId]);
         $this->fieldWorker->load(['documents', 'currentDocuments']);
 
+        if ($status === 'rejected') {
+            app(\App\Services\Kyc\KycDocumentService::class)->tellRejected($this->fieldWorker, $document);
+        }
+
         $this->flashType = 'success';
-        $this->flashMessage = 'Document marked as '.$status.'.';
+        $this->flashMessage = $status === 'rejected' ? 'Asked to upload it again. If they do not use email or the app, tap "Tell them on WhatsApp".' : 'Document approved.';
     }
 
     public function approve(ReviewFieldWorkerKycAction $action)

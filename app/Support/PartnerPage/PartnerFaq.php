@@ -81,7 +81,7 @@ final class PartnerFaq
                 .'If your city is not in the form, choose "My city is not listed" and we will contact you when it opens.');
         }
 
-        $mb = (float) Setting::get('kyc.max_document_size_mb', '10');
+        $mb = (float) Setting::get('kyc.max_document_size_mb', \App\Services\Kyc\KycDocumentService::DEFAULT_MAX_MB);
         $docs = 'The list depends on your kind of work: pick your group above to see exactly what yours needs. '
             .'You upload each one on the sign-up page as a photo or PDF (JPG, PNG or PDF, up to '.self::num($mb).' MB each), and our team checks every one.';
         if ((string) Setting::get('kyc.require_verification_video', '0') === '1') {

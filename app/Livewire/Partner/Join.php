@@ -60,7 +60,22 @@ class Join extends Component
         }
         // Owner 2026-11-26: the ID card photo goes on a card, so a picture only (no PDF).
         $mimes = $type === \App\Services\Partners\IdCardService::PHOTO ? 'mimes:jpg,jpeg,png' : 'mimes:jpg,jpeg,png,pdf';
-        $this->validate(["files.$who.$type" => ['file', $mimes, 'max:10240']], [], ["files.$who.$type" => $type === \App\Services\Partners\IdCardService::PHOTO ? 'photo' : 'document']);
+        $this->validate(["files.$who.$type" => ['file', $mimes, 'max:20480']], [
+            "files.$who.$type.mimes" => $type === \App\Services\Partners\IdCardService::PHOTO ? 'Please send a photo (JPG or PNG).' : 'Please send a photo (JPG or PNG) or a PDF.',
+            "files.$who.$type.max" => 'This file is too big. Take a new photo, or send a smaller file.',
+        ], ["files.$who.$type" => $type === \App\Services\Partners\IdCardService::PHOTO ? 'photo' : 'document']);
+        $before = $subject->currentDocuments()->where('type', $type)->first();
+        if ($before?->status === 'approved') {
+            $this->error = 'That document is already approved.';
+
+            return;
+        }
+        if ($problem = $kyc->sameFileProblem($subject, $type, $this->files[$who][$type])) {
+            unset($this->files[$who][$type]);
+            $this->addError("files.$who.$type", $problem);
+
+            return;
+        }
         $missingBefore = count($kyc->missingRequiredForSubmission($subject, $subject->franchise?->country_id));
         try {
             $kyc->upload($subject, $type, $this->files[$who][$type], auth()->user(), 'self');
@@ -72,14 +87,34 @@ class Join extends Component
         unset($this->files[$who][$type]);
         $this->notice = 'Uploaded. We check it and tell you if anything is wrong.';
 
+        $allIn = count($kyc->missingRequiredForSubmission($subject, $subject->franchise?->country_id)) === 0;
+        // Already approved and asked to send one again: only the team needs to know.
+        if ($subject->kyc_status === 'approved') {
+            if ($allIn && ($missingBefore > 0 || $before?->status === 'rejected')) {
+                app(\App\Services\AdminInbox::class)->partnerDocumentsIn($subject);
+            }
+
+            return;
+        }
+
         // The last required document just arrived: "We have your documents" (once — only on this transition).
-        if ($missingBefore > 0 && count($kyc->missingRequiredForSubmission($subject, $subject->franchise?->country_id)) === 0) {
+        if ($missingBefore > 0 && $allIn) {
             $this->notice = 'All your documents are in. We are checking them now.';
             rescue(fn () => auth()->user()->notify(new \App\Notifications\KycNotification('documents_in',
                 \App\Notifications\Support\ChannelResolver::resolve(array_filter(['franchise_id' => $subject->franchise_id])),
                 $subject instanceof FieldWorker ? ['app' => 'rider'] : [])));
             app(\App\Services\AdminInbox::class)->partnerDocumentsIn($subject);
         }
+    }
+
+    /** The file never reached us (weak internet, or far too big): plain words under that document, not "files.provider.id_proof failed". */
+    public function _uploadErrored($name, $errorsInJson, $isMultiple)
+    {
+        $this->dispatch('upload:errored', name: $name)->self();
+
+        throw \Illuminate\Validation\ValidationException::withMessages([$name => $errorsInJson
+            ? 'This file is too big. Take a new photo, or send a smaller file.'
+            : 'The upload stopped. Check your internet and tap Upload again.']);
     }
 
     /** @return list<array{key: string, title: string, subject: Provider|FieldWorker, rows: \Illuminate\Support\Collection, missing: int, status: string}> */

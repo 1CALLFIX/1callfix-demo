@@ -593,7 +593,7 @@ class Manage extends Component
 
         $this->kycWithdrawalRestrictionEnabled = (string) (int) Setting::get('kyc.withdrawal_restriction_enabled', '1', $scope);
         $this->kycRequireVerificationVideo = (string) (int) Setting::get('kyc.require_verification_video', '1', $scope);
-        $this->kycMaxDocumentSizeMb = (string) Setting::get('kyc.max_document_size_mb', '10', $scope);
+        $this->kycMaxDocumentSizeMb = (string) Setting::get('kyc.max_document_size_mb', \App\Services\Kyc\KycDocumentService::DEFAULT_MAX_MB, $scope);
         $this->kycMaxVideoSizeMb = (string) Setting::get('kyc.max_video_size_mb', '50', $scope);
 
         $this->compensationOvertimeRatePerMinute = (string) Setting::get('compensation.overtime_rate_per_minute', '0', $scope);

@@ -16,6 +16,13 @@
         </div>
     @endif
 
+    @if ($provider->kyc_status === 'rejected' && ($downWa = app(\App\Services\Kyc\KycDocumentService::class)->turnedDownWhatsappUrl($provider)))
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="turned-down">
+            <span>Application not approved. Emails and app alerts do not always arrive: tell them on WhatsApp.</span>
+            <a href="{{ $downWa }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-lg bg-green-600 px-4 font-semibold text-white hover:bg-green-700">📲 Tell them on WhatsApp</a>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <x-ui.card>
             <div class="font-semibold mb-2">Details</div>
@@ -142,61 +149,8 @@
         @if ($provider->currentDocuments->isEmpty())
             <x-ui.empty-state icon="document-text" title="No documents uploaded yet" />
         @else
-            {{-- Admin Polish + AI session, Part 1 item 3 — "document preview
-                 inline where feasible". mime_type is a real ProviderDocument
-                 column (set at upload); an image renders as an actual inline
-                 thumbnail instead of a bare filename link, so a reviewer can
-                 tell documents apart at a glance without opening each one.
-                 Anything else (PDF, etc.) keeps the icon+link card — the
-                 same private, authorization-checked streaming route either
-                 way (KycDocumentController::providerDocument()), just an
-                 <img> tag pointed at it instead of a bare <a>. --}}
-            <p class="text-xs text-gray-400 mb-3">Approve every <span class="font-medium">required</span> document below, then use "Approve Provider" — provider approval is blocked until each required document is individually approved.</p>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                @foreach ($provider->currentDocuments as $doc)
-                    <div class="border rounded overflow-hidden text-center">
-                        <a href="{{ route('admin.kyc.documents.provider', $doc->id) }}" target="_blank"
-                           class="block hover:bg-gray-50 transition">
-                            @if (str_starts_with($doc->mime_type ?? '', 'image/'))
-                                <img data-zoom src="{{ route('admin.kyc.documents.provider', $doc->id) }}"
-                                     alt="{{ str_replace('_', ' ', $doc->type) }} document preview"
-                                     class="w-full h-24 object-cover bg-gray-100" loading="lazy">
-                            @else
-                                <div class="w-full h-24 bg-gray-50 flex items-center justify-center text-gray-300">
-                                    <x-icon name="document-text" class="w-8 h-8" />
-                                </div>
-                            @endif
-                        </a>
-                        <div class="p-2">
-                            <div class="text-xs font-medium mb-1">{{ str_replace('_', ' ', $doc->type) }}</div>
-                            <x-ui.status-badge type="document" :status="$doc->status" />
-                            @if ($doc->status === 'rejected' && $doc->rejection_reason)
-                                <p class="text-[11px] text-red-600 mt-1 break-words">{{ $doc->rejection_reason }}</p>
-                            @endif
-
-                            @if ($provider->kyc_status === 'pending')
-                                <div class="mt-2 space-y-1">
-                                    <input type="text" wire:model="documentRejectionReason.{{ $doc->id }}"
-                                           placeholder="Reason (needed to reject)"
-                                           class="w-full border rounded px-2 py-1 text-[11px]">
-                                    <div class="flex gap-1">
-                                        <x-ui.button size="sm" variant="success" class="flex-1"
-                                                     wire:click="approveDocument({{ $doc->id }})"
-                                                     wire:loading.attr="disabled" wire:target="approveDocument, rejectDocument">
-                                            Approve
-                                        </x-ui.button>
-                                        <x-ui.button size="sm" variant="danger" class="flex-1"
-                                                     wire:click="rejectDocument({{ $doc->id }})"
-                                                     wire:loading.attr="disabled" wire:target="approveDocument, rejectDocument">
-                                            Reject
-                                        </x-ui.button>
-                                    </div>
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+            <p class="mb-3 text-xs text-gray-500">Open each photo and check it is the right document, then approve it. After every <span class="font-medium">required</span> one is approved, use "Approve Provider". Found a mistake later? "Wrong or not clear" works after approval too.</p>
+            <x-admin.document-cards :subject="$provider" route="admin.kyc.documents.provider" />
         @endif
     </x-ui.card>
 

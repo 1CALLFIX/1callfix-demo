@@ -116,6 +116,15 @@ class AdminInbox
         $name = $partner->user?->name ?? 'A partner';
         $city = $partner->franchise?->city?->name;
 
+        // Already approved and asked for one again: they are not in Needs review, so open the partner itself.
+        if ($partner->kyc_status === 'approved') {
+            $this->deliver('partner_documents', "{$name} sent a document again", ($isRider ? 'Delivery rider' : 'Business').($city ? " · {$city}" : '').'. Open it and check.',
+                $isRider ? 'admin.workers.show' : 'admin.providers.show', [$isRider ? 'workerId' : 'providerId' => $partner->id], $city, $partner,
+                fn (User $admin) => $admin->hasPermission($permission, $scope));
+
+            return;
+        }
+
         $this->deliver('partner_documents', "{$name} sent all documents", ($isRider ? 'Delivery rider' : 'Business').($city ? " · {$city}" : '').'. Check them in Partners → Needs review.',
             'admin.partners.index', ['tab' => $isRider ? 'people' : 'businesses'], $city, $partner,
             fn (User $admin) => $admin->hasPermission($permission, $scope));

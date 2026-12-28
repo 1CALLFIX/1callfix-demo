@@ -374,7 +374,7 @@
                                     <span class="font-normal text-slate-500">(if applicable)</span>
                                 @endif
                             </label>
-                            <input type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="documents.{{ $req->document_type }}"
+                            <input type="file" data-shrink accept=".jpg,.jpeg,.png,.pdf" wire:model="documents.{{ $req->document_type }}"
                                    class="mt-1.5 block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium">
                             <x-ui.image-size use="kyc_document" />
                             <div wire:loading wire:target="documents.{{ $req->document_type }}" class="mt-1 text-xs text-slate-500">Uploading…</div>

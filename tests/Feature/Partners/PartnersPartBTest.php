@@ -110,7 +110,7 @@ class PartnersPartBTest extends TestCase
             ->assertSee('Property proof')->assertDontSee('Skill certificate')
             ->assertSee('1 of 4 done');
         $c->set('files.provider.id_proof', UploadedFile::fake()->image('id.jpg'))
-            ->set('files.provider.property_proof', UploadedFile::fake()->image('deed.jpg'));
+            ->set('files.provider.property_proof', UploadedFile::fake()->image('deed.jpg', 30, 20));
         Notification::assertNotSentTo($hotel->user, KycNotification::class);
 
         $c->set('files.provider.bank_details', UploadedFile::fake()->create('bank.pdf', 50, 'application/pdf'))

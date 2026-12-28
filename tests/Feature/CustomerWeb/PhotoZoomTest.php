@@ -31,7 +31,7 @@ class PhotoZoomTest extends TestCase
         'livewire/marketplace-orders/change-approvals',
         'livewire/parcel-claims/index',
         'livewire/parcel-orders/manage',
-        'livewire/providers/show',
+        'components/admin/document-cards', // partner and rider documents (was livewire/providers/show)
         'livewire/events/manage',
         'livewire/halls/manage',
         'livewire/homes/manage',

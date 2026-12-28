@@ -354,11 +354,9 @@ class Show extends Component
      * they move one provider_documents row pending → approved/rejected,
      * same canReview() boundary as approve()/reject() below.
      *
-     * Only offered while the provider itself is still `pending` — once a
-     * KYC decision is made, ReviewProviderKycAction has already swept every
-     * remaining current document to match (approve()/reject()), so the
-     * per-document controls have nothing left to do (mirrors the
-     * `kyc_status === 'pending'` guard the Approve/Reject cards use).
+     * Offered after approval too (owner 2026-12-28: wrong documents had been
+     * approved and could not be asked for again). The partner stays approved
+     * and keeps working while they send that one document again.
      */
     public function approveDocument(int $documentId): void
     {
@@ -408,16 +406,12 @@ class Show extends Component
         $this->provider->load(['documents', 'currentDocuments']);
 
         // Partners part B: the partner hears straight away what to upload again, and why.
-        if ($status === 'rejected' && $this->provider->user) {
-            $label = app(\App\Services\Kyc\KycDocumentService::class)->requirementsForSubject($this->provider, $this->provider->franchise?->country_id)
-                ->firstWhere('document_type', $document->type)?->label ?? str_replace('_', ' ', $document->type);
-            rescue(fn () => $this->provider->user->notify(new \App\Notifications\KycNotification('document_rejected',
-                \App\Notifications\Support\ChannelResolver::resolve(array_filter(['franchise_id' => $this->provider->franchise_id])),
-                ['document' => $label, 'reason' => $reason ?: 'it was not clear'])));
+        if ($status === 'rejected') {
+            app(\App\Services\Kyc\KycDocumentService::class)->tellRejected($this->provider, $document);
         }
 
         $this->flashType = 'success';
-        $this->flashMessage = 'Document marked as '.$status.'.';
+        $this->flashMessage = $status === 'rejected' ? 'Asked to upload it again. If they do not use email or the app, tap "Tell them on WhatsApp".' : 'Document approved.';
     }
 
     public function approve(ReviewProviderKycAction $action)

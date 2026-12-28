@@ -96,7 +96,7 @@ class KycEngineTest extends TestCase
         $admin = $this->makeSuperAdmin();
 
         $this->expectException(\RuntimeException::class);
-        app(KycDocumentService::class)->upload($provider, 'id_proof', $this->jpg('big.jpg', 11 * 1024), $admin);
+        app(KycDocumentService::class)->upload($provider, 'id_proof', $this->jpg('big.jpg', 21 * 1024), $admin);
     }
 
     public function test_resubmission_preserves_history_never_deletes(): void

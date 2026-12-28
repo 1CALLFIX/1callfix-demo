@@ -37,7 +37,7 @@
             {!! $step($allDocs, 2) !!}
             <div class="min-w-0 flex-1">
                 <p class="font-semibold">Documents</p>
-                <p class="text-sm text-slate-600">Clear photos or PDFs (JPG, PNG or PDF, up to 10 MB). Each one uploads as soon as you pick it.</p>
+                <p class="text-sm text-slate-600">Clear photos or PDFs. Each one uploads as soon as you pick it; you can pick the next one straight away. A different photo for each document.</p>
                 @foreach ($groups as $g)
                     @if (count($groups) > 1) <p class="mt-3 text-xs font-semibold uppercase text-slate-500">{{ $g['title'] }}</p> @endif
                     <ul class="mt-2 divide-y divide-slate-100">
@@ -47,19 +47,33 @@
                             <li class="flex flex-wrap items-center justify-between gap-2 py-2.5" id="doc-{{ $g['key'] }}-{{ $req->document_type }}">
                                 <div class="min-w-0">
                                     <p class="text-sm font-medium text-slate-900">{{ $req->label }} @unless ($req->is_required)<span class="font-normal text-slate-500">(if you have it)</span>@endunless</p>
+                                    @if ($hint = \App\Support\Partners\MyDocuments::hint($req->document_type, $req->label)) <p class="text-xs text-slate-600">{{ $hint }}</p> @endif
                                     @if ($badge)
                                         <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge[2] }}" data-testid="doc-state-{{ $row['state'] }}">{{ $badge[0] }} {{ $badge[1] }}</span>
                                     @endif
-                                    @if ($doc && $doc->status === 'rejected' && $doc->rejection_reason) <p class="mt-0.5 text-xs text-red-700">{{ $doc->rejection_reason }}</p> @endif
+                                    @if ($doc && $doc->status === 'rejected' && $doc->rejection_reason) <p class="mt-1 rounded-lg bg-red-50 px-2 py-1.5 text-sm font-medium text-red-800">{{ $doc->rejection_reason }}</p> @endif
                                 </div>
-                                @if (! $doc || $doc->status === 'rejected')
-                                    <label class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-blue-600 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">
-                                        <span wire:loading.remove wire:target="files.{{ $g['key'] }}.{{ $req->document_type }}">{{ $doc ? 'Upload again' : 'Upload' }}</span>
-                                        <span wire:loading wire:target="files.{{ $g['key'] }}.{{ $req->document_type }}">Uploading…</span>
-                                        {{-- Owner 2026-11-26: the ID card photo is a selfie (front camera), a photo only. --}}
-                                        <input type="file" accept="{{ $isPhoto ? '.jpg,.jpeg,.png' : '.jpg,.jpeg,.png,.pdf' }}" capture="{{ $isPhoto ? 'user' : 'environment' }}" wire:model="files.{{ $g['key'] }}.{{ $req->document_type }}" class="sr-only">
-                                    </label>
-                                    <x-ui.image-size use="kyc_document" class="w-full text-xs text-slate-500" />
+                                @if (! $doc || $doc->status !== 'approved')
+                                    @php $model = 'files.'.$g['key'].'.'.$req->document_type; $first = ! $doc || $doc->status === 'rejected'; @endphp
+                                    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                                        <span wire:loading.flex wire:target="{{ $model }}" class="min-h-11 items-center text-sm font-semibold text-blue-700" role="status">⏳ Uploading…</span>
+                                        <div wire:loading.remove wire:target="{{ $model }}" class="flex w-full flex-wrap gap-2 sm:w-auto">
+                                            @if ($first)
+                                                {{-- "image/*" with capture opens the camera, in the phone's browser and in our Android apps.
+                                                     Owner 2026-11-26: the ID card photo is a selfie (front camera), a photo only. --}}
+                                                <label class="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-2 text-sm font-semibold text-white hover:bg-blue-700 data-[preparing]:opacity-50 sm:flex-none sm:px-3">
+                                                    <span>📷 {{ $doc ? 'Take again' : 'Take photo' }}</span>
+                                                    <input type="file" data-shrink accept="image/*" capture="{{ $isPhoto ? 'user' : 'environment' }}" wire:model="{{ $model }}" class="sr-only">
+                                                </label>
+                                            @endif
+                                            <label @class(['inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border px-2 text-sm font-semibold data-[preparing]:opacity-50 sm:flex-none sm:px-3',
+                                                'border-blue-600 text-blue-700 hover:bg-blue-50' => $first, 'border-slate-300 text-slate-700 hover:bg-slate-50' => ! $first])>
+                                                <span>📁 {{ $first ? 'Choose file' : 'Change' }}</span>
+                                                <input type="file" data-shrink accept="{{ $isPhoto ? '.jpg,.jpeg,.png' : '.jpg,.jpeg,.png,.pdf' }}" wire:model="{{ $model }}" class="sr-only">
+                                            </label>
+                                        </div>
+                                    </div>
+                                    @if ($first) <x-ui.image-size use="kyc_document" class="w-full text-xs text-slate-500" /> @endif
                                 @endif
                             </li>
                             @error('files.'.$g['key'].'.'.$req->document_type) <li class="pb-2 text-sm text-red-700">{{ $message }}</li> @enderror
@@ -87,6 +101,7 @@
                 <p class="font-semibold">Approval</p>
                 <p class="text-sm text-slate-600">
                     @if ($approved) You are approved. Welcome aboard!
+                    @elseif (collect($groups)->contains(fn ($g) => $g['status'] === 'rejected')) Not approved yet. Upload the documents marked ❌ again and we check them once more.
                     @elseif (! $allDocs) We start checking as soon as your documents are in.
                     @else We are checking your documents and will contact you soon.
                     @endif

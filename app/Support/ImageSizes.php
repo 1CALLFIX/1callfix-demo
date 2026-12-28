@@ -47,7 +47,7 @@ final class ImageSizes
         'safety_photo' => [null, null, null, 'a clear phone photo', 8, null],
         'claim_photo' => [null, null, null, 'clear phone photos', 8, null],
         'return_photo' => [null, null, null, 'clear photos (JPG, PNG or WebP)', 5, null],
-        'kyc_document' => [null, null, null, 'a clear photo or PDF of the whole document', 10, 'All four corners visible, no glare.'],
+        'kyc_document' => [null, null, null, 'a clear photo or PDF of the whole document', 20, 'All four corners visible, no glare.'],
     ];
 
     /** The one line shown under an upload. */

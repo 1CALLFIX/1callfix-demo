@@ -612,7 +612,7 @@ class Register extends Component
             ] : []),
             'terms' => ['accepted'],
             'documents' => ['array'],
-            'documents.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
+            'documents.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:20480'],
             'skills' => array_values(array_filter([
                 'nullable',
                 'array',
