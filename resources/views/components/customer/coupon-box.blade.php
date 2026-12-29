@@ -1,6 +1,7 @@
 @props([
     'coupon',
     'currencySymbol' => '₹',
+    'extra' => 0, // minimum bill + distance charge (VisitCharges), never discounted
 ])
 
 {{--
@@ -30,7 +31,10 @@
                     <div class="flex justify-between"><dt class="text-slate-600">Offer price</dt><dd>{{ $currencySymbol }}{{ number_format($q['subtotal'], 2) }}</dd></div>
                 @endif
                 <div class="flex justify-between text-emerald-700"><dt>Discount</dt><dd>−{{ $currencySymbol }}{{ number_format($q['discount'], 2) }}</dd></div>
-                <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold text-slate-900"><dt>You pay</dt><dd>{{ $currencySymbol }}{{ number_format($q['payable'], 2) }}</dd></div>
+                @if ((float) $extra > 0)
+                    <div class="flex justify-between"><dt class="text-slate-600">{{ \App\Support\SiteText::get('charges.both') }}</dt><dd>+{{ $currencySymbol }}{{ number_format((float) $extra, 2) }}</dd></div>
+                @endif
+                <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold text-slate-900"><dt>You pay</dt><dd>{{ $currencySymbol }}{{ number_format($q['payable'] + (float) $extra, 2) }}</dd></div>
             </dl>
         @endif
 

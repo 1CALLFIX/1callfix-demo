@@ -10,6 +10,7 @@ use App\Models\Address;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Services\Customer\CatalogPresenter;
+use App\Services\VisitCharges;
 use App\Services\WalletService;
 use App\Support\Modules;
 use Illuminate\Support\Carbon;
@@ -64,6 +65,10 @@ class Wizard extends Component
 
     /** Owner decision 2026-10-17 — pay part from the referral balance (online only; the rest via Razorpay). */
     public bool $useReferralBalance = false;
+
+    /** The distance charge on the customer's screen (server-set): never charged more than this. */
+    #[\Livewire\Attributes\Locked]
+    public ?float $distanceShown = null;
 
     public string $customerNote = '';
 
@@ -452,6 +457,7 @@ class Wizard extends Component
                 'option_ids' => $this->selectedOptions()->pluck('id')->all(),
                 // Judged server-side by the engine; cash is rejected there (online only).
                 'coupon_code' => $free ? null : $this->couponCodeForBooking(),
+                'distance_shown' => $this->distanceShown,
                 'use_referral_balance' => ! $free && $this->useReferralBalance && $this->paymentMethod === 'online',
             ]);
         } catch (ModuleNotActiveException $e) {
@@ -493,6 +499,12 @@ class Wizard extends Component
         $card = $presenter->card($service);
         $selectedOptions = $this->selectedOptions();
         $optionsEstimate = $this->optionsTotal($selectedOptions);
+        $membership = $this->membershipPreview($service, (float) $card['price']);
+        // Fully covered by a membership: nothing is added (VisitCharges::addToBooking).
+        $charges = $membership && (float) $membership['adjusted_price'] <= 0
+            ? VisitCharges::NONE
+            : app(VisitCharges::class)->quote([['service' => $service]], $this->resolvedAddress());
+        $this->distanceShown = $charges['distance'];
 
         return view('livewire.customer.booking.wizard', [
             'service' => $service,
@@ -504,8 +516,9 @@ class Wizard extends Component
             'optionsEstimate' => $optionsEstimate,
             // Offer price on an online method, full price on cash: switched server-side from the card's two numbers.
             'baseEstimate' => $presenter->payablePrice($card, $this->paymentMethod),
-            'cashNote' => $card['offer_requires_online'] ? $presenter->cashNote((float) $card['cash_price'] + $optionsEstimate) : null,
-            'membershipPreview' => $this->membershipPreview($service, (float) $card['price']),
+            'cashNote' => $card['offer_requires_online'] ? $presenter->cashNote((float) $card['cash_price'] + $optionsEstimate + $charges['total']) : null,
+            'membershipPreview' => $membership,
+            'charges' => $charges,
             'addresses' => Address::where('user_id', auth()->id())->listed()->orderByDesc('is_default')->latest()->get(),
             'enabledMethods' => $this->enabledPaymentMethods(),
             'walletBalance' => $this->walletBalance(),

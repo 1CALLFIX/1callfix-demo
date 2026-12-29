@@ -265,6 +265,10 @@
                         <div class="flex justify-between"><dt class="text-slate-600">Coupon discount</dt><dd class="text-emerald-700">−{{ $currencySymbol }}{{ number_format((float) $booking->coupon_discount_amount, 2) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-600">You pay</dt><dd class="font-semibold">{{ $currencySymbol }}{{ number_format($booking->amountPayable(), 2) }}</dd></div>
                     @endif
+                    @if ((float) $booking->minimum_topup + (float) $booking->distance_charge > 0)
+                        <div class="flex justify-between"><dt class="text-slate-600">{{ $booking->service?->name }}</dt><dd>{{ $currencySymbol }}{{ number_format($booking->servicePrice(), 2) }}</dd></div>
+                        <x-customer.visit-charges :minimum="$booking->minimum_topup" :distance="$booking->distance_charge" :km="$booking->distance_km" :currency-symbol="$currencySymbol" />
+                    @endif
                     <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold">
                         <dt>{{ $booking->price_final !== null ? 'Final total' : 'Quoted total' }}</dt>
                         <dd>{{ $currencySymbol }}{{ number_format($price, 2) }}</dd>

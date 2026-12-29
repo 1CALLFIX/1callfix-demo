@@ -33,6 +33,8 @@
             :run="$importRun" />
     @endif
 
+    <livewire:services.visit-charges-card />
+
     {{-- Add New — pinned at the top, list updates live below it. --}}
     <x-ui.card class="mb-6">
         <h2 class="text-sm font-semibold mb-3">Add New Service</h2>

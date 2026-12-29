@@ -53,6 +53,10 @@ class Checkout extends Component
     /** cart-item id => 'Y-m-d\TH:i' local string ('' = ASAP). */
     public array $schedules = [];
 
+    /** The distance charge on the customer's screen (server-set): never charged more than this. */
+    #[\Livewire\Attributes\Locked]
+    public ?float $distanceShown = null;
+
     public string $paymentMethod = 'wallet';
 
     public string $error = '';
@@ -300,6 +304,7 @@ class Checkout extends Component
                 'request_fingerprint' => sha1(json_encode($children).'|'.$this->paymentMethod.($couponCode !== null ? '|'.strtolower($couponCode) : '')),
                 'children' => $children,
                 'coupon_code' => $couponCode,
+                'distance_shown' => $this->distanceShown,
             ]);
         } catch (\RuntimeException $e) {
             // Nothing was created — CreateBookingBundleAction is atomic. A coupon rejection or a refused attempt
@@ -346,18 +351,22 @@ class Checkout extends Component
             ];
         });
 
+        $charges = app(\App\Services\VisitCharges::class)->quote($this->couponItems(), $this->resolvedAddress());
+        $this->distanceShown = $charges['distance'];
+
         return view('livewire.customer.checkout', [
+            'charges' => $charges,
             'steps' => self::STEPS,
             'lines' => $lines,
-            'reviewTotal' => $lines->sum('line'),
-            'cashNote' => $lines->contains('offer', true) ? $presenter->cashNote((float) $lines->sum('cash_line')) : null,
+            'reviewTotal' => $lines->sum('line') + $charges['total'],
+            'cashNote' => $lines->contains('offer', true) ? $presenter->cashNote((float) $lines->sum('cash_line') + $charges['total']) : null,
             'addresses' => Address::where('user_id', auth()->id())->listed()->orderByDesc('is_default')->latest()->get(),
             'enabledMethods' => $this->enabledPaymentMethods(),
             'walletBalance' => $this->walletBalance(),
             'currencySymbol' => Setting::get('locale.currency_symbol', '₹'),
             'coupon' => $coupon = $this->couponView(),
             // What the customer is asked to pay: the coupon payable once a coupon is applied and eligible.
-            'payTotal' => ($coupon['quote']['eligible'] ?? false) ? $coupon['quote']['payable'] : $lines->sum('line'),
+            'payTotal' => ($coupon['quote']['eligible'] ?? false) ? ($coupon['quote']['payable'] + $charges['total']) : $lines->sum('line') + $charges['total'],
         ])->layout('components.layouts.customer', ['title' => 'Checkout']);
     }
 }

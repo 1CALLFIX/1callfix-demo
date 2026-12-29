@@ -59,6 +59,7 @@
                 <div class="flex justify-between"><dt class="text-gray-500">Provider</dt><dd>{{ $booking->provider?->user?->name ?? '— unassigned —' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-gray-500">Assigned worker</dt><dd>{{ $booking->assignedWorker?->user?->name ?? '— provider performing personally —' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-gray-500">Price quoted</dt><dd>{{ $this->currencySymbol }}{{ number_format($booking->price_quoted, 2) }}</dd></div>
+                <x-customer.visit-charges :minimum="$booking->minimum_topup" :distance="$booking->distance_charge" :km="$booking->distance_km" :currency-symbol="$this->currencySymbol" />
                 <div class="flex justify-between"><dt class="text-gray-500">Price final</dt><dd>{{ $booking->price_final ? $this->currencySymbol.number_format($booking->price_final, 2) : '—' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-gray-500">Payment status</dt><dd>{{ $booking->payment_status }}</dd></div>
                 @if (! is_null($booking->cancellation_fee))

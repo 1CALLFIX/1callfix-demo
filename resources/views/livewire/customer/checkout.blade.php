@@ -102,6 +102,7 @@
                     </li>
                 @endforeach
             </ul>
+            <dl class="mt-2 space-y-1.5 text-sm"><x-customer.visit-charges :minimum="$charges['minimum']" :distance="$charges['distance']" :km="$charges['km']" :currency-symbol="$currencySymbol" hint /></dl>
             <div class="mt-3 flex items-baseline justify-between border-t border-slate-200 pt-3">
                 <span class="text-sm font-medium text-slate-700">Total</span>
                 <span class="text-xl font-bold text-slate-900">{{ $currencySymbol }}{{ number_format($reviewTotal, 2) }}</span>
@@ -118,7 +119,7 @@
             @if (empty($enabledMethods))
                 <p class="mt-2 text-sm text-rose-600">No payment method is available for this address.</p>
             @else
-                <x-customer.coupon-box :coupon="$coupon" :currency-symbol="$currencySymbol" class="mt-3" />
+                <x-customer.coupon-box :coupon="$coupon" :extra="$charges['total']" :currency-symbol="$currencySymbol" class="mt-3" />
                 @if ($coupon['enabled'] && $couponCode !== '' && $coupon['message'] === '' && ! in_array($paymentMethod, ['online', 'wallet'], true))
                     <p class="mt-2 text-sm text-rose-600">{{ \App\Exceptions\CouponException::ONLINE_ONLY_MESSAGE }}</p>
                 @endif

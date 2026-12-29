@@ -124,7 +124,8 @@ class Index extends Component
         return view('livewire.customer.cart.index', [
             'groups' => $user ? $cart->groupedForUser($user) : collect(),
             'estimateTotal' => $user ? $cart->estimateTotal($user) : 0.0,
-            'cashNote' => $user ? $this->cashNote($cart) : null,
+            'charges' => $charges = $user ? app(\App\Services\VisitCharges::class)->quote($this->couponItems(), null, $this->couponLocation()[0]) : \App\Services\VisitCharges::NONE, // distance: at checkout, with the address
+            'cashNote' => $user ? $this->cashNote($cart, $charges['total']) : null,
             'coupon' => $user ? $this->couponView() : ['enabled' => false, 'quote' => null, 'message' => null, 'applied' => false],
             'currencySymbol' => \App\Models\Setting::get('locale.currency_symbol', '₹'),
             // One cart (owner 2026-10-30): the shop bag sits under the services; the empty state offers the shop where it is on.
@@ -141,7 +142,7 @@ class Index extends Component
     }
 
     /** The full-price wording when any line is on an online-only offer; null otherwise. */
-    private function cashNote(ServiceCartService $cart): ?string
+    private function cashNote(ServiceCartService $cart, float $charges): ?string
     {
         $presenter = app(\App\Services\Customer\CatalogPresenter::class);
         $cashTotal = 0.0;
@@ -153,7 +154,7 @@ class Index extends Component
             $cashTotal += (float) $card['cash_price'] * $item->quantity;
         }
 
-        return $anyOffer ? $presenter->cashNote($cashTotal) : null;
+        return $anyOffer ? $presenter->cashNote($cashTotal + $charges) : null;
     }
 
     protected function couponSurface(): string

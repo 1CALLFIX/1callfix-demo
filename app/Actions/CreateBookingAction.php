@@ -346,6 +346,12 @@ class CreateBookingAction
             }
         }
 
+        // Minimum bill + distance charge, after every offer. A cart gets them once (CreateBookingBundleAction); a price our
+        // team agreed by phone is final.
+        if (empty($data['booking_bundle_id']) && ! isset($data['price_quoted'])) {
+            app(\App\Services\VisitCharges::class)->addToBooking($booking, $data['distance_shown'] ?? null);
+        }
+
         return $booking;
     }
 

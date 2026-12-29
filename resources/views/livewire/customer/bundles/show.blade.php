@@ -36,6 +36,8 @@
             <span class="text-xl font-bold text-slate-900">{{ $currencySymbol }}{{ number_format((float) $bundle->total_price_quoted, 2) }}</span>
         </div>
 
+        <dl class="mt-2 space-y-1.5 text-sm"><x-customer.visit-charges :minimum="$children->sum('minimum_topup')" :distance="$children->sum('distance_charge')" :km="$children->max('distance_km')" :currency-symbol="$currencySymbol" /></dl>
+
         @if ((float) ($bundle->coupon_discount_amount ?? 0) > 0)
             <dl class="mt-2 space-y-1.5 text-sm">
                 <div class="flex justify-between"><dt class="text-slate-600">Coupon discount</dt><dd class="text-emerald-700">−{{ $currencySymbol }}{{ number_format((float) $bundle->coupon_discount_amount, 2) }}</dd></div>
@@ -65,7 +67,7 @@
                     </p>
                 </div>
                 <span class="shrink-0 text-sm font-semibold text-slate-900">
-                    {{ $currencySymbol }}{{ number_format((float) $child->price_quoted, 2) }}
+                    {{ $currencySymbol }}{{ number_format($child->servicePrice(), 2) }}
                 </span>
             </li>
         @endforeach

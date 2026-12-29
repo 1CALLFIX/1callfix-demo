@@ -179,6 +179,12 @@ class Booking extends Model implements Orderable
         'arrival_distance_m',
     ];
 
+    /** The service's own part of price_quoted, without the minimum-bill and distance parts (VisitCharges). */
+    public function servicePrice(): float
+    {
+        return round((float) $this->price_quoted - (float) $this->minimum_topup - (float) $this->distance_charge, 2);
+    }
+
     protected $casts = [
         'is_priority' => 'boolean',
         'scheduled_at' => 'datetime',

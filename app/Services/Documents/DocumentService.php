@@ -158,16 +158,21 @@ class DocumentService
         $label = $booking ? "Service: {$booking->service?->name} (Booking {$booking->code})" : 'Booking payment';
 
         $discount = (float) ($booking?->coupon_discount_amount ?? 0);
-        if (! $booking || $discount <= 0 || (float) $payment->amount !== round((float) $booking->price_quoted - $discount, 2)) {
+        $extras = array_values(array_filter([
+            ['label' => 'Small-job minimum', 'amount' => (float) $booking?->minimum_topup],
+            ['label' => 'Distance charge', 'amount' => (float) $booking?->distance_charge],
+        ], fn ($l) => $l['amount'] > 0));
+        if (! $booking || ($discount <= 0 && $extras === []) || (float) $payment->amount !== round((float) $booking->price_quoted - $discount, 2)) {
             return [['label' => $label, 'amount' => (float) $payment->amount]];
         }
 
         $code = $booking->coupon_snapshot['code'] ?? 'coupon';
 
-        return [
-            ['label' => $label, 'amount' => (float) $booking->price_quoted],
-            ['label' => "Coupon {$code}", 'amount' => -$discount],
-        ];
+        return array_merge(
+            [['label' => $label, 'amount' => $booking->servicePrice()]],
+            $extras,
+            $discount > 0 ? [['label' => "Coupon {$code}", 'amount' => -$discount]] : [],
+        );
     }
 
     /** @return array<int, array{label: string, amount: float}> */

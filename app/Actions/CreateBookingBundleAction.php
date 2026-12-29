@@ -172,6 +172,13 @@ class CreateBookingBundleAction
                     );
                 }
 
+                // Minimum bill + distance charge: once for the whole visit, after the coupon.
+                app(\App\Services\VisitCharges::class)->addToBundle(
+                    $bundle,
+                    Booking::whereIn('id', $childIds)->with('service')->orderBy('id')->get(),
+                    $data['distance_shown'] ?? null,
+                );
+
                 // ONE aggregate debit for the whole bundle — never per child.
                 if ($paymentMethod === 'wallet') {
                     $walletPayment = $this->payBundleWithWallet($bundle);

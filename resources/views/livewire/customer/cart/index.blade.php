@@ -110,16 +110,17 @@
         </div>
 
         <div class="mt-8 rounded-xl border border-slate-200 p-4">
+            <dl class="mb-2 text-sm"><x-customer.visit-charges :minimum="$charges['minimum']" :currency-symbol="$currencySymbol" hint /></dl>
             <div class="flex items-baseline justify-between">
                 <span class="text-sm font-medium text-slate-700">{{ $t('cart.estimated_total') }}</span>
-                <span class="text-xl font-bold text-slate-900">{{ $currencySymbol }}{{ number_format($estimateTotal, 2) }}</span>
+                <span class="text-xl font-bold text-slate-900">{{ $currencySymbol }}{{ number_format($estimateTotal + $charges['total'], 2) }}</span>
             </div>
             <p class="mt-1 text-xs text-slate-500">{{ $t('cart.estimate_note') }}</p>
             @if ($cashNote)
                 <p class="mt-1 text-xs font-medium text-slate-700">{{ $cashNote }}</p>
             @endif
 
-            <x-customer.coupon-box :coupon="$coupon" :currency-symbol="$currencySymbol" class="mt-4" />
+            <x-customer.coupon-box :coupon="$coupon" :extra="$charges['total']" :currency-symbol="$currencySymbol" class="mt-4" />
 
             <button type="button" wire:click="proceed"
                     @disabled(! empty($scheduleErrors))

@@ -31,6 +31,8 @@ class BookingResource extends JsonResource
             'status' => $this->status,
             'scheduled_at' => $this->scheduled_at,
             'price_quoted' => $this->price_quoted !== null ? (float) $this->price_quoted : null,
+            'minimum_topup' => (float) $this->minimum_topup, // both already inside price_quoted
+            'distance_charge' => (float) $this->distance_charge,
             'price_final' => $this->price_final !== null ? (float) $this->price_final : null,
             'payment_status' => $this->payment_status,
             'payment_method' => $this->payment_method,

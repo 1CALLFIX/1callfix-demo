@@ -7,7 +7,7 @@
 @php
     $stepLabels = ['configure' => 'Options', 'address' => 'Address', 'schedule' => 'Time', 'pay' => $isFree ? 'Confirm' : 'Payment'];
     $currentIndex = array_search($step, $steps, true);
-    $estimate = max(0, $baseEstimate + $optionsEstimate - $couponDiscount);
+    $estimate = max(0, $baseEstimate + $optionsEstimate - $couponDiscount) + $charges['total'];
 @endphp
 
 <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
@@ -214,7 +214,7 @@
                 <section class="rounded-xl border border-slate-200 p-4 sm:p-5">
                     <h2 class="text-base font-semibold">How would you like to pay?</h2>
 
-                    <x-customer.coupon-box :coupon="$coupon" :currency-symbol="$currencySymbol" class="mt-3" />
+                    <x-customer.coupon-box :coupon="$coupon" :extra="$charges['total']" :currency-symbol="$currencySymbol" class="mt-3" />
                     @if ($coupon['enabled'] && $couponCode !== '' && $coupon['message'] === '' && ! in_array($paymentMethod, ['online', 'wallet'], true))
                         <p class="mt-2 text-sm text-rose-600">{{ \App\Exceptions\CouponException::ONLINE_ONLY_MESSAGE }}</p>
                     @endif
@@ -311,6 +311,7 @@
                     @if ($couponDiscount > 0)
                         <div class="flex justify-between text-emerald-700"><dt>Coupon discount</dt><dd>−{{ $currencySymbol }}{{ number_format($couponDiscount, 2) }}</dd></div>
                     @endif
+                    <x-customer.visit-charges :minimum="$charges['minimum']" :distance="$charges['distance']" :km="$charges['km']" :currency-symbol="$currencySymbol" />
                     <div class="mt-1 flex justify-between border-t border-slate-200 pt-2 font-semibold">
                         <dt>Estimated total</dt><dd>{{ $isFree ? \App\Support\SiteText::get('ui.price.free') : $currencySymbol.number_format($estimate, 2) }}</dd>
                     </div>
@@ -329,7 +330,7 @@
                             — service included
                             @if ($membershipPreview['choice']) ({{ ucfirst($membershipPreview['choice']) }})@endif
                         </p>
-                        <p class="mt-0.5">You'd pay about {{ $currencySymbol }}{{ number_format($membershipPreview['adjusted_price'], 2) }}. Spare parts, materials and out-of-scope work are extra.</p>
+                        <p class="mt-0.5">You'd pay about {{ $currencySymbol }}{{ number_format($membershipPreview['adjusted_price'] + $charges['total'], 2) }}. Spare parts, materials and out-of-scope work are extra.</p>
                     </div>
                 @endif
 

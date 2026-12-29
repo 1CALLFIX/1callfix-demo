@@ -6,7 +6,9 @@
             <h1 class="text-xl font-bold tracking-tight">{{ $booking->service?->name ?? 'Service' }}</h1>
             <p class="text-sm text-slate-500">{{ $booking->code }} · {{ str_replace('_', ' ', $booking->status) }}</p>
         </div>
-        <p class="text-sm font-semibold">{{ (float) ($booking->price_final ?? $booking->price_quoted) <= 0 && $booking->service?->isFree($booking->franchise_id) ? 'Free visit, nothing to collect' : '₹'.number_format((float) ($booking->price_final ?? $booking->price_quoted), 2) }}</p>
+        <p class="text-sm font-semibold">{{ (float) ($booking->price_final ?? $booking->price_quoted) <= 0 && $booking->service?->isFree($booking->franchise_id) ? 'Free visit, nothing to collect' : '₹'.number_format((float) ($booking->price_final ?? $booking->price_quoted), 2) }}
+            @if ((float) $booking->distance_charge > 0)<span class="block text-xs font-normal text-emerald-700">🛵 includes ₹{{ number_format((float) $booking->distance_charge) }} for distance</span>@endif
+        </p>
     </div>
 
     @if ($notice)
