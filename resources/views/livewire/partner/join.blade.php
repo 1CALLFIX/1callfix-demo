@@ -63,13 +63,13 @@
                                                      Owner 2026-11-26: the ID card photo is a selfie (front camera), a photo only. --}}
                                                 <label class="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-2 text-sm font-semibold text-white hover:bg-blue-700 data-[preparing]:opacity-50 sm:flex-none sm:px-3">
                                                     <span>📷 {{ $doc ? 'Take again' : 'Take photo' }}</span>
-                                                    <input type="file" data-shrink accept="image/*" capture="{{ $isPhoto ? 'user' : 'environment' }}" wire:model="{{ $model }}" class="sr-only">
+                                                    <input type="file" data-shrink data-crop="{{ $isPhoto ? 'free' : 'document' }}" accept="image/*" capture="{{ $isPhoto ? 'user' : 'environment' }}" wire:model="{{ $model }}" class="sr-only">
                                                 </label>
                                             @endif
                                             <label @class(['inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border px-2 text-sm font-semibold data-[preparing]:opacity-50 sm:flex-none sm:px-3',
                                                 'border-blue-600 text-blue-700 hover:bg-blue-50' => $first, 'border-slate-300 text-slate-700 hover:bg-slate-50' => ! $first])>
                                                 <span>📁 {{ $first ? 'Choose file' : 'Change' }}</span>
-                                                <input type="file" data-shrink accept="{{ $isPhoto ? '.jpg,.jpeg,.png' : '.jpg,.jpeg,.png,.pdf' }}" wire:model="{{ $model }}" class="sr-only">
+                                                <input type="file" data-shrink data-crop="{{ $isPhoto ? 'free' : 'document' }}" accept="{{ $isPhoto ? '.jpg,.jpeg,.png' : '.jpg,.jpeg,.png,.pdf' }}" wire:model="{{ $model }}" class="sr-only">
                                             </label>
                                         </div>
                                     </div>

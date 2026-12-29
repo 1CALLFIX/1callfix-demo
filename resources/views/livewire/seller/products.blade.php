@@ -172,7 +172,7 @@
                             <label class="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/50 text-blue-700 transition hover:border-blue-500 hover:bg-blue-50" data-testid="add-photo">
                                 <x-icon name="photo" class="h-7 w-7" />
                                 <span class="text-xs font-bold">Add photo</span>
-                                <input type="file" wire:model="newUploads" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
+                                <input type="file" data-crop="1:1" wire:model="newUploads" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
                             </label>
                         @endif
                     </div>

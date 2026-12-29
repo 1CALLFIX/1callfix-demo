@@ -82,7 +82,7 @@
                         <label class="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/50 text-blue-700 hover:border-blue-500" data-testid="take-photo">
                             <x-icon name="photo" class="h-7 w-7" />
                             <span class="text-xs font-bold">Take photo</span>
-                            <input type="file" wire:model="photos" multiple accept="image/*" capture="environment" class="sr-only">
+                            <input type="file" data-crop="free" wire:model="photos" multiple accept="image/*" capture="environment" class="sr-only">
                         </label>
                     @endif
                 </div>

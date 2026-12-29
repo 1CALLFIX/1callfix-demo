@@ -36,7 +36,7 @@
             </div>
             <div class="min-w-0 flex-1">
                 <label for="o-logo" class="block text-sm font-medium text-slate-900">{{ $logoUrl ? 'Change your logo' : 'Logo (optional)' }}</label>
-                <input id="o-logo" type="file" accept="image/jpeg,image/png,image/webp" wire:model="logo" class="mt-1.5 block w-full text-sm">
+                <input id="o-logo" type="file" data-crop="1:1" accept="image/jpeg,image/png,image/webp" wire:model="logo" class="mt-1.5 block w-full text-sm">
                 <x-ui.image-size use="organiser_logo" />
                 @error('logo') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>

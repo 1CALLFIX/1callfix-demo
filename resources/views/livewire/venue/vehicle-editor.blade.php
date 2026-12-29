@@ -298,7 +298,7 @@
                 @if ($coverUrl) <img src="{{ $coverUrl }}" alt="Vehicle cover" class="mt-2 aspect-[3/2] w-full max-w-md rounded-2xl object-cover"> @endif
                 <label class="mt-2 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-50 px-4 text-sm font-semibold text-fuchsia-800">
                     📷 {{ $coverUrl ? 'Change main photo' : 'Add main photo' }}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" wire:model="cover" aria-label="Main photo" class="sr-only">
+                    <input type="file" data-crop="free" accept="image/jpeg,image/png,image/webp" wire:model="cover" aria-label="Main photo" class="sr-only">
                 </label>
                 <x-ui.image-size use="vehicle_photo" />
                 <p wire:loading wire:target="cover" class="mt-1 text-sm text-slate-500">Uploading…</p>
@@ -318,7 +318,7 @@
                 @endif
                 <label class="mt-2 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-50 px-4 text-sm font-semibold text-fuchsia-800">
                     🖼️ Add photos
-                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" wire:model="newPhotos" aria-label="Add photos" class="sr-only">
+                    <input type="file" data-crop="free" multiple accept="image/jpeg,image/png,image/webp" wire:model="newPhotos" aria-label="Add photos" class="sr-only">
                 </label>
                 <x-ui.image-size use="vehicle_photo" />
                 <p wire:loading wire:target="newPhotos" class="mt-1 text-sm text-slate-500">Uploading…</p>

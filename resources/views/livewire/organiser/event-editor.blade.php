@@ -131,7 +131,7 @@
             @if ($event?->coverUrl())
                 <img src="{{ $event->coverUrl() }}" alt="Event cover" class="aspect-video w-full rounded-xl object-cover">
             @endif
-            <input id="e-cover" type="file" accept="image/jpeg,image/png,image/webp" wire:model="cover" aria-label="Cover photo" class="block w-full text-sm">
+            <input id="e-cover" type="file" data-crop="16:9" accept="image/jpeg,image/png,image/webp" wire:model="cover" aria-label="Cover photo" class="block w-full text-sm">
             <x-ui.image-size use="event_cover" />
             @error('cover') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
         </section>

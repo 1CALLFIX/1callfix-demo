@@ -44,7 +44,7 @@
                 <label class="flex h-28 w-28 cursor-pointer sm:h-32 sm:w-32 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50 text-blue-700 hover:border-blue-500" data-testid="add-photo">
                     <x-icon name="photo" class="h-8 w-8" />
                     <span class="text-sm font-bold">Add photos</span>
-                    <input type="file" wire:model="newUploads" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
+                    <input type="file" data-crop="1:1" wire:model="newUploads" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
                 </label>
             @endif
         </div>
@@ -201,4 +201,6 @@
             @endforeach
         </section>
     @endif
+    {{-- The admin panel has no app.js: the crop screen comes on its own. --}}
+    @vite(['resources/css/photo-crop.css', 'resources/js/photo-shrink.js'])
 </div>

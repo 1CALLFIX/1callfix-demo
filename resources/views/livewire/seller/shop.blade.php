@@ -87,7 +87,7 @@
                         @elseif ($store->logo_url)
                             <img src="{{ $store->logo_url }}" alt="" class="h-12 w-12 shrink-0 rounded-lg object-cover">
                         @endif
-                        <input type="file" wire:model="logo" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm">
+                        <input type="file" data-crop="1:1" wire:model="logo" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm">
                         <x-ui.image-size use="store_logo" />
                     </div>
                     @error('logo') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
@@ -101,7 +101,7 @@
                         @elseif ($store->cover_url)
                             <img src="{{ $store->cover_url }}" alt="" class="h-20 w-40 rounded-lg object-cover">
                         @endif
-                        <input type="file" wire:model="cover" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm" data-testid="cover-input">
+                        <input type="file" data-crop="8:3" wire:model="cover" accept="image/jpeg,image/png,image/webp" class="min-w-0 max-w-full text-sm" data-testid="cover-input">
                         <x-ui.image-size use="store_cover" />
                     </div>
                     @error('cover') <span class="text-sm text-red-700">{{ $message }}</span> @enderror

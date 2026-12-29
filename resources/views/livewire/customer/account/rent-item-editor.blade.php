@@ -59,7 +59,7 @@
                 @endif
                 <label class="mt-2 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-50 px-4 text-sm font-semibold text-fuchsia-800">
                     📷 {{ $coverUrl || $cover ? 'Change main photo' : 'Add main photo' }}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" wire:model="cover" aria-label="Main photo" class="sr-only">
+                    <input type="file" data-crop="free" accept="image/jpeg,image/png,image/webp" wire:model="cover" aria-label="Main photo" class="sr-only">
                 </label>
                 <x-ui.image-size use="item_photo" />
                 <p wire:loading wire:target="cover" class="mt-1 text-sm text-slate-500">Uploading…</p>
@@ -79,7 +79,7 @@
                 @endif
                 <label class="mt-2 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-fuchsia-300 bg-fuchsia-50 px-4 text-sm font-semibold text-fuchsia-800">
                     🖼️ Add photos
-                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" wire:model="newPhotos" aria-label="Add photos" class="sr-only">
+                    <input type="file" data-crop="free" multiple accept="image/jpeg,image/png,image/webp" wire:model="newPhotos" aria-label="Add photos" class="sr-only">
                 </label>
                 <x-ui.image-size use="item_photo" />
                 @if ($newPhotos !== []) <p class="mt-1 text-sm text-fuchsia-800">{{ count($newPhotos) }} new photo(s) ready. They are added when you save.</p> @endif

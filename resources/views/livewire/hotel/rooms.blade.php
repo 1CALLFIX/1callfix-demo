@@ -85,7 +85,7 @@
             </div>
             <div>
                 <label for="r-photos" class="block text-sm font-medium text-slate-900">Room photos</label>
-                <input id="r-photos" type="file" multiple accept="image/jpeg,image/png,image/webp" wire:model="newPhotos" class="mt-1.5 block w-full text-sm">
+                <input id="r-photos" type="file" data-crop="free" multiple accept="image/jpeg,image/png,image/webp" wire:model="newPhotos" class="mt-1.5 block w-full text-sm">
                 <x-ui.image-size use="hotel_photo" />
                 @error('newPhotos') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
                 @error('newPhotos.*') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
