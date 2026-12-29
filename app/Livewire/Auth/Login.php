@@ -27,6 +27,10 @@ class Login extends Component
     #[Locked]
     public array $sentTo = [];
 
+    /** This admin types their secret PIN (owner 2026-12-29); a code is emailed only if they ask. */
+    #[Locked]
+    public bool $pin = false;
+
     /**
      * Production-hardening session, Part 2 — this screen had ZERO rate
      * limiting: Auth::attempt() could be called at unlimited volume against
@@ -114,7 +118,7 @@ class Login extends Component
             session([self::PENDING => ['id' => $user->id, 'at' => now()->timestamp]]);
             $this->password = '';
 
-            return $this->sendCode($user);
+            return $this->askForCode($user);
         }
 
         return redirect()->route('admin.dashboard');
@@ -128,11 +132,24 @@ class Login extends Component
         if (! $user) {
             return $this->startOver('That sign-in took too long. Please enter your password again.');
         }
-        $this->validate(['code' => 'required|digits_between:4,8'], ['code.*' => 'Type the code from your email or SMS.']);
+        $this->validate(['code' => 'required|digits_between:4,8'], ['code.*' => $this->pin && ! $this->sentTo ? 'Type your 4-digit PIN.' : 'Type the code from your email or SMS.']);
 
         $result = AdminTwoStep::verify($user, $this->code);
         if (! $result['ok']) {
             $this->code = '';
+            // A stopped PIN keeps this step open: an emailed or server-printed code can still be typed here.
+            $pinMessage = match ($result['reason']) {
+                'pin_wrong' => 'That PIN is not right. Please try again.',
+                'pin_wait' => 'Too many wrong PINs. Wait 15 minutes and sign in again, or tap "Email me a code instead".',
+                'pin_stopped' => 'Your PIN is switched off after 10 wrong tries. Tap "Email me a code instead", then choose a new PIN in My account.',
+                'not_found' => $this->pin ? 'That is not right. Type your 4-digit PIN.' : null,
+                default => null,
+            };
+            if ($pinMessage !== null) {
+                $this->error = $pinMessage;
+
+                return null;
+            }
             if (in_array($result['reason'], ['locked', 'not_found'], true)) {
                 return $this->startOver('Too many wrong codes. Please sign in again.');
             }
@@ -169,7 +186,7 @@ class Login extends Component
         if (Auth::check() && ! AdminTwoStep::passed(Auth::user())) {
             Auth::logout();
         }
-        $this->reset('step', 'code', 'sentTo', 'password');
+        $this->reset('step', 'code', 'sentTo', 'password', 'pin');
         $this->error = $message;
 
         return null;
@@ -187,12 +204,26 @@ class Login extends Component
             session([self::PENDING => ['id' => $user->id, 'at' => now()->timestamp]]);
             Auth::logout();
             $this->email = (string) $user->email;
-            $this->sendCode($user);
+            $this->askForCode($user);
         } elseif ($this->pendingUser()) {
             // A reload in the middle of step 2 stays on step 2.
             $this->step = 'code';
             $this->email = (string) $this->pendingUser()->email;
+            $this->pin = AdminTwoStep::pinOn($this->pendingUser());
         }
+    }
+
+    /** Step 2 starts: the admin's own PIN when they chose one, otherwise a code is sent. */
+    private function askForCode(User $user)
+    {
+        $this->pin = AdminTwoStep::pinOn($user);
+        if (! $this->pin) {
+            return $this->sendCode($user);
+        }
+        $this->step = 'code';
+        $this->error = '';
+
+        return null;
     }
 
     private function sendCode(User $user)

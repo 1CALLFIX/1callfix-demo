@@ -15,10 +15,31 @@
         </button>
     @endif
 
+    {{-- Phones only: approve on the field without scrolling the wide table sideways (owner 2026-12-29). --}}
+    @if ($waitingShops->isNotEmpty())
+        <div class="mb-6 space-y-3 md:hidden" data-testid="waiting-shops">
+            @foreach ($waitingShops as $w)
+                <div wire:key="waiting-{{ $w->id }}" class="rounded-xl border-2 border-amber-300 bg-white p-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="min-w-0 text-base font-semibold">🏪 {{ $w->name }}</p>
+                        <x-ui.badge color="amber">Waiting</x-ui.badge>
+                    </div>
+                    <p class="mt-1 text-sm text-gray-600">{{ \App\Support\Modules::label($w->module) }} · {{ $w->provider?->user?->name }}</p>
+                    <p class="text-sm text-gray-600">Documents: {{ ucfirst($w->provider?->kyc_status ?? 'pending') }}</p>
+                    <x-shop.owner-documents-links :store="$w" :can-see-providers="$canSeeProviders" class="mt-2" />
+                    <div class="mt-3 grid grid-cols-2 gap-3">
+                        <button type="button" wire:click="approveStore({{ $w->id }})" wire:loading.attr="disabled" class="min-h-11 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white">Approve</button>
+                        <button type="button" wire:click="startRejectStore({{ $w->id }})" class="min-h-11 rounded-lg border-2 border-red-300 bg-white px-3 text-sm font-semibold text-red-700">Not approve</button>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     <x-ui.card class="mb-6">
         <h2 class="text-lg font-bold mb-3">New Store</h2>
 
-        <div class="grid grid-cols-3 gap-4 mb-3">
+        <div class="grid gap-4 mb-3 sm:grid-cols-3">
             <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Owner (Provider)</label>
                 <select wire:model="providerId" class="border rounded px-3 py-2 text-sm w-full">
@@ -48,12 +69,12 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 mb-3">
+        <div class="grid gap-4 mb-3 sm:grid-cols-2">
             <input type="text" wire:model="name" placeholder="Store name" class="border rounded px-3 py-2 text-sm">
             <input type="text" wire:model="addressLine" placeholder="Address" class="border rounded px-3 py-2 text-sm">
         </div>
 
-        <div class="grid grid-cols-3 gap-4 mb-3">
+        <div class="grid gap-4 mb-3 sm:grid-cols-3">
             <input type="number" step="any" wire:model="lat" placeholder="Lat" class="border rounded px-3 py-2 text-sm">
             <input type="number" step="any" wire:model="lng" placeholder="Lng" class="border rounded px-3 py-2 text-sm">
             <input type="text" wire:model="phone" placeholder="Phone" class="border rounded px-3 py-2 text-sm">
@@ -64,8 +85,8 @@
 
     <h1 class="text-2xl font-bold mb-4">Stores</h1>
 
-    <div class="mb-4 flex gap-3">
-        <input type="text" wire:model.live.debounce.400ms="search" placeholder="Search by name..." class="border rounded px-3 py-2 text-sm w-96">
+    <div class="mb-4 flex flex-wrap gap-3">
+        <input type="text" wire:model.live.debounce.400ms="search" placeholder="Search by name..." class="border rounded px-3 py-2 text-sm w-96 max-w-full">
         <select wire:model.live="moduleFilter" class="border rounded px-3 py-2 text-sm">
             <option value="">All modules</option>
             @foreach ($modules as $slug => $label)

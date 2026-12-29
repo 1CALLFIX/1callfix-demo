@@ -52,6 +52,22 @@ class MarketplaceAuthorizationTest extends TestCase
         $this->assertFalse($stores->contains('id', $other->id));
     }
 
+    /** Owner 2026-12-29: on a phone, waiting shops are cards with big Approve buttons at the top of the page. */
+    public function test_waiting_shops_show_as_phone_cards_only_within_scope(): void
+    {
+        [, , $franchise, $zone] = $this->makeFranchiseTree();
+        $mine = $this->makeStore($franchise, $zone);
+        $other = $this->makeMarketplaceOrderScenario()['store'];
+        $actor = $this->makeUserWithPermission('stores.manage', 'franchise', $franchise->id);
+
+        Livewire::actingAs($actor)->test(StoresManage::class)->assertDontSeeHtml('data-testid="waiting-shops"');
+
+        $mine->update(['approval_status' => 'pending']);
+        $other->update(['approval_status' => 'pending']);
+        $page = Livewire::actingAs($actor)->test(StoresManage::class)->assertSeeHtml('data-testid="waiting-shops"');
+        $this->assertSame([$mine->id], $page->viewData('waitingShops')->pluck('id')->all());
+    }
+
     /**
      * Admin Command Center mission (Security audit) — createStore() had no
      * scope check at all: the zones dropdown is unscoped, so a franchise-

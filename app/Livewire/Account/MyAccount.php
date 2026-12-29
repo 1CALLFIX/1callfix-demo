@@ -4,6 +4,7 @@ namespace App\Livewire\Account;
 
 use App\Notifications\AdminLoginChangedNotification;
 use App\Services\ActivityLogger;
+use App\Services\Security\AdminPins;
 use App\Services\Security\AdminTwoStep;
 use App\Services\SettingsAuditor;
 use App\Support\AdminLoginNotice;
@@ -52,6 +53,13 @@ class MyAccount extends Component
 
     /** Super Admin only: their password, asked each time the admin sign-in code is switched on or off. */
     public string $codePassword = '';
+
+    /** Secret PIN (owner 2026-12-29): their password and the new PIN, typed twice. */
+    public string $pinPassword = '';
+
+    public string $newPin = '';
+
+    public string $newPinConfirmation = '';
 
     public string $flashType = '';
 
@@ -198,6 +206,45 @@ class MyAccount extends Component
         $this->flash('success', $on ? 'The sign-in code is on for every admin.' : 'The sign-in code is off. A password alone opens the admin panel now.');
     }
 
+    /** Choose or change the 4-digit PIN typed after the password at sign-in. */
+    public function savePin(): void
+    {
+        $user = Auth::user();
+        abort_unless(AdminTwoStep::mayUsePin($user), 403);
+        $this->resetErrorBag();
+        $this->flashMessage = '';
+        if ($problem = AdminPins::problem($user, $this->newPin)) {
+            $this->addError('newPin', $problem);
+
+            return;
+        }
+        if ($this->newPin !== $this->newPinConfirmation) {
+            $this->addError('newPinConfirmation', 'The two PINs are not the same.');
+
+            return;
+        }
+        if (! $this->currentPasswordIsCorrect($this->pinPassword, 'pinPassword')) {
+            return;
+        }
+        AdminPins::set($user, $this->newPin);
+        $this->reset('pinPassword', 'newPin', 'newPinConfirmation');
+        ActivityLogger::logModel($user, $user, 'Admin PIN set');
+        $this->flash('success', 'Your PIN is saved. Next time, sign in with your password and this PIN.');
+    }
+
+    public function removePin(): void
+    {
+        $user = Auth::user();
+        $this->resetErrorBag();
+        if (! $this->currentPasswordIsCorrect($this->pinPassword, 'pinPassword')) {
+            return;
+        }
+        $this->reset('pinPassword', 'newPin', 'newPinConfirmation');
+        AdminPins::remove($user);
+        ActivityLogger::logModel($user, $user, 'Admin PIN removed');
+        $this->flash('success', 'Your PIN is removed. Codes come by email again.');
+    }
+
     private function currentPasswordIsCorrect(string $given, string $field): bool
     {
         $key = 'admin-account:'.Auth::id();
@@ -228,7 +275,8 @@ class MyAccount extends Component
 
     public function render()
     {
-        return view('livewire.account.my-account', ['isSuperAdmin' => SuperAdminGate::allows(auth()->user()), 'codeOn' => AdminTwoStep::enabled(), 'codeLockedOff' => ! config('auth.admin_two_step', true)])
+        return view('livewire.account.my-account', ['pinAllowed' => AdminTwoStep::mayUsePin(Auth::user()), 'pinOn' => AdminTwoStep::pinOn(Auth::user()),
+            'isSuperAdmin' => SuperAdminGate::allows(auth()->user()), 'codeOn' => AdminTwoStep::enabled(), 'codeLockedOff' => ! config('auth.admin_two_step', true)])
             ->layout('layouts.admin', ['title' => 'My account']);
     }
 }

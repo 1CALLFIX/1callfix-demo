@@ -217,7 +217,7 @@
                 <x-ui.app-version class="mt-auto w-full break-words px-2 pt-4 text-center !text-slate-500" />
             </nav>
 
-            <main id="admin-main-content" class="flex-1 p-6 max-w-6xl" tabindex="-1">
+            <main id="admin-main-content" class="min-w-0 flex-1 p-6 max-w-6xl" tabindex="-1">
                 {{ $slot }}
             </main>
         </div>

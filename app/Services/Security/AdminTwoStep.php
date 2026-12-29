@@ -23,6 +23,8 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
  * Test logins (@1callfix.test, no real inbox) get their code at the Super Admins' email, so a test admin login can only
  * be used with the owner's help and never on a guessed password alone.
  *
+ * An admin who chose a 4-digit PIN (AdminPins, owner 2026-12-29) types that instead; no email is sent unless they ask.
+ *
  * Switched on or off by Super Admin on Admin → My account (owner 2026-12-14; password asked, audit-logged, red banner while
  * off), or on the server with ADMIN_TWO_STEP=false in .env. When the email does not arrive, `php artisan
  * admin:sign-in-code <email>` prints the code on the server's screen.
@@ -117,7 +119,7 @@ final class AdminTwoStep
                 $to->notify(new AdminLoginCodeNotification($code, $expiry, $phone !== null, $isTest ? (string) $user->email : ''));
             } catch (TransportExceptionInterface $e) {
                 Log::error('Admin sign-in code email failed: '.$e->getMessage());
-                throw new \RuntimeException('We could not email the code: the email service is not working. Ask for a code from the server (admin:sign-in-code).');
+                throw new \RuntimeException('We could not email the code: our email service is not working right now. On the office PC, a code can be printed on the server (admin:sign-in-code). Once you are in, choose a 4-digit PIN in My account, so you never need the email.');
             }
         }, $ip);
 
@@ -127,15 +129,38 @@ final class AdminTwoStep
         ]));
     }
 
-    /** @return array{ok: bool, reason: ?string} reason: invalid | expired | locked | not_found */
+    /** @return array{ok: bool, reason: ?string} reason: invalid | expired | locked | not_found | pin_wrong | pin_wait | pin_stopped */
     public static function verify(User $user, string $code): array
     {
-        $result = app(OtpService::class)->verify(self::identifier($user), self::PURPOSE, preg_replace('/\D/', '', $code) ?? '');
+        $code = preg_replace('/\D/', '', $code) ?? '';
+        // 4 digits = the PIN; the emailed / server-printed code has 6 and its own limits.
+        if (strlen($code) === AdminPins::LENGTH && self::pinOn($user)) {
+            $pin = AdminPins::check($user, $code);
+            if ($pin === 'ok') {
+                self::markPassed($user);
+            }
+
+            return ['ok' => $pin === 'ok', 'reason' => $pin === 'ok' ? null : 'pin_'.$pin];
+        }
+
+        $result = app(OtpService::class)->verify(self::identifier($user), self::PURPOSE, $code);
         if ($result['success']) {
+            AdminPins::clearWrongTries($user);
             self::markPassed($user);
         }
 
         return ['ok' => $result['success'], 'reason' => $result['reason']];
+    }
+
+    /** Has this admin chosen a PIN? Never for test logins: their codes go to the Super Admins. */
+    public static function pinOn(User $user): bool
+    {
+        return self::mayUsePin($user) && AdminPins::isSet($user);
+    }
+
+    public static function mayUsePin(User $user): bool
+    {
+        return ! str_ends_with(strtolower((string) $user->email), strtolower(TestAccountsCommand::DOMAIN));
     }
 
     public static function maskEmail(string $email): string

@@ -281,6 +281,8 @@ class Manage extends Component
             'providers' => $this->ownerProviderOptions('stores.manage'),
             'zones' => Zone::where('is_active', true)->orderBy('name')->get(),
             'modules' => Modules::ALL,
+            // Phones get these as cards with big buttons at the top (owner 2026-12-29: approving on the field).
+            'waitingShops' => $this->scopedStoresQuery()->where('approval_status', 'pending')->with('provider.user')->oldest('id')->limit(20)->get(),
             'pendingApprovals' => $this->scopedStoresQuery()->where('approval_status', 'pending')->count(),
             'canSeeProviders' => auth()->user()->hasPermissionAnywhere('providers.view'),
             'docsStore' => $this->docsStoreId ? $this->scopedStoresQuery()->find($this->docsStoreId) : null,

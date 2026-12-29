@@ -11,6 +11,38 @@
         </div>
     @endif
 
+    @if ($pinAllowed)
+        {{-- Owner 2026-12-29: sign in on the field with a secret PIN, no emailed code. --}}
+        <x-ui.card id="secret-pin" @class(['mb-6 border-2', 'border-emerald-300' => $pinOn, 'border-amber-400' => ! $pinOn])>
+            <div class="mb-1 flex items-center justify-between gap-2">
+                <h2 class="text-base font-semibold">🔢 Secret PIN</h2>
+                <span @class(['rounded-full px-3 py-1 text-sm font-bold', 'bg-emerald-100 text-emerald-800' => $pinOn, 'bg-amber-100 text-amber-900' => ! $pinOn])>{{ $pinOn ? 'ON' : 'NOT SET' }}</span>
+            </div>
+            <p class="mb-3 text-sm text-gray-600">{{ $pinOn ? 'You sign in with your password and your PIN. Forgot it, or want a new one? Choose it here.' : 'Choose 4 digits only you know. Then you sign in with your password and this PIN, with no code to wait for.' }}</p>
+            <form wire:submit="savePin" class="space-y-3">
+                <div>
+                    <label class="mb-1 block text-sm font-medium" for="acc-pin">New PIN (4 digits)</label>
+                    <input id="acc-pin" type="password" wire:model="newPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" class="w-full rounded-lg border border-gray-300 py-3 text-center text-2xl font-bold tracking-[0.5em]">
+                    @error('newPin') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium" for="acc-pin2">Type the PIN again</label>
+                    <input id="acc-pin2" type="password" wire:model="newPinConfirmation" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" class="w-full rounded-lg border border-gray-300 py-3 text-center text-2xl font-bold tracking-[0.5em]">
+                    @error('newPinConfirmation') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium" for="acc-pin-pw">Your password</label>
+                    <input id="acc-pin-pw" type="password" wire:model="pinPassword" autocomplete="current-password" class="min-h-11 w-full rounded border border-gray-300 px-3 text-sm">
+                    @error('pinPassword') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <button type="submit" class="min-h-11 w-full rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white">{{ $pinOn ? 'Change my PIN' : 'Save my PIN' }}</button>
+                @if ($pinOn)
+                    <button type="button" wire:click="removePin" wire:confirm="Remove your PIN? Codes will come by email again." class="min-h-11 w-full rounded-lg border-2 border-red-300 bg-white px-4 text-sm font-semibold text-red-700">Remove my PIN</button>
+                @endif
+            </form>
+        </x-ui.card>
+    @endif
+
     <x-ui.card class="mb-6">
         <h2 class="text-sm font-semibold mb-3">Details</h2>
         <form wire:submit="saveProfile" class="space-y-3">
@@ -71,7 +103,7 @@
                 <h2 class="text-base font-semibold">🔐 Sign-in code (all admins)</h2>
                 <span @class(['rounded-full px-3 py-1 text-sm font-bold', 'bg-emerald-100 text-emerald-800' => $codeOn, 'bg-red-100 text-red-800' => ! $codeOn])>{{ $codeOn ? 'ON' : 'OFF' }}</span>
             </div>
-            <p class="mb-3 text-sm text-gray-600">On: after the password, a code comes by email. Off: <strong>anyone who knows an admin's password can open the admin panel.</strong> Keep it on; switch it off only while email is not working.</p>
+            <p class="mb-3 text-sm text-gray-600">On: after the password, the admin types their secret PIN, or a code sent by email. Off: <strong>anyone who knows an admin's password can open the admin panel.</strong> Keep it on; switch it off only while email is not working.</p>
             @if ($codeLockedOff)
                 <p class="text-sm text-red-700">Switched off on the server (ADMIN_TWO_STEP). Change it there.</p>
             @else

@@ -30,7 +30,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <x-ui.filter-tabs :tabs="$statusTabs" :active="$statusFilter" model="statusFilter" :counts="$counts" :alerts="['review' => $counts['overdue'] ?? 0]" />
 
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <label class="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
                 <input type="checkbox" wire:model.live="onlineOnly" class="rounded border-gray-300">
                 Online now
@@ -73,7 +73,7 @@
                 @php $overdue = $statusFilter === 'review' && \App\Support\PartnerReview::level(\App\Support\PartnerReview::hours($provider->waiting_since)) === 'red'; @endphp
                 <tr @class(['border-t', 'border-l-4 border-l-red-600 bg-red-50 hover:bg-red-100' => $overdue, 'hover:bg-gray-50' => ! $overdue])>
                     <x-ui.sno :rows="$providers" :loop="$loop" />
-                    <td class="px-4 py-2">{{ $provider->user->name ?? '—' }}</td>
+                    <td class="px-4 py-2"><a href="{{ route('admin.providers.show', $provider->id) }}" class="inline-flex min-h-11 items-center font-medium text-blue-600 hover:underline">{{ $provider->user->name ?? '—' }}</a></td>
                     <td class="px-4 py-2">{{ $provider->user->phone ?? '—' }}</td>
                     <td class="px-4 py-2">{{ $provider->franchise?->city?->name ?? '—' }}<span class="block text-xs text-gray-500">{{ $provider->zone->name ?? '' }}</span></td>
                     <td class="px-4 py-2">{{ ucfirst($provider->provider_type) }}</td>

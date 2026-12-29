@@ -40,7 +40,7 @@ class ScopedRestoreService
 
     public const SKIP_TABLES = [
         'migrations', 'jobs', 'job_batches', 'failed_jobs', 'cache', 'cache_locks', 'sessions',
-        'password_reset_tokens', 'personal_access_tokens', 'notifications', 'otps',
+        'password_reset_tokens', 'personal_access_tokens', 'notifications', 'otps', 'admin_pins',
         'users', 'roles', 'permissions', 'permission_role', 'role_assignments', 'settings',
         'activity_logs', 'data_restores', '_restore_snapshot', 'slug_redirects',
     ];
