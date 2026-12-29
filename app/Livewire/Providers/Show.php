@@ -414,6 +414,9 @@ class Show extends Component
         $this->flashMessage = $status === 'rejected' ? 'Asked to upload it again. If they do not use email or the app, tap "Tell them on WhatsApp".' : 'Document approved.';
     }
 
+    /** Approved on this visit: the WhatsApp banner shows (owner 2026-12-29). */
+    public bool $justApproved = false;
+
     public function approve(ReviewProviderKycAction $action)
     {
         if (! $this->canReview()) {
@@ -424,8 +427,12 @@ class Show extends Component
 
         try {
             $this->provider = $action->approve($this->provider->id);
+            $this->justApproved = true;
             $this->flashType = 'success';
-            $this->flashMessage = 'Provider approved. They can now go online and receive job offers.';
+            // A shop or hotel owner is not finished yet: the business has its own approval, and its own message there.
+            $this->flashMessage = \App\Support\Partners\ApprovedMessage::subjectFor($this->provider)
+                ? 'Provider approved. They can now go online and receive job offers.'
+                : 'Documents approved. Now approve their shop, hotel or listing too. The WhatsApp message to send them is there.';
         } catch (\Throwable $e) {
             $this->flashType = 'error';
             $this->flashMessage = $e->getMessage();

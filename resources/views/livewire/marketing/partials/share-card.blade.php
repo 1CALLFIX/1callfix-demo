@@ -21,7 +21,7 @@
                         <div class="flex min-h-[44px] items-center justify-between gap-2 rounded-xl bg-green-50 px-3 text-sm font-semibold text-green-800">
                             <span>✓ Posted on {{ $label }}@if ($done?->via === 'buffer') <span class="text-xs font-normal">via Buffer</span>@endif
                                 @if ($done?->post_url)<a href="{{ $done->post_url }}" target="_blank" rel="noopener" class="ml-1 text-xs font-normal underline">see it</a>@endif</span>
-                            @unless (in_array($done?->via, ['direct', 'buffer'], true))
+                            @unless (in_array($done?->via, ['direct', 'buffer', 'app'], true))
                                 <button type="button" wire:click="undoDone({{ $post->id }}, '{{ $platform }}')" class="text-xs font-normal text-green-700 underline">undo</button>
                             @endunless
                         </div>
@@ -48,7 +48,7 @@
                                         class="mt-1 min-h-[40px] rounded-lg bg-white px-3 text-xs font-semibold ring-1 ring-current">{{ $delivery?->status === 'failed' ? 'Try again' : 'Post now' }}</button>
                             </div>
                         @endif
-                        @if ($delivery?->status !== 'sent')
+                        @if ($delivery?->status !== 'sent' && $platform !== 'app')
                         <div class="rounded-xl bg-gray-50 p-2 ring-1 ring-gray-200">
                             <div class="flex gap-2">
                                 <button type="button" class="min-h-[44px] flex-1 rounded-xl px-3 text-sm font-semibold {{ $colour }}"

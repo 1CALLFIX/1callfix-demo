@@ -32,6 +32,9 @@ class Manage extends Component
     /** Owner 2026-12-02: the shop whose owner's documents block approval, so the error can link to them. */
     public ?int $docsStoreId = null;
 
+    /** Just approved: the banner with the WhatsApp message shows for this one (owner 2026-12-29). */
+    public ?int $approvedId = null;
+
     /** The shop just made with "Create Store": its owner gets the Go live link (message, plus a WhatsApp button). */
     public ?int $newStoreId = null;
 
@@ -204,7 +207,7 @@ class Manage extends Component
         $store = $this->scopedStoresQuery()->find($storeId);
         abort_if(! $store, 404);
 
-        $this->docsStoreId = null;
+        $this->docsStoreId = $this->approvedId = null;
         if ($store->provider?->kyc_status !== 'approved') {
             $this->docsStoreId = $store->id;
             session()->flash('error', "Approve {$store->provider?->user?->name}'s documents first, then the shop.");
@@ -242,6 +245,8 @@ class Manage extends Component
         }
         // Field associates: the "shop live" reward is written now, at today's amount (never blocks the approval).
         rescue(fn () => app(\App\Services\FieldAssociates\FieldAssociateTracker::class)->syncStore($store));
+        \App\Support\Partners\ApprovedMessage::notifyBusiness($store);
+        $this->approvedId = $store->id;
         session()->flash('message', "{$store->name} approved. The seller can open it now.");
     }
 
@@ -286,6 +291,7 @@ class Manage extends Component
             'pendingApprovals' => $this->scopedStoresQuery()->where('approval_status', 'pending')->count(),
             'canSeeProviders' => auth()->user()->hasPermissionAnywhere('providers.view'),
             'docsStore' => $this->docsStoreId ? $this->scopedStoresQuery()->find($this->docsStoreId) : null,
+            'approvedStore' => $this->approvedId ? $this->scopedStoresQuery()->with('provider.user')->find($this->approvedId) : null,
             'newStore' => $this->newStoreId ? $this->scopedStoresQuery()->find($this->newStoreId) : null,
         ])->layout('layouts.admin', ['title' => 'Stores']);
     }

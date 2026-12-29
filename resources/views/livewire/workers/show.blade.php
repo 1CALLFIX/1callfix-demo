@@ -19,6 +19,8 @@
         </div>
     @endif
 
+    @if ($flashMessage && $flashType === 'success' && $justApproved) <x-partner.approved-whatsapp :subject="$fieldWorker" banner /> @endif
+
     @if ($fieldWorker->kyc_status === 'rejected' && ($downWa = app(\App\Services\Kyc\KycDocumentService::class)->turnedDownWhatsappUrl($fieldWorker)))
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="turned-down">
             <span>Application not approved. Emails and app alerts do not always arrive: tell them on WhatsApp.</span>
@@ -28,7 +30,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <x-ui.card>
-            <div class="font-semibold mb-2">Details</div>
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2"><div class="font-semibold">Details</div> @unless ($justApproved) <x-partner.approved-whatsapp :subject="$fieldWorker" /> @endunless</div>
             <dl class="text-sm space-y-1">
                 <div class="flex justify-between"><dt class="text-gray-500">Phone</dt><dd>{{ $fieldWorker->user->phone ?? '—' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-gray-500">Franchise / Zone</dt><dd>{{ $fieldWorker->franchise->name ?? '—' }} / {{ $fieldWorker->zone->name ?? '—' }}</dd></div>

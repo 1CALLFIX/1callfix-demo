@@ -16,6 +16,9 @@
         </div>
     @endif
 
+    @php $approvedSubject = $provider->kyc_status === 'approved' ? \App\Support\Partners\ApprovedMessage::subjectFor($provider) : null; @endphp
+    @if ($flashMessage && $flashType === 'success' && $justApproved) <x-partner.approved-whatsapp :subject="$approvedSubject" banner /> @endif
+
     @if ($provider->kyc_status === 'rejected' && ($downWa = app(\App\Services\Kyc\KycDocumentService::class)->turnedDownWhatsappUrl($provider)))
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="turned-down">
             <span>Application not approved. Emails and app alerts do not always arrive: tell them on WhatsApp.</span>
@@ -145,6 +148,7 @@
                 <a href="{{ $goLiveWa }}" target="_blank" rel="noopener" data-testid="send-upload-link"
                    class="inline-flex min-h-10 items-center rounded bg-green-600 px-3 text-sm font-medium text-white hover:bg-green-700">📲 Send upload link</a>
             @endif
+            @unless ($justApproved) <x-partner.approved-whatsapp :subject="$approvedSubject" /> @endunless
         </div>
         @if ($provider->currentDocuments->isEmpty())
             <x-ui.empty-state icon="document-text" title="No documents uploaded yet" />

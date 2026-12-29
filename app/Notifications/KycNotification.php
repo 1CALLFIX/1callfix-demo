@@ -67,6 +67,8 @@ class KycNotification extends Notification implements ShouldQueue
             'documents_in' => ['subject' => 'We have your documents', 'body' => 'Thank you — all your documents are in. We are checking them and will tell you as soon as you are approved.'],
             'document_rejected' => ['subject' => 'Please upload a document again', 'body' => 'We could not accept your '.($this->context['document'] ?? 'document').': '.($this->context['reason'] ?? 'it was not clear').'. Please upload it again from "Go live".'],
             'kyc_approved' => ['subject' => 'You are approved', 'body' => 'You are approved. Customers can now find you on 1CallFix.'],
+            // Owner 2026-12-29: a shop, restaurant, hotel, hall or organiser is approved (App\Support\Partners\ApprovedMessage).
+            'business_approved' => ['subject' => 'Congrats, you are approved', 'body' => $this->context['line'] ?? 'Your business has been approved.'],
             'kyc_rejected' => ['subject' => 'Not approved yet', 'body' => 'We could not approve you yet: '.rtrim((string) ($this->context['reason'] ?? 'see "Go live" for the details'), '. ').'. If we asked for a document again, open "Go live" and upload it.'],
             'resubmission_required' => ['subject' => 'KYC resubmission required', 'body' => 'Please resubmit the requested KYC document(s).'],
             default => ['subject' => 'KYC update', 'body' => 'There is an update to your KYC status.'],
@@ -86,7 +88,7 @@ class KycNotification extends Notification implements ShouldQueue
     /** The joining messages carry the Go live link: it signs the partner in with a code and opens the upload page. */
     private function opensGoLive(): bool
     {
-        return in_array($this->event, ['joined', 'store_added', 'document_rejected', 'kyc_rejected'], true);
+        return in_array($this->event, ['joined', 'store_added', 'business_approved', 'document_rejected', 'kyc_rejected'], true);
     }
 
     public function toSms($notifiable): string

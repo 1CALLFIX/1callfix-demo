@@ -339,6 +339,23 @@ class BufferAutoPostTest extends TestCase
             ->call('save', true)->assertHasNoErrors()->assertSee('goes out in the next few minutes');
     }
 
+    public function test_a_webp_photo_goes_to_google_and_facebook_as_a_jpg_copy(): void
+    {
+        $this->connectBuffer();
+        $img = imagecreatetruecolor(600, 400);
+        ob_start();
+        imagewebp($img);
+        Storage::disk('public')->put('products/honey.webp', (string) ob_get_clean());
+        foreach (['google_business' => 'webp', 'facebook' => 'webp'] as $platform => $ext) {
+            $post = SocialPost::create(['title' => 'Honey', 'caption_en' => 'Honey', 'platforms' => [$platform], 'status' => 'scheduled', 'scheduled_for' => now(), 'image_path' => "products/honey.{$ext}"]);
+            app(BufferApi::class)->publish($post, $platform);
+        }
+        $this->assertCount(2, $this->created);
+        foreach ($this->created as $input) {
+            $this->assertStringEndsWith('.jpg', $input['assets'][0]['image']['url']);
+        }
+    }
+
     public function test_x_text_is_cut_to_fit_and_keeps_the_link_whole(): void
     {
         $post = new SocialPost(['caption_en' => str_repeat('Fast AC repair in Nellore. ', 30), 'link_url' => '/nellore/services']);

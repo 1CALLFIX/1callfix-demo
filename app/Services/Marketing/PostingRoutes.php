@@ -18,7 +18,7 @@ class PostingRoutes
 {
     public const PREFIX = 'marketing.route.';
 
-    public const LABELS = ['direct' => 'Direct', 'buffer' => 'Buffer', 'manual' => 'By hand'];
+    public const LABELS = ['direct' => 'Direct', 'buffer' => 'Buffer', 'manual' => 'By hand', 'app' => 'Our apps'];
 
     public function __construct(private MetaGraph $meta, private BufferApi $buffer) {}
 
@@ -26,6 +26,7 @@ class PostingRoutes
     public static function options(string $platform): array
     {
         return match (true) {
+            $platform === 'app' => ['app'],
             in_array($platform, ['facebook', 'instagram'], true) => ['direct', 'buffer', 'manual'],
             isset(BufferApi::SERVICES[$platform]) => ['buffer', 'manual'],
             default => ['manual'],   // WhatsApp Status: no app may post there
@@ -34,6 +35,9 @@ class PostingRoutes
 
     public function route(string $platform): string
     {
+        if ($platform === 'app') {
+            return 'app';
+        }
         $saved = (string) Setting::get(self::PREFIX.$platform, '');
         if (in_array($saved, self::options($platform), true)) {
             return $saved;
@@ -81,6 +85,7 @@ class PostingRoutes
         return match ($this->route($platform)) {
             'direct' => ['via' => 'direct', 'status' => 'posted', 'url' => $this->meta->publish($post, $platform), 'external_id' => null],
             'buffer' => ['via' => 'buffer', 'status' => 'sent', 'url' => null, 'external_id' => $this->buffer->publish($post, $platform)],
+            'app' => ['via' => 'app', 'status' => 'posted', 'url' => null, 'external_id' => (string) app(AppAlert::class)->send($post)->id],
             default => throw new RuntimeException((SocialPost::PLATFORMS[$platform][0] ?? $platform).' is set to By hand.'),
         };
     }

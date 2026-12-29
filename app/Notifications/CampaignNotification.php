@@ -56,6 +56,17 @@ class CampaignNotification extends Notification implements ShouldQueue
         return $this->campaign->id;
     }
 
+    /** No Customer app on the phone: the Partner or Rider app rings instead (owner 2026-12-29). */
+    public function pushAnyApp(): bool
+    {
+        return true;
+    }
+
+    public function pushLink($notifiable): ?string
+    {
+        return $this->campaign->action_url;
+    }
+
     private function vars($notifiable): array
     {
         return [

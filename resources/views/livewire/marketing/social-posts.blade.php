@@ -228,6 +228,30 @@
     @endif
 
     @if ($isSuperAdmin)
+        {{-- Owner 2026-12-29: three posts a day by themselves, the same post on social media and in our apps. --}}
+        @php($dailyOn = \App\Services\Marketing\DailyPosts::on())
+        @php($dailyApp = \App\Services\Marketing\DailyPosts::appOn())
+        <div class="mb-6 rounded-2xl bg-emerald-50 p-4 ring-2 ring-emerald-200" data-daily-posts>
+            <h2 class="font-semibold text-emerald-900">🔁 Three posts a day, by themselves</h2>
+            <p class="mb-3 text-sm text-emerald-900">Morning: one module. Afternoon: one service. Evening: one shop. Made a day ahead, so you can edit or skip any post in the calendar.</p>
+            <div class="mb-3 flex flex-wrap gap-2">
+                <button type="button" wire:click="setDaily(true)" class="min-h-[44px] rounded-full px-5 text-sm font-semibold {{ $dailyOn ? 'bg-green-600 text-white' : 'bg-white ring-1 ring-gray-300' }}" data-daily-on>{{ $dailyOn ? '✓ ' : '' }}On</button>
+                <button type="button" wire:click="setDaily(false)" class="min-h-[44px] rounded-full px-5 text-sm font-semibold {{ ! $dailyOn ? 'bg-gray-800 text-white' : 'bg-white ring-1 ring-gray-300' }}" data-daily-off>{{ ! $dailyOn ? '✓ ' : '' }}Off</button>
+            </div>
+            @foreach (\App\Services\Marketing\DailyPosts::SLOTS as $slot => [$slotLabel, $what, , $times])
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <span class="min-w-[13rem] text-sm">{{ $slotLabel }}: {{ $what }}</span>
+                    @foreach ($times as $t)
+                        <button type="button" wire:click="setDailyTime('{{ $slot }}', '{{ $t }}')" class="min-h-[44px] rounded-full px-4 text-sm font-semibold {{ \App\Services\Marketing\DailyPosts::time($slot) === $t ? 'bg-emerald-700 text-white' : 'bg-white ring-1 ring-gray-300' }}">{{ \Carbon\Carbon::createFromFormat('H:i', $t)->format('g:i A') }}</button>
+                    @endforeach
+                </div>
+            @endforeach
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="min-w-[13rem] text-sm">📱 Alert in our apps too</span>
+                <button type="button" wire:click="setDailyApp(true)" class="min-h-[44px] rounded-full px-4 text-sm font-semibold {{ $dailyApp ? 'bg-indigo-600 text-white' : 'bg-white ring-1 ring-gray-300' }}">{{ $dailyApp ? '✓ ' : '' }}Yes</button>
+                <button type="button" wire:click="setDailyApp(false)" class="min-h-[44px] rounded-full px-4 text-sm font-semibold {{ ! $dailyApp ? 'bg-gray-800 text-white' : 'bg-white ring-1 ring-gray-300' }}">{{ ! $dailyApp ? '✓ ' : '' }}No</button>
+            </div>
+        </div>
         <div class="mb-6 rounded-2xl bg-gray-50 p-4 ring-1 ring-gray-200" data-marketing-settings>
             <h2 class="mb-3 font-semibold">⚙️ Settings</h2>
             <p class="mb-1 text-sm text-gray-700">Places you post (new posts start with these):</p>

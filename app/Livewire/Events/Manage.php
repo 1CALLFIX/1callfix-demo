@@ -29,6 +29,9 @@ class Manage extends Component
     #[Url(as: 'approval')]
     public string $approvalFilter = '';
 
+    /** Just approved: the banner with the WhatsApp message shows for this one (owner 2026-12-29). */
+    public ?int $approvedId = null;
+
     public ?int $selectedEventId = null;
 
     public string $rejectReason = '';
@@ -80,6 +83,8 @@ class Manage extends Component
 
         $organiser->update(['approval_status' => 'approved', 'approved_at' => now(), 'rejection_reason' => null, 'is_active' => true]);
         ActivityLogger::logModel(auth()->user(), $organiser, 'Event organiser approved (admin)');
+        \App\Support\Partners\ApprovedMessage::notifyBusiness($organiser);
+        $this->approvedId = $organiser->id;
         session()->flash('message', "{$organiser->name} approved. Their events can now be approved.");
     }
 
@@ -196,6 +201,8 @@ class Manage extends Component
                 ->when(array_key_exists($this->statusFilter, Event::STATUS_LABELS), fn ($q) => $q->where('status', $this->statusFilter))
                 ->orderBy('starts_at')->paginate(20);
         }
+
+        $data['approvedOrganiser'] = $this->approvedId ? $this->organisers()->find($this->approvedId) : null;
 
         return view('livewire.events.manage', $data)->layout('layouts.admin', ['title' => 'Events & organisers']);
     }

@@ -146,6 +146,9 @@ class Show extends Component
         $this->flashMessage = $status === 'rejected' ? 'Asked to upload it again. If they do not use email or the app, tap "Tell them on WhatsApp".' : 'Document approved.';
     }
 
+    /** Approved on this visit: the WhatsApp banner shows (owner 2026-12-29). */
+    public bool $justApproved = false;
+
     public function approve(ReviewFieldWorkerKycAction $action)
     {
         if (! $this->canReview()) {
@@ -157,6 +160,7 @@ class Show extends Component
         try {
             $this->fieldWorker = $action->approve($this->fieldWorker->id);
             $this->fieldWorker->load('documents');
+            $this->justApproved = true;
             $this->flashType = 'success';
             $this->flashMessage = 'Worker approved. They can now go online and be assigned jobs.';
         } catch (\Throwable $e) {

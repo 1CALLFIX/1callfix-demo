@@ -190,6 +190,10 @@ class BufferApi
             $image = app(SocialImage::class)->instagramJpeg($post);   // throws "Instagram needs a picture" when there is none
         } elseif ($post->imageUrl()) {
             $image = url($post->imageUrl());
+            // Google Business takes JPG and PNG only: a WebP or a photo address without an ending goes as a JPG copy.
+            if (! preg_match('/\.(jpe?g|png)$/i', (string) parse_url($image, PHP_URL_PATH))) {
+                $image = rescue(fn () => app(SocialImage::class)->instagramJpeg($post), $image);
+            }
         }
 
         $input = [

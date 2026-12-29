@@ -2,6 +2,7 @@
     @if (session('message'))
         <div class="mb-4 bg-green-50 text-green-700 text-sm px-4 py-2 rounded" data-flash>{{ session('message') }}</div>
     @endif
+    <x-partner.approved-whatsapp :subject="$approvedHotel ?? null" banner />
     @if (session('error'))
         <div class="mb-4 bg-red-50 text-red-700 text-sm px-4 py-2 rounded" role="alert">{{ session('error') }}</div>
     @endif
@@ -201,7 +202,7 @@
                         <td class="px-4 py-2">
                             @if ($a->approval_status === 'pending') <x-ui.badge color="amber">Waiting</x-ui.badge>
                             @elseif ($a->approval_status === 'rejected') <x-ui.badge color="red">Not approved</x-ui.badge>
-                            @else <x-ui.badge color="green">Approved</x-ui.badge> @endif
+                            @else <x-ui.badge color="green">Approved</x-ui.badge> @if (! $a->trashed() && $a->approved_at?->gt(now()->subDays(14))) <span class="mt-1 block"><x-partner.approved-whatsapp :subject="$a" /></span> @endif @endif
                             <span class="block text-xs text-gray-500">{{ $a->photoCount() }} photos</span>
                         </td>
                         <td class="px-4 py-2 text-right">

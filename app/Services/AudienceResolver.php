@@ -148,6 +148,11 @@ class AudienceResolver
     {
         $query = User::query();
 
+        // Only people with one of our Android apps (app alerts of social posts, 2026-12-29).
+        if (! empty($filters['app_only'])) {
+            $query->whereHas('pushTokens');
+        }
+
         // Three different places geography lives depending on WHO the user
         // is: users.zone_id/franchise_id directly (staff, and franchise_owner
         // via ownedFranchises -- covered by users.franchise_id), the
@@ -159,13 +164,15 @@ class AudienceResolver
             $query->where(function ($q) use ($zoneId) {
                 $q->where('zone_id', $zoneId)
                     ->orWhereHas('addresses', fn ($a) => $a->where('zone_id', $zoneId))
-                    ->orWhereHas('providerProfile', fn ($p) => $p->where('zone_id', $zoneId));
+                    ->orWhereHas('providerProfile', fn ($p) => $p->where('zone_id', $zoneId))
+                    ->orWhereHas('fieldWorkerProfile', fn ($w) => $w->where('zone_id', $zoneId));
             });
         } elseif ($franchiseIds !== null) {
             $query->where(function ($q) use ($franchiseIds) {
                 $q->whereIn('franchise_id', $franchiseIds)
                     ->orWhereHas('addresses', fn ($a) => $a->whereIn('franchise_id', $franchiseIds))
-                    ->orWhereHas('providerProfile', fn ($p) => $p->whereIn('franchise_id', $franchiseIds));
+                    ->orWhereHas('providerProfile', fn ($p) => $p->whereIn('franchise_id', $franchiseIds))
+                    ->orWhereHas('fieldWorkerProfile', fn ($w) => $w->whereIn('franchise_id', $franchiseIds));
             });
         }
 

@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Support\Partners;
+
+use App\Models\Accommodation;
+use App\Models\EventOrganiser;
+use App\Models\FieldWorker;
+use App\Models\Hall;
+use App\Models\Provider;
+use App\Models\Setting;
+use App\Models\Store;
+use App\Notifications\KycNotification;
+use App\Notifications\Support\ChannelResolver;
+use App\Support\ProviderContactMessage;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * "Congrats ... has been approved" (owner 2026-12-29), for every kind of partner: the words, the WhatsApp link with them
+ * typed (click-to-chat to the registered mobile; no WhatsApp API is connected, so a person taps Send), and the automatic
+ * app / email alert for a business. The link opens Go live, which lists what to add; it signs the partner in first.
+ */
+final class ApprovedMessage
+{
+    /** What it is called, and what the partner adds next. @return array{0: string, 1: string} */
+    private static function words(Model $subject): array
+    {
+        return match (true) {
+            $subject instanceof Store => $subject->isRestaurant()
+                ? ['restaurant', 'Please add your menu to start the sales.']
+                : ['shop', 'Please add your products to start the sales.'],
+            $subject instanceof Accommodation => ['hotel', 'Please keep your rooms and prices up to date to start the bookings.'],
+            $subject instanceof EventOrganiser => ['event organiser account', 'Please add your events to start the ticket sales.'],
+            $subject instanceof Hall => ['function hall', 'Please keep your dates and prices up to date to start the bookings.'],
+            $subject instanceof FieldWorker => ['rider account', 'Please go online in the app to start getting deliveries.'],
+            default => ['service provider account', 'Please add your services to start getting jobs.'],
+        };
+    }
+
+    private static function owner(Model $subject): ?\App\Models\User
+    {
+        return $subject instanceof Provider || $subject instanceof FieldWorker ? $subject->user : $subject->provider?->user;
+    }
+
+    public static function isApproved(Model $subject): bool
+    {
+        return match (true) {
+            $subject instanceof Provider, $subject instanceof FieldWorker => $subject->kyc_status === 'approved',
+            $subject instanceof Hall => $subject->status === 'approved',
+            default => $subject->approval_status === 'approved',
+        };
+    }
+
+    /**
+     * A provider's page is also the page of a shop or hotel owner. Someone who gives services hears about their services;
+     * an owner hears about the business, and only once that is approved too (null = nothing to say yet).
+     */
+    public static function subjectFor(Provider $provider): ?Model
+    {
+        if (! empty($provider->skills)) {
+            return $provider;
+        }
+        $businesses = collect([Store::class, Accommodation::class, EventOrganiser::class, Hall::class])
+            ->flatMap(fn ($class) => $class::where('provider_id', $provider->id)->latest('id')->get());
+
+        return $businesses->isNotEmpty()
+            ? $businesses->first(fn ($b) => self::isApproved($b))
+            : (Provider::whereKey($provider->id)->serviceProfessionals()->exists() ? $provider : null);
+    }
+
+    /** One line, used by the app alert and the email. */
+    public static function line(Model $subject): string
+    {
+        [$what, $next] = self::words($subject);
+        $name = trim((string) ($subject instanceof Provider || $subject instanceof FieldWorker ? self::owner($subject)?->name : $subject->name));
+
+        return 'Congrats'.($name !== '' ? ' "'.$name.'"' : '').'! Your '.$what.' has been approved. '.$next;
+    }
+
+    public static function text(Model $subject): string
+    {
+        return '🎉 '.self::line($subject)."\n\nOpen here: ".route('partner.join')
+            ."\n\nThanks.\n".Setting::get('branding.platform_name', '1CallFix');
+    }
+
+    /** WhatsApp to the registered mobile with the message typed; null when not approved or the number is unusable. */
+    public static function whatsappUrl(Model $subject): ?string
+    {
+        return self::isApproved($subject)
+            ? ProviderContactMessage::whatsappUrl(self::owner($subject)?->phone, self::text($subject))
+            : null;
+    }
+
+    /** The app / email alert the owner gets by itself when their business is approved. Never blocks the approval. */
+    public static function notifyBusiness(Model $business): void
+    {
+        rescue(fn () => self::owner($business)?->notify(new KycNotification('business_approved',
+            ChannelResolver::resolve(array_filter(['franchise_id' => $business->franchise_id])), ['line' => self::line($business)])));
+    }
+}

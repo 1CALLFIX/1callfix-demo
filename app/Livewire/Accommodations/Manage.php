@@ -30,6 +30,9 @@ class Manage extends Component
     use WithPagination;
     use HasRowArchive;
 
+    /** Just approved: the banner with the WhatsApp message shows for this one (owner 2026-12-29). */
+    public ?int $approvedId = null;
+
     public string $search = '';
     public ?int $selectedAccommodationId = null;
 
@@ -215,6 +218,7 @@ class Manage extends Component
         $accommodation = $this->scopedAccommodationsQuery()->find($accommodationId);
         abort_if(! $accommodation, 404);
 
+        $this->approvedId = null;
         $missing = collect(\App\Livewire\Hotel\Dashboard::checklist($accommodation, array_filter([
             'zone_id' => $accommodation->zone_id, 'franchise_id' => $accommodation->franchise_id,
             'city_id' => $accommodation->franchise?->city_id, 'country_id' => $accommodation->franchise?->country_id,
@@ -227,6 +231,8 @@ class Manage extends Component
 
         $accommodation->update(['approval_status' => 'approved', 'approved_at' => now(), 'rejection_reason' => null, 'is_active' => true]);
         \App\Services\ActivityLogger::logModel(auth()->user(), $accommodation, 'Hotel approved (admin)');
+        \App\Support\Partners\ApprovedMessage::notifyBusiness($accommodation);
+        $this->approvedId = $accommodation->id;
         session()->flash('message', "{$accommodation->name} approved and switched on.");
     }
 
@@ -358,6 +364,7 @@ class Manage extends Component
             'canManage' => auth()->user()->hasPermissionAnywhere('accommodations.manage'),
             'canForce' => $this->isSuperAdminUser(),
             'archiveBars' => $this->archiveBars(),
+            'approvedHotel' => $this->approvedId ? $this->scopedAccommodationsQuery()->find($this->approvedId) : null,
             'accommodation' => null, 'accommodations' => $accommodations, 'roomTypes' => null,
             'providers' => $this->ownerProviderOptions('accommodations.manage'),
             'accommodationTypes' => AccommodationType::where('is_active', true)->orderBy('name')->get(),

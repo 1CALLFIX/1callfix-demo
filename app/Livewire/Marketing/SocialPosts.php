@@ -10,6 +10,7 @@ use App\Models\SocialPostDelivery;
 use App\Services\ActivityLogger;
 use App\Services\AuthorizationService;
 use App\Services\Marketing\AutoPoster;
+use App\Services\Marketing\DailyPosts;
 use App\Services\Marketing\ItemPost;
 use App\Services\Marketing\PostingRoutes;
 use App\Services\Marketing\ModuleGate;
@@ -478,7 +479,7 @@ class SocialPosts extends Component
     {
         $post = $this->find($postId);
         // A post that went out by itself is really on the platform: undoing it here would only post it a second time.
-        if (in_array(SocialPostDelivery::where('social_post_id', $post->id)->where('platform', $platform)->value('via'), ['direct', 'buffer'], true)) {
+        if (in_array(SocialPostDelivery::where('social_post_id', $post->id)->where('platform', $platform)->value('via'), ['direct', 'buffer', 'app'], true)) {
             $this->flash('This went out by itself. Delete it on '.(SocialPost::PLATFORMS[$platform][0] ?? $platform).' if it should not be there.', 'error');
 
             return;
@@ -548,6 +549,35 @@ class SocialPosts extends Component
         abort_unless(in_array($which, ['reminder', 'post'], true) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value), 422);
         SettingsAuditor::put(auth()->user(), $which === 'reminder' ? SocialPostPlanner::REMINDER_SETTING : SocialPostPlanner::POST_TIME_SETTING, $value);
         $this->flash($which === 'reminder' ? "The team is reminded at {$value} each day." : "New posts are planned for {$value}.");
+    }
+
+    /** Three posts a day by themselves (Super Admin, owner 2026-12-29). */
+    public function setDaily(bool $on): void
+    {
+        $this->authorizeSettings();
+        SettingsAuditor::put(auth()->user(), DailyPosts::ON, $on ? '1' : '0');
+        if ($on) {
+            $made = app(DailyPosts::class)->make();
+            $this->flash("🔁 Daily posts are on. {$made} made for today and tomorrow: see them in the calendar, edit or skip any.");
+        } else {
+            $stopped = app(DailyPosts::class)->stop();
+            $this->flash("Daily posts are off. {$stopped} waiting post(s) will not go out.");
+        }
+    }
+
+    public function setDailyApp(bool $on): void
+    {
+        $this->authorizeSettings();
+        SettingsAuditor::put(auth()->user(), DailyPosts::APP, $on ? '1' : '0');
+        $this->flash($on ? 'New daily posts also go to the apps.' : 'New daily posts go to social media only.');
+    }
+
+    public function setDailyTime(string $slot, string $value): void
+    {
+        $this->authorizeSettings();
+        abort_unless(isset(DailyPosts::SLOTS[$slot]) && in_array($value, DailyPosts::SLOTS[$slot][3], true), 422);
+        SettingsAuditor::put(auth()->user(), DailyPosts::TIME.$slot, $value);
+        $this->flash('Saved. Posts already in the calendar keep their time.');
     }
 
     /** 🎬 YouTube Shorts prompts on or off for the whole team (Super Admin, 2026-11-24). */

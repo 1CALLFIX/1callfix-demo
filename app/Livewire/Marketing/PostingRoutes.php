@@ -41,6 +41,7 @@ class PostingRoutes extends Component
         $label = SocialPost::PLATFORMS[$platform][0];
         $this->message = match ($route) {
             'direct' => "{$label} now posts by itself through our Facebook connection.",
+            'app' => 'App alerts always go out by themselves.',
             'buffer' => "{$label} now posts by itself through Buffer.",
             default => "{$label} is now By hand: posts wait for the Share button.",
         };

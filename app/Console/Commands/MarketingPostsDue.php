@@ -34,6 +34,8 @@ class MarketingPostsDue extends Command
 
     public function handle(SocialPostPlanner $planner, AutoPoster $poster): int
     {
+        // Owner 2026-12-29: today's and tomorrow's three posts; a problem here never stops the posts already planned.
+        rescue(fn () => app(\App\Services\Marketing\DailyPosts::class)->make());
         $skipped = $planner->skipSwitchedOff();
         $auto = $poster->publishDue();
         $synced = $poster->syncBuffer();

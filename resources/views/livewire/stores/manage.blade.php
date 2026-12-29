@@ -9,6 +9,7 @@
             @if ($docsStore) <x-shop.owner-documents-links :store="$docsStore" :can-see-providers="$canSeeProviders" class="mt-2" /> @endif
         </div>
     @endif
+    <x-partner.approved-whatsapp :subject="$approvedStore" banner />
     @if ($pendingApprovals > 0)
         <button type="button" wire:click="$set('approvalFilter', 'pending')" class="mb-4 block w-full rounded border border-amber-300 bg-amber-50 px-4 py-2 text-left text-sm text-amber-900">
             {{ $pendingApprovals }} {{ $pendingApprovals === 1 ? 'shop' : 'shops' }} waiting for approval — show them
@@ -150,6 +151,7 @@
                             @unless ($s->trashed())<x-ui.button variant="ghost" wire:click="approveStore({{ $s->id }})">Approve</x-ui.button>@endunless
                         @else
                             <x-ui.badge color="green">Approved</x-ui.badge>
+                            @if (! $s->trashed() && $s->approved_at?->gt(now()->subDays(14))) <span class="mt-1 block"><x-partner.approved-whatsapp :subject="$s" /></span> @endif
                         @endif
                     </td>
                     <td class="px-4 py-2 text-right whitespace-nowrap"><div class="flex items-center justify-end gap-1">@unless ($s->trashed())<x-ui.button variant="ghost" wire:click="editStore({{ $s->id }})">Edit</x-ui.button>@endunless<x-ui.row-actions :id="$s->id" :archived="$s->trashed()" :can-manage="$canManage" :can-force="$canForce" /></div></td>

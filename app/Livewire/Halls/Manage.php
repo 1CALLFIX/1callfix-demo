@@ -81,6 +81,7 @@ class Manage extends Component
         }
         $hall->update(['status' => 'approved', 'approved_at' => now(), 'rejection_reason' => null, 'is_active' => true]);
         ActivityLogger::logModel(auth()->user(), $hall, 'Hall approved (admin)');
+        \App\Support\Partners\ApprovedMessage::notifyBusiness($hall);
         session()->flash('message', "{$hall->name} approved.");
     }
 
