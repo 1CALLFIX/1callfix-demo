@@ -5,6 +5,7 @@ namespace App\Livewire\Partner;
 use App\Livewire\Customer\Auth\Concerns\InteractsWithAuthThrottle;
 use App\Models\City;
 use App\Models\PartnerLead;
+use App\Services\Customer\CustomerLocationContext;
 use App\Support\Acquisition\AcquisitionContext;
 use App\Support\PartnerPage\PartnerPageData;
 use App\Support\PartnerPage\PartnerPageSettings as P;
@@ -31,6 +32,10 @@ class ApplyForm extends Component
     use InteractsWithAuthThrottle;
 
     public string $role = '';
+
+    /** Came from a "+ Add your shop" button: the kind is known, so the long list of kinds stays folded behind Change. */
+    #[Locked]
+    public bool $rolePicked = false;
 
     public string $name = '';
 
@@ -65,7 +70,14 @@ class ApplyForm extends Component
         $codes = array_column(PartnerPageData::roles(), 'code');
         // ?role= (the "Deliver parcels too" button on a partner dashboard) picks a listed card; otherwise the default.
         $asked = (string) request()->query('role', '');
-        $this->role = in_array($asked, $codes, true) ? $asked : (in_array('service', $codes, true) ? 'service' : ($codes[0] ?? ''));
+        $this->rolePicked = in_array($asked, $codes, true);
+        $this->role = $this->rolePicked ? $asked : (in_array('service', $codes, true) ? 'service' : ($codes[0] ?? ''));
+
+        // From a "+ Add your shop" button: start with the city he was looking at (he can change it).
+        if ($this->rolePicked && $this->cityChoice === '') {
+            $here = app(CustomerLocationContext::class)->zone()?->franchise?->city_id;
+            $this->cityChoice = (string) self::listedCities()->firstWhere('id', $here)?->slug;
+        }
 
         // Signed in (header "Become a partner"): one account, so start from the account's own name and mobile.
         if ($user = auth()->user()) {

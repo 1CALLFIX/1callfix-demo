@@ -7,14 +7,16 @@
         <a href="{{ route('customer.city.show', $city->slug) }}" wire:navigate class="hover:underline">{{ $city->name }}</a> ›
         <span>{{ $t('hall.crumb') }}</span>
     </nav>
-    <div class="mt-2 flex items-start justify-between gap-3">
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div>
             <p class="text-sm font-semibold text-blue-600">{{ $t('hall.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('hall.home.title') }}</h1>
         </div>
-        <x-customer.share-button :title="$t('hall.meta.title', ['city' => $city->name])" />
+        <x-customer.page-actions>
+            <x-customer.rent-out kind="halls" />
+            <x-customer.share-button :title="$t('hall.meta.title', ['city' => $city->name])" />
+        </x-customer.page-actions>
     </div>
-    <x-customer.rent-out kind="halls" class="mt-3" />
 
     @if ($kinds->count() > 1)
         <div class="relative mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Kind of hall">
@@ -47,7 +49,7 @@
             </li>
         @empty
             <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">{{ $t('hall.home.empty') }}
-                @if ($kind === '') <p class="mt-4"><x-customer.rent-out kind="halls" big /></p> @endif
+                @if ($kind === '') <p class="mt-4"><x-customer.rent-out kind="halls" /></p> @endif
             </li>
         @endforelse
     </ul>

@@ -27,7 +27,10 @@
 
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $category->name }}</h1>
-                <x-customer.share-button :title="$category->name" class="mt-3" />
+                <x-customer.page-actions class="mt-3">
+                    <x-customer.add-yours role="service" />
+                    <x-customer.share-button :title="$category->name" />
+                </x-customer.page-actions>
                 @if ($cityIntro)
                     <p class="mt-2 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ $cityIntro }}</p>
                 @elseif ($category->description)

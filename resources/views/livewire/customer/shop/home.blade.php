@@ -9,10 +9,17 @@
 
         {{-- Our own opening: the city's shops, not a faceless catalogue. --}}
         <header class="mt-4 rounded-3xl bg-gradient-to-br from-[var(--mod,#2563EB)] to-[var(--mod-ink,#1D4ED8)] px-5 py-6 text-white sm:px-8 sm:py-8">
+            <div class="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+            <div>
             <p class="text-xs font-semibold uppercase tracking-widest text-white/80">{{ $t('shop.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('shop.home.title') }}</h1>
-            <x-customer.share-button :title="$t('shop.home.title')" class="mt-3" />
             <p class="mt-1 max-w-xl text-sm text-white/85">{{ $t('shop.home.intro') }}</p>
+            </div>
+            <x-customer.page-actions>
+                <x-customer.add-yours role="commerce" light />
+                <x-customer.share-button :title="$t('shop.home.title')" />
+            </x-customer.page-actions>
+            </div>
             <label class="mt-4 block max-w-xl">
                 <span class="sr-only">{{ $t('shop.home.search_label', ['city' => $city->name]) }}</span>
                 <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ $t('shop.home.search_placeholder') }}"
@@ -88,6 +95,7 @@
             @if ($products->isEmpty())
                 <p class="mt-3 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
                     {{ $search !== '' ? $t('shop.home.no_match') : $t('shop.home.coming_soon', ['city' => $city->name]) }}
+                    @if ($search === '' && ! $activeCategory) <span class="mt-4 block"><x-customer.add-yours role="commerce" /></span> @endif
                 </p>
             @else
                 @if ($products->total() > 1) <x-customer.sort-by class="mt-3" :options="\App\Support\ListSort::options()" /> @endif

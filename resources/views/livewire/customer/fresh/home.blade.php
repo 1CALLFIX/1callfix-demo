@@ -14,7 +14,10 @@
             <div>
                 <h1 class="text-2xl font-bold tracking-tight text-green-900 sm:text-3xl">{{ $t('fresh.title') }}</h1>
                 <p class="mt-1 max-w-xl text-sm text-lime-900">{{ \Illuminate\Support\Str::ucfirst($t('fresh.intro', ['city' => $city->name, 'kinds' => $kinds])) }}</p>
-                <x-customer.share-button :title="$t('fresh.meta.title', ['city' => $city->name, 'kinds' => $kinds])" class="mt-3" />
+                <x-customer.page-actions class="mt-3">
+                    @if ($canJoin && $active !== null) <x-customer.add-yours role="commerce" /> @endif
+                    <x-customer.share-button :title="$t('fresh.meta.title', ['city' => $city->name, 'kinds' => $kinds])" />
+                </x-customer.page-actions>
             </div>
             <img src="{{ asset('images/home/door-fresh.svg') }}" alt="" width="96" height="96" class="h-20 w-20 shrink-0 sm:h-24 sm:w-24">
         </header>

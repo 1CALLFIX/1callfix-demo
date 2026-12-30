@@ -62,7 +62,7 @@ class RentOutButtonsTest extends TestCase
     /** @return list<string> links of the "rent out" buttons of this kind on a page */
     private function buttons(string $path, string $kind): array
     {
-        preg_match_all('/<a href="([^"]+)" data-rent-out="'.$kind.'"/', $this->get('/nellore/'.$path)->assertOk()->getContent(), $m);
+        preg_match_all('/<a href="([^"]+)"[^>]* data-rent-out="'.$kind.'"/', $this->get('/nellore/'.$path)->assertOk()->getContent(), $m);
 
         return array_map(fn ($u) => html_entity_decode($u), $m[1]);
     }

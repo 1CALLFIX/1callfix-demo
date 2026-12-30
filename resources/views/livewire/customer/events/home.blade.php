@@ -7,12 +7,15 @@
         <a href="{{ route('customer.city.show', $city->slug) }}" wire:navigate class="hover:underline">{{ $city->name }}</a> ›
         <span>{{ $t('event.crumb') }}</span>
     </nav>
-    <div class="mt-2 flex items-start justify-between gap-3">
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div>
             <p class="text-sm font-semibold text-blue-600">{{ $t('event.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('event.home.title') }}</h1>
         </div>
-        <x-customer.share-button :title="$t('event.meta.title', ['city' => $city->name])" />
+        <x-customer.page-actions>
+            <x-customer.add-yours role="events" />
+            <x-customer.share-button :title="$t('event.meta.title', ['city' => $city->name])" />
+        </x-customer.page-actions>
     </div>
 
     <x-customer.page-banners placement="page_events" :city="$city" />
@@ -46,7 +49,9 @@
                 <x-customer.item-actions class="absolute right-3 top-3" :item="'event:'.$e->id" :title="$e->title" :image="$c['cover']" />
             </li>
         @empty
-            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">{{ $t('event.home.empty') }}</li>
+            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">{{ $t('event.home.empty') }}
+                @if ($kind === '') <p class="mt-4"><x-customer.add-yours role="events" /></p> @endif
+            </li>
         @endforelse
     </ul>
 </div>

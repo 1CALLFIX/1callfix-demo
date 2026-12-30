@@ -9,8 +9,13 @@
         ]" />
 
         <header class="mt-4">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $heading }}</h1>
-            <x-customer.share-button :title="$heading" class="mt-3" />
+            <div class="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $heading }}</h1>
+                <x-customer.page-actions>
+                    <x-customer.add-yours role="service" />
+                    <x-customer.share-button :title="$heading" />
+                </x-customer.page-actions>
+            </div>
             @if ($intro)
                 <p class="mt-2 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ $intro }}</p>
             @endif

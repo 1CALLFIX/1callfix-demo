@@ -19,16 +19,18 @@
         @endunless
         <span>{{ $t('items.crumb') }}</span>
     </nav>
-    <div class="mt-2 flex items-start justify-between gap-3">
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div>
             <p class="text-sm font-semibold text-violet-700">{{ $t('items.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('items.home.title') }}</h1>
         </div>
-        <x-customer.share-button :title="$t('items.meta.title', ['city' => $city->name])" />
+        <x-customer.page-actions>
+            <x-customer.add-button :href="route($createRoute)" colour="violet" data-testid="rent-post">{{ $t('items.home.post') }}</x-customer.add-button>
+            <x-customer.share-button :title="$t('items.meta.title', ['city' => $city->name])" />
+        </x-customer.page-actions>
     </div>
 
     <x-customer.page-banners :placement="$sale ? 'page_secondhand' : 'page_rentals'" :city="$city" />
-    <a href="{{ route($createRoute) }}" class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-violet-50 px-4 text-sm font-semibold text-violet-800 ring-1 ring-violet-200 hover:bg-violet-100" data-testid="rent-post">➕ {{ $t('items.home.post') }}</a>
 
     <div class="mt-4 space-y-3 rounded-2xl border border-violet-100 bg-violet-50/50 p-3" data-testid="rent-filters">
         @foreach ($rows as [$label, $model, $options])
@@ -95,7 +97,7 @@
             <li class="col-span-2 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 lg:col-span-3">
                 {{ $filtered ? $t('items.home.none_filtered') : $t('items.home.empty') }}
                 @unless ($filtered)
-                    <p class="mt-4"><a href="{{ route($createRoute) }}" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-violet-600 px-5 font-semibold text-white hover:bg-violet-700" data-testid="rent-post-empty">➕ {{ $t('items.home.post') }}</a></p>
+                    <p class="mt-4"><x-customer.add-button :href="route($createRoute)" colour="violet" data-testid="rent-post-empty">{{ $t('items.home.post') }}</x-customer.add-button></p>
                 @endunless
             </li>
         @endforelse

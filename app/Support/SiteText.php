@@ -50,6 +50,7 @@ final class SiteText
         'propsale' => 'Property for sale page',
         'account' => 'Delete account page',
         'share' => 'Share button',
+        'add' => 'Add your shop / hotel / event buttons (for owners)',
         'move' => 'Transport page',
         'saved' => 'Like (Saved) button',
         'trust' => 'Service page trust strip',
@@ -144,6 +145,14 @@ final class SiteText
         'popularity.bought' => ['popularity', 'Product bought in the past month (:n, e.g. 50+)', ':n bought in the past month', 'గత నెలలో :n మంది కొన్నారు'],
         'popularity.ordered' => ['popularity', 'Shop or restaurant orders in the past month (:n, e.g. 50+)', ':n orders in the past month', 'గత నెలలో :n ఆర్డర్లు'],
         // Share button on every service, product, shop, restaurant and dish (owner 2026-11-06).
+        // Owner 2026-12-30: "+ Add your ..." at the top right of every module page (App\Support\AddYours).
+        'add.commerce' => ['add', 'Shop and Fresh pages', 'Add your shop', 'మీ షాప్ చేర్చండి'],
+        'add.food' => ['add', 'Food page', 'Add your restaurant', 'మీ రెస్టారెంట్ చేర్చండి'],
+        'add.hotel' => ['add', 'Hotels page', 'Add your hotel', 'మీ హోటల్ చేర్చండి'],
+        'add.events' => ['add', 'Events page', 'Add your event', 'మీ ఈవెంట్ చేర్చండి'],
+        'add.service' => ['add', 'Service pages', 'Offer your service', 'మీ సేవ అందించండి'],
+        'add.parcel' => ['add', 'Parcel page', 'Become a rider', 'రైడర్‌గా చేరండి'],
+        'add.open' => ['add', 'For someone who already joined', 'Open my partner app', 'నా పార్ట్‌నర్ యాప్ తెరవండి'],
         'share.button' => ['share', 'Share button', 'Share', 'షేర్ చేయండి'],
         'share.button_item' => ['share', 'Small share icon, read aloud (:name)', 'Share :name', ':name షేర్ చేయండి'],
         'share.whatsapp' => ['share', 'Share menu: WhatsApp', 'WhatsApp', 'వాట్సాప్'],

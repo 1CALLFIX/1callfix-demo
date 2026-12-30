@@ -9,10 +9,17 @@
         ]" />
 
         <header class="mt-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+            <div>
             <p class="text-xs font-semibold uppercase tracking-widest text-[var(--mod-ink,#1D4ED8)]">{{ $t('food.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $t('food.home.title') }}</h1>
-            <x-customer.share-button :title="$t('food.home.title')" class="mt-3" />
             <p class="mt-1 max-w-xl text-sm text-slate-600">{{ $t('food.home.intro') }}</p>
+            </div>
+            <x-customer.page-actions>
+                <x-customer.add-yours role="food" />
+                <x-customer.share-button :title="$t('food.home.title')" />
+            </x-customer.page-actions>
+            </div>
             <label class="mt-4 block max-w-xl">
                 <span class="sr-only">{{ $t('food.home.search_label') }}</span>
                 <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ $t('food.home.search_placeholder') }}"
@@ -43,6 +50,7 @@
             @if ($cards->isEmpty())
                 <p class="mt-3 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
                     {{ ($search !== '' || $cuisine !== '' || $vegOnly) ? $t('food.home.no_match') : $t('food.home.coming_soon', ['city' => $city->name]) }}
+                    @if ($search === '' && $cuisine === '' && ! $vegOnly) <span class="mt-4 block"><x-customer.add-yours role="food" /></span> @endif
                 </p>
             @else
                 @if ($cards->count() > 1) <x-customer.sort-by class="mt-3" :options="\App\Support\ListSort::options(['', 'rating', 'fast', 'cheap', 'new'])" /> @endif

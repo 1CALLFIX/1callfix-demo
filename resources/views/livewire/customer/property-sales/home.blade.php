@@ -15,17 +15,19 @@
     <nav aria-label="Breadcrumb" class="text-xs text-slate-500">
         <a href="{{ route('customer.city.show', $city->slug) }}" wire:navigate class="hover:underline">{{ $city->name }}</a> › <span>{{ $t('crumb') }}</span>
     </nav>
-    <div class="mt-2 flex items-start justify-between gap-3">
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div>
             <p class="text-sm font-semibold text-lime-800">{{ $t('home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('home.title') }}</h1>
             <p class="mt-1 text-sm text-slate-600">🛡️ {{ $promise }}</p>
         </div>
-        <x-customer.share-button :title="$t('meta.title', ['city' => $city->name])" />
+        <x-customer.page-actions>
+            <x-customer.add-button :href="route('customer.property-sales.create')" colour="lime" data-testid="propsale-post">{{ $t('home.post') }}</x-customer.add-button>
+            <x-customer.share-button :title="$t('meta.title', ['city' => $city->name])" />
+        </x-customer.page-actions>
     </div>
 
     <x-customer.page-banners placement="page_propsale" :city="$city" />
-    <a href="{{ route('customer.property-sales.create') }}" class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-lime-50 px-4 text-sm font-semibold text-lime-900 ring-1 ring-lime-300 hover:bg-lime-100" data-testid="propsale-post">➕ {{ $t('home.post') }}</a>
 
     <div class="mt-4 space-y-3 rounded-2xl border border-lime-200 bg-lime-50/60 p-3" data-testid="propsale-filters">
         @foreach ($rows as [$label, $model, $options])
@@ -70,7 +72,7 @@
             <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">
                 {{ $filtered ? $t('home.none_filtered') : $t('home.empty') }}
                 @unless ($filtered)
-                    <p class="mt-4"><a href="{{ route('customer.property-sales.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime-700 px-5 font-semibold text-white hover:bg-lime-800">➕ {{ $t('home.post') }}</a></p>
+                    <p class="mt-4"><x-customer.add-button :href="route('customer.property-sales.create')" colour="lime">{{ $t('home.post') }}</x-customer.add-button></p>
                 @endunless
             </li>
         @endforelse

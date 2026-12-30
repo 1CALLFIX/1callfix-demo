@@ -19,14 +19,16 @@
         <a href="{{ route('customer.rentals.home', $city->slug) }}" wire:navigate class="hover:underline">{{ $t('rental.crumb') }}</a> ›
         <span>{{ $t('vehicles.crumb') }}</span>
     </nav>
-    <div class="mt-2 flex items-start justify-between gap-3">
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div>
             <p class="text-sm font-semibold text-sky-700">{{ $t('vehicles.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('vehicles.home.title') }}</h1>
         </div>
-        <x-customer.share-button :title="$t('vehicles.meta.title', ['city' => $city->name])" />
+        <x-customer.page-actions>
+            <x-customer.rent-out kind="vehicles" />
+            <x-customer.share-button :title="$t('vehicles.meta.title', ['city' => $city->name])" />
+        </x-customer.page-actions>
     </div>
-    <x-customer.rent-out kind="vehicles" class="mt-3" />
 
     <div class="mt-4 space-y-3 rounded-2xl border border-sky-100 bg-sky-50/50 p-3" data-testid="vehicle-filters">
         @foreach ($rows as [$label, $model, $options])
@@ -87,7 +89,7 @@
         @empty
             <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">
                 {{ $filtered ? $t('vehicles.home.none_filtered') : $t('vehicles.home.empty') }}
-                @unless ($filtered) <p class="mt-4"><x-customer.rent-out kind="vehicles" big /></p> @endunless
+                @unless ($filtered) <p class="mt-4"><x-customer.rent-out kind="vehicles" /></p> @endunless
             </li>
         @endforelse
     </ul>

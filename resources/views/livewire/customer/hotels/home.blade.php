@@ -8,12 +8,15 @@
         <a href="{{ route('customer.city.show', $city->slug) }}" wire:navigate class="hover:underline">{{ $city->name }}</a> ›
         <span>{{ $t('hotel.crumb') }}</span>
     </nav>
-    <div class="mt-2 flex items-start justify-between gap-3">
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div>
             <p class="text-sm font-semibold text-blue-600">{{ $t('hotel.home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('hotel.home.title') }}</h1>
         </div>
-        <x-customer.share-button :title="$t('hotel.meta.title', ['city' => $city->name])" />
+        <x-customer.page-actions>
+            <x-customer.add-yours role="hotel" />
+            <x-customer.share-button :title="$t('hotel.meta.title', ['city' => $city->name])" />
+        </x-customer.page-actions>
     </div>
 
     <x-customer.page-banners placement="page_hotels" :city="$city" />
@@ -137,7 +140,9 @@
                 @endif
             </li>
         @empty
-            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">{{ $t('hotel.empty') }}</li>
+            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">{{ $t('hotel.empty') }}
+                @if (trim($q) === '' && $maxPrice <= 0 && ! $breakfast && $facilities === []) <p class="mt-4"><x-customer.add-yours role="hotel" /></p> @endif
+            </li>
         @endforelse
     </ul>
 

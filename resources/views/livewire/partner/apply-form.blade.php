@@ -19,9 +19,15 @@
         </div>
     @else
         <form wire:submit="submit" class="form" novalidate>
-            <fieldset style="border:0;margin:0;padding:0;min-width:0">
+            <fieldset style="border:0;margin:0;padding:0;min-width:0" x-data="{ all: @js(! $rolePicked) }">
                 <legend>I want to join as</legend>
-                <div class="chips">
+                @if ($rolePicked && $current)
+                    <div x-show="! all" class="chips" style="align-items:center" data-testid="role-picked">
+                        <span class="chip" style="background:var(--accent);color:var(--navy);border-color:var(--navy);cursor:default">✓ {{ $current['label'] }}</span>
+                        <button type="button" x-on:click="all = true" style="min-height:44px;padding:0 10px;background:none;border:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;color:inherit">Change</button>
+                    </div>
+                @endif
+                <div class="chips" x-show="all" @if ($rolePicked) x-cloak @endif>
                     @foreach ($roles as $card)
                         <label>
                             <input type="radio" class="sr" name="role" value="{{ $card['code'] }}" wire:model.live="role">
