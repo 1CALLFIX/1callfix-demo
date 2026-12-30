@@ -45,6 +45,8 @@
             </div>
         </div>
 
+        @if (! $item->isSold() && $item->approved_at?->gt(now()->subDays(14))) <x-partner.approved-whatsapp :subject="$item" banner /> @endif
+
         @if ($item->reports->isNotEmpty())
             <x-ui.card class="mb-4 border-red-200">
                 <h3 class="mb-2 font-semibold text-red-800">Reports ({{ $item->open_reports }} open)</h3>

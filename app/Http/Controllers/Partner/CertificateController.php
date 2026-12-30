@@ -13,7 +13,7 @@ class CertificateController extends Controller
     {
     }
 
-    /** /seller|hotel|venue|organiser/certificate/{business}/print */
+    /** /seller|hotel|venue|organiser/certificate/{business}/print, /venue/vehicle-certificate/{business}/print */
     public function pdf(string $business, string $app) // route parameter first, then the route default
     {
         abort_unless(isset(CertificateService::APPS[$app]), 404);

@@ -82,7 +82,8 @@ class KycNotification extends Notification implements ShouldQueue
         $mail = (new MailMessage)->subject($copy['subject'])->line($copy['body']);
 
         // The joining messages open "Go live" straight away.
-        return $this->opensGoLive() ? $mail->action('Go live', \App\Support\Partners\GoLiveLink::url()) : $mail;
+        return isset($this->context['link']) ? $mail->action('Open', $this->context['link'])
+            : ($this->opensGoLive() ? $mail->action('Go live', \App\Support\Partners\GoLiveLink::url()) : $mail);
     }
 
     /** The joining messages carry the Go live link: it signs the partner in with a code and opens the upload page. */
@@ -93,7 +94,7 @@ class KycNotification extends Notification implements ShouldQueue
 
     public function toSms($notifiable): string
     {
-        return $this->copy()['body'].($this->opensGoLive() ? ' '.\App\Support\Partners\GoLiveLink::url() : '');
+        return $this->copy()['body'].(isset($this->context['link']) ? ' '.$this->context['link'] : ($this->opensGoLive() ? ' '.\App\Support\Partners\GoLiveLink::url() : ''));
     }
 
     public function toPush($notifiable): array

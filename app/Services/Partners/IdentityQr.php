@@ -8,6 +8,7 @@ use App\Models\FieldWorker;
 use App\Models\Hall;
 use App\Models\Provider;
 use App\Models\Store;
+use App\Models\VehicleListing;
 use App\Support\DrawsPictures;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,7 @@ class IdentityQr
         if ($this->isPerson($subject)) {
             $card = $this->cards->state($subject) === 'ready' ? $this->cards->cardFor($user, $subject) : null;
             $ok = $card && $this->cards->status($card, $subject) === 'active';
-        } elseif ($subject instanceof Store || $subject instanceof Accommodation || $subject instanceof Hall || $subject instanceof EventOrganiser) {
+        } elseif ($subject instanceof Store || $subject instanceof Accommodation || $subject instanceof Hall || $subject instanceof VehicleListing || $subject instanceof EventOrganiser) {
             $card = $this->certificates->state($subject) === 'ready' ? $this->certificates->certificateFor($user, $subject) : null;
             $ok = $card && $this->certificates->status($card, $subject) === 'active';
         } else {
@@ -49,6 +50,12 @@ class IdentityQr
         }
 
         return $ok ? route('partner.verify', ['token' => $card->token, 'mine' => 1]) : null;
+    }
+
+    /** May the message and the picture say "verified"? A hall or vehicle approved without documents may not. */
+    public function verified(Model $subject): bool
+    {
+        return $this->isPerson($subject) || $this->certificates->verified($subject);
     }
 
     public function needsPhoto(Model $subject): bool
@@ -63,7 +70,8 @@ class IdentityQr
      */
     public function picture(array $c, string $what, string $colour): ?string
     {
-        $card = ['name' => $c['name'], 'code' => $c['code'], 'city' => $c['city'], 'url' => $c['url'], 'what' => $what, 'colour' => $colour];
+        $card = ['name' => $c['name'], 'code' => $c['code'], 'city' => $c['city'], 'url' => $c['url'], 'what' => $what, 'colour' => $colour]
+            + (($c['verified'] ?? true) ? [] : ['verified' => false]); // only then in the file name: every picture already made stays
         $path = 'partners/qr/'.substr(sha1(json_encode([self::VERSION, $card])), 0, 32).'.jpg';
 
         return rescue(function () use ($path, $card) {
@@ -97,7 +105,7 @@ class IdentityQr
         $x = 60 * $s;
         $maxW = 600 * $s;
         $this->pill($im, $x, 60 * $s, '1CallFix', 34 * $s, $white, $dark, 'ExtraBold');
-        $this->pill($im, $x, 160 * $s, 'VERIFIED PARTNER', 24 * $s, $gold, $dark, 'ExtraBold');
+        $this->pill($im, $x, 160 * $s, ($card['verified'] ?? true) ? 'VERIFIED PARTNER' : 'ON 1CALLFIX', 24 * $s, $gold, $dark, 'ExtraBold');
         $y = 225 * $s;
         // Our font has Latin letters only: a name in another script is left to the page itself.
         $name = preg_match('/[^\x{0020}-\x{024F}\x{2010}-\x{2026}]/u', $card['name']) || trim($card['name']) === '' ? $this->plain($card['what']) : $card['name'];

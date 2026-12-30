@@ -207,12 +207,12 @@ class VehicleListingTest extends TestCase
         $this->get($url)->assertOk();
 
         Livewire::actingAs($vehicle->provider->user)->test(VehicleEditor::class, ['listingId' => $vehicle->id])->call('notAvailable');
-        $this->get($url)->assertNotFound();
+        $this->get($url)->assertRedirect(route('customer.vehicles.home', $this->city->slug)); // a scanned sticker shows the other vehicles
         Livewire::actingAs($vehicle->provider->user)->test(VehicleEditor::class, ['listingId' => $vehicle->id])->call('availableAgain');
         $this->get($url)->assertOk();
 
         $vehicle->update(['expires_at' => now()->subMinute()]);
-        $this->get($url)->assertNotFound();
+        $this->get($url)->assertRedirect(route('customer.vehicles.home', $this->city->slug)); // a scanned sticker shows the other vehicles
         Livewire::actingAs($vehicle->provider->user)->test(VehicleEditor::class, ['listingId' => $vehicle->id])->call('availableAgain');
         $this->assertTrue($vehicle->fresh()->expires_at->isFuture(), 'Free listing: "Available again" starts a new period.');
         $this->get($url)->assertOk();

@@ -420,6 +420,7 @@ Route::middleware(['auth', \App\Http\Middleware\FillInForPartner::class, \App\Ht
         // Owner 2026-11-26: the Verified 1CallFix Partner certificate (App\Services\Partners\CertificateService).
         Route::get('/certificate', \App\Livewire\Venue\Certificate::class)->name('venue.certificate');
         Route::get('/certificate/{business}/print', [\App\Http\Controllers\Partner\CertificateController::class, 'pdf'])->whereNumber('business')->defaults('app', 'venue')->name('venue.certificate.print');
+        Route::get('/vehicle-certificate/{business}/print', [\App\Http\Controllers\Partner\CertificateController::class, 'pdf'])->whereNumber('business')->defaults('app', 'vehicle')->name('venue.vehicle-certificate.print');
         Route::get('/visits', \App\Livewire\Venue\Visits::class)->name('venue.visits');
         // Vehicles for rent (2026-11-18, OLX-style): the same Rental portal.
         Route::get('/vehicles/new', \App\Livewire\Venue\VehicleEditor::class)->name('venue.vehicles.create');

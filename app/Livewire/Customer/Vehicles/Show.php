@@ -26,7 +26,15 @@ class Show extends Component
             return;
         }
         $this->vehicleSlug = $vehicleSlug;
-        abort_unless(VehicleListingService::publicIn($this->vehicleCity)->where('slug', $vehicleSlug)->exists(), 404);
+        if (! VehicleListingService::publicIn($this->vehicleCity)->where('slug', $vehicleSlug)->exists()) {
+            // Out on rent or its period ended: the sticker on the vehicle still leads somewhere useful (owner 2026-12-30).
+            // An area that switched Vehicles off stays "not found".
+            $gone = \App\Models\VehicleListing::where('slug', $vehicleSlug)->where('status', 'approved')
+                ->whereHas('franchise', fn ($q) => $q->where('city_id', $this->vehicleCity->id));
+            \App\Support\Seo\CityModules::whereRentalKindOn($gone, $this->vehicleCity, \App\Support\RentalKinds::VEHICLES);
+            abort_unless($gone->where(fn ($q) => $q->where('is_active', false)->orWhere('expires_at', '<=', now()))->exists(), 404);
+            $this->redirectRoute('customer.vehicles.home', $city);
+        }
     }
 
     public function render()

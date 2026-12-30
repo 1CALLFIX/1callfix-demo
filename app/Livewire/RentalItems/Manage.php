@@ -103,7 +103,9 @@ class Manage extends Component
 
     public function approve(int $id): void
     {
-        $this->run($id, 'Posted item approved (admin)', fn (RentalItem $i) => app(RentalItemService::class)->approve(auth()->user(), $i), 'Approved. Customers see it now.');
+        $this->run($id, 'Posted item approved (admin)', function (RentalItem $i) {
+            \App\Support\Partners\ApprovedMessage::notifyBusiness(app(RentalItemService::class)->approve(auth()->user(), $i));
+        }, 'Approved. Customers see it now.');
     }
 
     public function sendBack(int $id): void

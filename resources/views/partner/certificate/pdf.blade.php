@@ -12,9 +12,10 @@
 <body>
     {{-- Owner 2026-11-26: page 1 the certificate (A4 landscape, 1 em = 3.9 mm → 269 × 179 mm), page 2 two "Scan to
          order / book" stickers (about A5 each) to cut apart: one for the door, one for the counter. --}}
-    @include('partner.certificate.certificate', ['c' => $c, 'fontSize' => '3.9mm'])
+    {{-- No certificate of verification while the owner's documents are not checked: the stickers only. --}}
+    @if ($c['verified']) @include('partner.certificate.certificate', ['c' => $c, 'fontSize' => '3.9mm']) @endif
 
-    <div style="page-break-before: always;">
+    <div @if ($c['verified']) style="page-break-before: always;" @endif>
         <table style="border-collapse: collapse;" cellpadding="0" cellspacing="0">
             <tr>
                 <td class="cut">@include('partner.certificate.sticker', ['c' => $c, 'fontSize' => '3.6mm'])</td>
@@ -23,8 +24,8 @@
             </tr>
         </table>
         <div style="margin-top: 3mm; color: #475569; font-size: 9pt;">
-            Print both pages in colour at 100% (actual size). Frame the certificate at your counter or on the wall. Cut the
-            stickers along the dashed lines: one for the door, one for the counter. Customers scan to see you on 1CallFix.
+            Print in colour at 100% (actual size). @if ($c['verified']) {{ $c['kind'] === 'vehicle' ? 'Keep the certificate with the vehicle papers.' : 'Frame the certificate at your counter or on the wall.' }} @endif Cut the
+            stickers along the dashed lines: {{ $c['kind'] === 'vehicle' ? 'one for the window, one for the back or the key pouch' : 'one for the door, one for the counter' }}. Customers scan to see you on 1CallFix.
         </div>
     </div>
 </body>

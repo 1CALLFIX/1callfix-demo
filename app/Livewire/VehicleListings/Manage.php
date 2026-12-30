@@ -84,6 +84,7 @@ class Manage extends Component
         $vehicle->update(['status' => 'approved', 'approved_at' => now(), 'rejection_reason' => null, 'is_active' => true,
             'expires_at' => $fee ? now() : now()->addDays((int) VehicleListingSettings::get('vehicles.listing_days', $vehicle->scope()))]);
         ActivityLogger::logModel(auth()->user(), $vehicle, 'Vehicle for rent approved (admin)');
+        \App\Support\Partners\ApprovedMessage::notifyBusiness($vehicle);
         session()->flash('message', "{$vehicle->title} approved.".($fee ? ' It goes live when the owner pays the listing fee.' : ''));
     }
 

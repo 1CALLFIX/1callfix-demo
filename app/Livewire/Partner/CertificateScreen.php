@@ -21,10 +21,13 @@ abstract class CertificateScreen extends Component
     abstract protected function layout(): string;
 
     /** Expired: a new QR and a new date for one of the partner's own businesses. */
-    public function renew(int $business, CertificateService $certificates): void
+    public function renew(int $business, ?string $app = null): void
     {
         $user = auth()->user();
-        $own = $certificates->own($user, $this->app(), $business);
+        $certificates = app(CertificateService::class);
+        $app ??= $this->app();
+        abort_unless(in_array($app, CertificateService::PORTALS[$this->app()] ?? [$this->app()], true), 403);
+        $own = $certificates->own($user, $app, $business);
         abort_unless($own && $certificates->state($own) === 'ready', 403);
 
         $certificate = $certificates->certificateFor($user, $own);
@@ -38,18 +41,22 @@ abstract class CertificateScreen extends Component
         $certificates = app(CertificateService::class);
         $user = auth()->user();
 
-        $items = $certificates->businesses($user, $this->app())->map(function ($business) use ($certificates, $user) {
+        $items = $certificates->inPortal($user, $this->app())->map(function (array $row) use ($certificates, $user) {
+            ['app' => $app, 'business' => $business] = $row;
             $state = $certificates->state($business);
             $certificate = $state === 'ready' ? $certificates->certificateFor($user, $business) : null;
 
             return [
                 'id' => $business->id,
-                'name' => $business->name,
+                'app' => $app,
+                'key' => ($app === $this->app() ? '' : $app.'-').$business->id,
+                'verified' => $certificates->verified($business),
+                'name' => $certificates->name($business),
                 'label' => CertificateService::KINDS[$certificates->kind($business)][0],
                 'state' => $state,
                 'status' => $certificate ? $certificates->status($certificate, $business) : null,
                 'c' => $certificate ? $certificates->data($certificate, $business) : null,
-                'printUrl' => route($this->app().'.certificate.print', $business->id),
+                'printUrl' => route($app === 'vehicle' ? 'venue.vehicle-certificate.print' : $app.'.certificate.print', $business->id),
             ];
         });
 

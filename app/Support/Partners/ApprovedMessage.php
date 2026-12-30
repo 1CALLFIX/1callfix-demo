@@ -6,11 +6,15 @@ use App\Models\Accommodation;
 use App\Models\EventOrganiser;
 use App\Models\FieldWorker;
 use App\Models\Hall;
+use App\Models\HouseListing;
 use App\Models\Provider;
+use App\Models\RentalItem;
 use App\Models\Setting;
 use App\Models\Store;
+use App\Models\VehicleListing;
 use App\Notifications\KycNotification;
 use App\Notifications\Support\ChannelResolver;
+use App\Services\Homes\ListingFeeService;
 use App\Services\Partners\IdentityQr;
 use App\Support\ProviderContactMessage;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +22,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * "Congrats ... has been approved" (owner 2026-12-29), for every kind of partner: the words, the WhatsApp link with them
  * typed (click-to-chat to the registered mobile; no WhatsApp API is connected, so a person taps Send), and the automatic
- * app / email alert for a business. The link opens Go live, which lists what to add; it signs the partner in first.
+ * app / email alert for a business. Owner 2026-12-30: everyone gets it, so property, vehicle and posted-item owners too;
+ * those and hall owners land where their listing is, everyone else on Go live. The link opens Go live, which lists what to add; it signs the partner in first.
  */
 final class ApprovedMessage
 {
@@ -32,21 +37,42 @@ final class ApprovedMessage
             $subject instanceof Accommodation => ['hotel', 'Please keep your rooms and prices up to date to start the bookings.'],
             $subject instanceof EventOrganiser => ['event organiser account', 'Please add your events to start the ticket sales.'],
             $subject instanceof Hall => ['function hall', 'Please keep your dates and prices up to date to start the bookings.'],
+            $subject instanceof HouseListing => ['property for rent', self::showing($subject)],
+            $subject instanceof VehicleListing => ['vehicle for rent', self::showing($subject)],
+            $subject instanceof RentalItem => ['post', 'Customers can see it now. Please answer their calls and messages quickly.'],
             $subject instanceof FieldWorker => ['rider account', 'Please go online in the app to start getting deliveries.'],
             default => ['service provider account', 'Please add your services to start getting jobs.'],
         };
     }
 
+    /** A listing with a fee is seen only once that is paid: never say "customers see it" before. */
+    private static function showing(HouseListing|VehicleListing $listing): string
+    {
+        return ListingFeeService::required($listing) && ! ListingFeeService::hasValidPeriod($listing)
+            ? 'Please pay the listing fee to show it to customers.'
+            : 'Customers can see it now. Please keep the price and dates up to date.';
+    }
+
+    /** Where the message leads: a rental owner to their rentals, everyone else to Go live. */
+    private static function link(Model $subject): string
+    {
+        return match (true) {
+            $subject instanceof Hall, $subject instanceof HouseListing, $subject instanceof VehicleListing => route('venue.dashboard'),
+            $subject instanceof RentalItem => route('customer.rent-items'),
+            default => route('partner.join'),
+        };
+    }
+
     private static function owner(Model $subject): ?\App\Models\User
     {
-        return $subject instanceof Provider || $subject instanceof FieldWorker ? $subject->user : $subject->provider?->user;
+        return $subject instanceof Provider || $subject instanceof FieldWorker || $subject instanceof RentalItem ? $subject->user : $subject->provider?->user;
     }
 
     public static function isApproved(Model $subject): bool
     {
         return match (true) {
             $subject instanceof Provider, $subject instanceof FieldWorker => $subject->kyc_status === 'approved',
-            $subject instanceof Hall => $subject->status === 'approved',
+            $subject instanceof Hall, $subject instanceof HouseListing, $subject instanceof VehicleListing, $subject instanceof RentalItem => $subject->status === 'approved',
             default => $subject->approval_status === 'approved',
         };
     }
@@ -60,7 +86,7 @@ final class ApprovedMessage
         if (! empty($provider->skills)) {
             return $provider;
         }
-        $businesses = collect([Store::class, Accommodation::class, EventOrganiser::class, Hall::class])
+        $businesses = collect([Store::class, Accommodation::class, EventOrganiser::class, Hall::class, VehicleListing::class, HouseListing::class])
             ->flatMap(fn ($class) => $class::where('provider_id', $provider->id)->latest('id')->get());
 
         return $businesses->isNotEmpty()
@@ -72,7 +98,7 @@ final class ApprovedMessage
     public static function line(Model $subject): string
     {
         [$what, $next] = self::words($subject);
-        $name = trim((string) ($subject instanceof Provider || $subject instanceof FieldWorker ? self::owner($subject)?->name : $subject->name));
+        $name = trim((string) ($subject instanceof Provider || $subject instanceof FieldWorker ? self::owner($subject)?->name : ($subject->name ?? $subject->title)));
 
         return 'Congrats'.($name !== '' ? ' "'.$name.'"' : '').'! Your '.$what.' has been approved. '.$next;
     }
@@ -80,7 +106,7 @@ final class ApprovedMessage
     public static function text(Model $subject): string
     {
         // The QR line comes first: WhatsApp shows the picture of the first link.
-        return '🎉 '.self::line($subject).self::identityLine($subject)."\n\nOpen here: ".route('partner.join')
+        return '🎉 '.self::line($subject).self::identityLine($subject)."\n\nOpen here: ".self::link($subject)
             ."\n\nThanks.\n".Setting::get('branding.platform_name', '1CallFix');
     }
 
@@ -89,7 +115,7 @@ final class ApprovedMessage
     {
         $qr = app(IdentityQr::class);
         if ($url = $qr->link($subject)) {
-            return "\n\n🪪 Your verified 1CallFix ID with QR code. Save it and show it to your customers:\n".$url;
+            return "\n\n🪪 Your ".($qr->verified($subject) ? 'verified ' : '')."1CallFix ID with QR code. Save it and show it to your customers:\n".$url;
         }
 
         return $qr->needsPhoto($subject) ? "\n\n📷 Add your face photo in the app to get your 1CallFix ID card with QR code." : '';
@@ -107,6 +133,6 @@ final class ApprovedMessage
     public static function notifyBusiness(Model $business): void
     {
         rescue(fn () => self::owner($business)?->notify(new KycNotification('business_approved',
-            ChannelResolver::resolve(array_filter(['franchise_id' => $business->franchise_id])), ['line' => self::line($business)])));
+            ChannelResolver::resolve(array_filter(['franchise_id' => $business->franchise_id])), ['line' => self::line($business)] + (($link = self::link($business)) === route('partner.join') ? [] : ['link' => $link]))));
     }
 }

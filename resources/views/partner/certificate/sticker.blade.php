@@ -29,12 +29,12 @@
     <tr>
         <td style="height: 6em; padding: 0 1.6em; text-align: center; vertical-align: top;">
             <div style="font-size: 2em; font-weight: bold; color: {{ $col }};">{{ $c['cta'] }}</div>
-            <div style="margin-top: 0.4em; font-size: 1.1em; color: #475569;">or open 1callfix.com and search “{{ $c['name'] }}”</div>
+            <div style="margin-top: 0.4em; font-size: 1.1em; color: #475569;">or open 1callfix.com @if ($c['kind'] !== 'vehicle') and search “{{ $c['name'] }}” @else and tap Vehicles @endif</div>
         </td>
     </tr>
     <tr>
         <td style="height: 4.5em; background: #f1f5f9; text-align: center; vertical-align: middle; font-size: 1.15em;">
-            <span style="color: {{ $col }}; font-weight: bold;">{!! $tick !!} Verified 1CallFix Partner</span> · {{ $c['code'] }}
+            <span style="color: {{ $col }}; font-weight: bold;">@if ($c['verified']) {!! $tick !!} Verified 1CallFix Partner @else On 1CallFix @endif</span> · {{ $c['code'] }}
             @if ($c['office_phone'])<div style="margin-top: 0.2em; color: #334155;">Help: Call {{ $c['office_phone'] }}</div>@endif
         </td>
     </tr>

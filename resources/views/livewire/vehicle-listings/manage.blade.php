@@ -32,6 +32,8 @@
             </div>
         </div>
 
+        @if ($vehicle->approved_at?->gt(now()->subDays(14))) <x-partner.approved-whatsapp :subject="$vehicle" banner /> @endif
+
         @if ($vehicle->pending_changes)
             <x-ui.card class="mb-4 border-amber-300">
                 <h3 class="mb-2 font-semibold text-amber-800">Change waiting (sent {{ $vehicle->pending_requested_at?->diffForHumans() }})</h3>
