@@ -24,6 +24,8 @@
         </div>
     @endif
 
+    @if ($halls->count() > 1) <x-customer.sort-by class="mt-4" :options="\App\Support\ListSort::options(['', 'new', 'cheap', 'high', 'seats'])" /> @endif
+
     <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="hall-cards">
         @forelse ($halls as $h)
             <?php $c = $cards[$h->id]; ?>
@@ -35,6 +37,7 @@
                     <div class="flex flex-1 flex-col gap-1 p-4">
                         <p class="text-xs font-semibold uppercase text-blue-600">{{ $h->hall_type }}</p>
                         <h2 class="text-lg font-semibold leading-tight">{{ $h->name }}</h2>
+                        <p><x-customer.verified-badge :of="$h" /></p>
                         <p class="text-sm text-slate-500">{{ collect([$c['seats'], $c['ac']])->filter()->implode(' · ') }}</p>
                         @if ($c['from']) <p class="mt-auto pt-2 text-sm font-semibold text-slate-900">{{ $c['from'] }}</p> @endif
                     </div>

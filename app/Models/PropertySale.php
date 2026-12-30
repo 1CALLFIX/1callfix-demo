@@ -33,9 +33,22 @@ class PropertySale extends Model
         'house' => 'independent house', 'flat' => 'flat',
     ];
 
-    public const UNITS = ['acres' => 'Acres', 'cents' => 'Cents', 'sq_yards' => 'Sq yards', 'sq_ft' => 'Sq ft'];
+    public const UNITS = ['acres' => 'Acres', 'cents' => 'Cents', 'ankanams' => 'Ankanams', 'sq_yards' => 'Sq yards', 'sq_ft' => 'Sq ft'];
 
     public const FACINGS = ['east' => 'East', 'west' => 'West', 'north' => 'North', 'south' => 'South'];
+
+    public const FURNISHINGS = ['full' => 'Fully furnished', 'semi' => 'Semi-furnished', 'none' => 'Unfurnished'];
+
+    /** Extras a person can tap (optional): what a house or flat has, and what land has. */
+    public const BUILDING_FEATURES = [
+        'almirahs' => '🚪 Almirahs / wardrobes', 'furniture' => '🛋️ Furniture included', 'kitchen' => '🍳 Modular kitchen', 'ac' => '❄️ AC',
+        'parking' => '🚗 Car parking', 'lift' => '🛗 Lift', 'balcony' => '🌇 Balcony', 'pooja' => '🪔 Pooja room',
+        'borewell' => '💧 Borewell', 'municipal_water' => '🚰 Municipal water', 'power_backup' => '🔋 Power backup', 'security' => '🛡️ Security / CCTV',
+    ];
+
+    public const LAND_FEATURES = [
+        'borewell' => '💧 Borewell', 'power' => '⚡ Power connection', 'fencing' => '🚧 Fencing', 'compound_wall' => '🧱 Compound wall', 'road' => '🛣️ Road up to it',
+    ];
 
     public const LAYOUTS = ['dtcp' => 'DTCP approved', 'rera' => 'AP RERA', 'panchayat' => 'Panchayat', 'not_sure' => 'Not sure'];
 
@@ -61,6 +74,7 @@ class PropertySale extends Model
         'user_id', 'franchise_id', 'zone_id', 'posted_by', 'kind', 'title', 'slug', 'area_value', 'area_unit', 'price', 'pending_price', 'negotiable',
         'bedrooms', 'built_up_sqft', 'facing', 'road_facing', 'layout_approval', 'about', 'landmark', 'lat', 'lng', 'cover_image', 'photos',
         'survey_number', 'owner_name', 'owner_phone', 'owner_user_id', 'owner_confirm_token', 'owner_confirmed_at', 'owner_confirmed_via', 'owner_withdrew_at',
+        'furnishing', 'features', 'free_ok_at', 'check_requested_at',
         'status', 'rejection_reason', 'submitted_at', 'checked_at', 'checked_by', 'check_expires_at', 'check_name_ok', 'check_record_ok', 'check_ec_ok', 'check_note',
         'is_active', 'is_featured', 'featured_until', 'expires_at', 'sold_at', 'open_reports', 'hidden_for_reports_at',
     ];
@@ -68,7 +82,7 @@ class PropertySale extends Model
     protected $hidden = ['survey_number', 'owner_name', 'owner_phone', 'owner_confirm_token', 'owner_user_id', 'check_note', 'lat', 'lng'];
 
     protected $casts = [
-        'photos' => 'array',
+        'photos' => 'array', 'features' => 'array', 'free_ok_at' => 'datetime', 'check_requested_at' => 'datetime',
         'area_value' => 'decimal:2', 'price' => 'decimal:2', 'pending_price' => 'decimal:2',
         'bedrooms' => 'integer', 'built_up_sqft' => 'integer', 'open_reports' => 'integer',
         'negotiable' => 'boolean', 'road_facing' => 'boolean', 'is_active' => 'boolean', 'is_featured' => 'boolean',
@@ -125,7 +139,7 @@ class PropertySale extends Model
     public function isLive(): bool
     {
         return $this->status === 'approved' && $this->is_active && $this->ownerConfirmed() && $this->sold_at === null
-            && $this->hidden_for_reports_at === null && ! $this->isExpired() && $this->checkValid();
+            && $this->hidden_for_reports_at === null && ! $this->isExpired() && $this->mayShow();
     }
 
     /** The paper check has been done and its year is not over. */
@@ -134,9 +148,34 @@ class PropertySale extends Model
         return $this->check_expires_at !== null && $this->check_expires_at->isFuture();
     }
 
+    /** Papers over a year old, and never let up as a free post: hidden until a new check. */
     public function checkExpired(): bool
     {
-        return $this->check_expires_at !== null && $this->check_expires_at->isPast();
+        return $this->free_ok_at === null && $this->check_expires_at !== null && $this->check_expires_at->isPast();
+    }
+
+    /** Up with the Verified badge (papers checked within the year), or as a free post without it. */
+    public function mayShow(): bool
+    {
+        return $this->checkValid() || $this->free_ok_at !== null;
+    }
+
+    /** A free post that is up and waits for its papers check. */
+    public function waitsForBadge(): bool
+    {
+        return $this->status === 'approved' && $this->check_requested_at !== null && ! $this->checkValid();
+    }
+
+    /** What this kind of property can have. @return array<string, string> */
+    public static function featuresFor(?string $kind): array
+    {
+        return self::kindIsBuilding($kind) ? self::BUILDING_FEATURES : self::LAND_FEATURES;
+    }
+
+    /** @return list<string> the extras in words */
+    public function featureLabels(): array
+    {
+        return array_values(array_intersect_key(self::featuresFor($this->kind), array_flip((array) $this->features)));
     }
 
     public function isExpired(): bool
@@ -162,7 +201,11 @@ class PropertySale extends Model
 
     public function statusLabel(): string
     {
-        return $this->isSold() ? 'Sold' : (self::STATUS_LABELS[$this->status] ?? Str::headline((string) $this->status));
+        return match (true) {
+            $this->isSold() => 'Sold',
+            $this->status === 'approved' && ! $this->checkValid() && $this->free_ok_at !== null => 'Up, not verified',
+            default => self::STATUS_LABELS[$this->status] ?? Str::headline((string) $this->status),
+        };
     }
 
     public function kindLabel(): string
@@ -182,7 +225,7 @@ class PropertySale extends Model
         $number = rtrim(rtrim($number, '0'), '.');
         $word = mb_strtolower(self::UNITS[$unit] ?? $unit);
 
-        return $number.' '.($value == 1.0 && in_array($unit, ['acres', 'cents'], true) ? rtrim($word, 's') : $word);
+        return $number.' '.($value == 1.0 && in_array($unit, ['acres', 'cents', 'ankanams'], true) ? rtrim($word, 's') : $word);
     }
 
     /** Indian money the way people say it: ₹45 lakh, ₹1.25 crore; in full when that would round anything away. */

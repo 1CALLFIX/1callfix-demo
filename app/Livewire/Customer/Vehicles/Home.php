@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\VehicleListing;
 use App\Models\Zone;
 use App\Services\Vehicles\VehicleListingService;
+use App\Support\ListSort;
 use App\Support\SiteText;
 use App\Support\VehicleListingSettings;
 use Livewire\Attributes\Url;
@@ -70,7 +71,7 @@ class Home extends Component
             ->when($this->how !== '', fn ($q) => $q->whereJsonContains('driver_options', $this->how))
             ->when($this->fuel !== '', fn ($q) => $q->where('fuel', $this->fuel))
             ->when(ctype_digit($this->area), fn ($q) => $q->where('zone_id', (int) $this->area))
-            ->when($this->sort === 'cheap', fn ($q) => $q->orderBy('price_day'), fn ($q) => $q->orderByDesc('is_featured')->latest('approved_at'))
+            ->tap(fn ($q) => ListSort::apply($q, $this->sort, 'price_day', 'approved_at', fn ($d) => $d->orderByDesc('is_featured')->latest('approved_at')))
             ->limit(60)->get();
         $areaIds = (clone $base)->distinct()->pluck('zone_id')->filter();
         $brand = Setting::get('branding.platform_name', '1CallFix');

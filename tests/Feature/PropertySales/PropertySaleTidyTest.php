@@ -45,6 +45,7 @@ class PropertySaleTidyTest extends TestCase
         $sale = $this->sale(null, ['check_expires_at' => now()->subHour()]);
         $this->artisan('homes:tidy')->assertSuccessful();
         $sale->fresh()->update(['status' => 'in_review']);
+        $sale->documents()->create(['kind' => 'passbook', 'path' => 'property-sales/1/a.jpg']);
 
         $boss = $this->person('Boss');
         $boss->forceFill(['role' => 'super_admin'])->save();

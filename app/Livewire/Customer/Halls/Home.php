@@ -20,6 +20,10 @@ class Home extends Component
     #[Url(as: 'kind')]
     public string $kind = '';
 
+    /** Sort (owner 2026-12-30): App\Support\ListSort. */
+    #[Url(as: 'sort', except: '')]
+    public string $sort = '';
+
     public function mount(string $city): void
     {
         $this->enterHallCity($city);
@@ -42,9 +46,16 @@ class Home extends Component
 
     public function render()
     {
-        $halls = self::publicHallsIn($this->hallCity)->with(['slots', 'franchise'])
+        $halls = self::publicHallsIn($this->hallCity)->with(['slots', 'franchise', 'provider.user'])
             ->when($this->kind !== '', fn ($q) => $q->where('hall_type', $this->kind))
-            ->orderByDesc('is_featured')->orderByDesc('seating_capacity')->limit(60)->get();
+            ->when($this->sort === 'new', fn ($q) => $q->latest('id'))
+            ->when($this->sort !== 'seats', fn ($q) => $q->orderByDesc('is_featured'))->orderByDesc('seating_capacity')->limit(60)->get();
+        // The lowest price is over the hall's slots; a hall without one goes last.
+        $halls = match ($this->sort) {
+            'cheap' => $halls->sortBy(fn (Hall $h) => $h->fromPrice() ?? PHP_INT_MAX)->values(),
+            'high' => $halls->sortByDesc(fn (Hall $h) => $h->fromPrice() ?? 0)->values(),
+            default => $halls,
+        };
         $kinds = self::publicHallsIn($this->hallCity)->distinct()->orderBy('hall_type')->pluck('hall_type')->filter()->values();
         $brand = Setting::get('branding.platform_name', '1CallFix');
 

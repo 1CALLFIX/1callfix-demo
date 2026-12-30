@@ -70,6 +70,7 @@
                                 <span class="block text-xs text-slate-500">{{ $s->products_count === 1 ? $t('shop.item_one') : $t('shop.item_many', ['count' => $s->products_count]) }}
                                     · @if ((float) $s->delivery_fee_flat > 0) {{ $t('shop.delivery_fee', ['amount' => $currencySymbol.number_format((float) $s->delivery_fee_flat, 0)]) }}@else {{ $t('shop.free_delivery') }} @endif</span>
                                 <span @class(['mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold', 'bg-emerald-50 text-emerald-700' => $s->is_open, 'bg-slate-100 text-slate-500' => ! $s->is_open])>{{ $s->is_open ? $t('shop.open_now') : $t('shop.closed') }}</span>
+                                <x-customer.verified-badge :of="$s" />
                             </span>
                         </a>
                         {{-- ♡ on the card corner (2026-11-07), outside the link. --}}
@@ -89,6 +90,7 @@
                     {{ $search !== '' ? $t('shop.home.no_match') : $t('shop.home.coming_soon', ['city' => $city->name]) }}
                 </p>
             @else
+                @if ($products->total() > 1) <x-customer.sort-by class="mt-3" :options="\App\Support\ListSort::options()" /> @endif
                 <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     @foreach ($products as $p)
                         <x-shop.product-card :product="$p" :city="$city" :qty="$inCart[$p->id] ?? 0" :currency-symbol="$currencySymbol" />

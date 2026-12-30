@@ -16,6 +16,7 @@
     <div class="mt-4 flex items-start justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $hotel->name }}</h1>
+            <p class="mt-1"><x-customer.verified-badge :of="$hotel" /></p>
             <p class="mt-1 text-sm text-slate-600">{{ $header['type'] }} · {{ $hotel->address_line }}</p>
             <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="mt-1 inline-block text-sm font-medium text-blue-600 underline">{{ $t('hotel.show.directions') }}</a>
         </div>

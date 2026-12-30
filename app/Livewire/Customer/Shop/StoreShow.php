@@ -28,12 +28,21 @@ class StoreShow extends Component
     #[Url(as: 'category')]
     public ?int $categoryId = null;
 
+    /** Sort (owner 2026-12-30): App\Support\ListSort. */
+    #[Url(as: 'sort', except: '')]
+    public string $sort = '';
+
     public function mount(string $city, string $storeSlug): void
     {
         if (! $this->enterShopCity($city)) {
             return;
         }
         $this->store = $this->cityStores()->where('slug', $storeSlug)->firstOrFail();
+    }
+
+    public function updatedSort(): void
+    {
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
@@ -51,7 +60,7 @@ class StoreShow extends Component
             'products' => (clone $base)
                 ->when($this->categoryId, fn ($q) => $q->where('marketplace_category_id', $this->categoryId))
                 ->when($term !== '', fn ($q) => $q->where('name', 'like', "%{$term}%"))
-                ->with('store:id,name,slug,is_open')->orderByRaw('stock > 0 desc')->orderBy('name')->paginate(30),
+                ->with('store:id,name,slug,is_open')->orderByRaw('stock > 0 desc')->sorted($this->sort, 'name')->paginate(30),
             'categories' => MarketplaceCategory::whereIn('id', (clone $base)->whereNotNull('marketplace_category_id')->distinct()->pluck('marketplace_category_id'))
                 ->orderBy('position')->orderBy('name')->get(['id', 'name']),
             'rating' => $rating,

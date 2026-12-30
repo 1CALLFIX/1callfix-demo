@@ -70,6 +70,7 @@
                                 <span class="mt-1 flex flex-wrap gap-1 text-[11px] font-semibold">
                                     @if ($s->is_open && $s->isFreshToday())<span class="rounded-full bg-lime-100 px-2 py-0.5 text-lime-900">🌿 {{ $t('fresh.badge.today') }}</span>@endif
                                     <span @class(['rounded-full px-2 py-0.5', 'bg-blue-50 text-blue-800' => $s->is_open, 'bg-slate-100 text-slate-600' => ! $s->is_open])>{{ $s->is_open ? $t('shop.open_now') : $t('shop.closed') }}</span>
+                                    <x-customer.verified-badge :of="$s" />
                                     @if ($s->showsHalal())<span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-900">{{ $t('fresh.badge.halal') }}</span>@endif
                                 </span>
                             </span>
@@ -90,6 +91,7 @@
                         @endforeach
                     </div>
                 @endif
+                @if ($products->total() > 1) <x-customer.sort-by class="mt-3" :options="\App\Support\ListSort::options()" /> @endif
                 <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="fresh-items">
                     @foreach ($products as $p)
                         @if (\App\Support\Fresh::soldBy($p) && $p->activeVariants->isNotEmpty())

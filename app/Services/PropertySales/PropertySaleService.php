@@ -40,11 +40,11 @@ class PropertySaleService
     /** What the form may set. Everything else (status, check, owner's yes, ...) is set by the rules, never by a form. */
     private const FIELDS = [
         'kind', 'area_value', 'area_unit', 'price', 'negotiable', 'bedrooms', 'built_up_sqft', 'facing', 'road_facing', 'layout_approval', 'about',
-        'zone_id', 'landmark', 'lat', 'lng', 'cover_image', 'photos', 'survey_number', 'owner_name', 'owner_phone',
+        'furnishing', 'features', 'zone_id', 'landmark', 'lat', 'lng', 'cover_image', 'photos', 'survey_number', 'owner_name', 'owner_phone',
     ];
 
     /** Fields of a live post that change at once (an owner's price too). */
-    private const CHANGE_AT_ONCE = ['negotiable', 'about'];
+    private const CHANGE_AT_ONCE = ['negotiable', 'about', 'furnishing', 'features'];
 
     /** What the owner said yes to: a change by the agent asks the owner again. */
     private const OWNER_AGREED_TO = ['kind', 'area_value', 'area_unit', 'survey_number', 'owner_phone'];
@@ -52,6 +52,18 @@ class PropertySaleService
     public static function onIn(array $scope): bool
     {
         return PropertySaleSettings::on('propsale.enabled', $scope);
+    }
+
+    /** Free posts without a papers check are on here (owner 2026-12-30); the Verified badge is asked for separately. */
+    public static function freePosting(array $scope): bool
+    {
+        return PropertySaleSettings::on('propsale.free_posting', $scope);
+    }
+
+    /** Free posting is on in some area of this city: the list then says what the Verified badge means. */
+    public static function freeIn(City $city): bool
+    {
+        return self::postingZones()->contains(fn (Zone $z) => $z->franchise?->city_id === $city->id && self::freePosting(self::zoneScope($z)));
     }
 
     /** Areas where a person can post now. @return Collection<int, Zone> */
@@ -146,7 +158,7 @@ class PropertySaleService
                 $fields += $this->askOwnerAgain($sale, $changed);
             }
 
-            // A live post (its papers check still good): some changes at once, the rest looked at again.
+            // A live post (its papers check still good, or a free post): some changes at once, the rest looked at again.
             if ($sale->status === 'approved' && ! $sale->checkExpired()) {
                 return $this->changeLive($sale, $fields, $changed);
             }
@@ -183,12 +195,14 @@ class PropertySaleService
             $fields['pending_price'] = in_array('price', $changed, true) ? $fields['price'] : null;
             unset($fields['price']);
         }
-        $again = array_diff($changed, self::CHANGE_AT_ONCE, ['price', 'title', 'franchise_id']) !== [];
+        // The survey number is only for the papers check: added to a free post, it changes nothing buyers see.
+        $atOnce = array_merge(self::CHANGE_AT_ONCE, $sale->checkValid() ? [] : ['survey_number']);
+        $again = array_diff($changed, $atOnce, ['price', 'title', 'franchise_id']) !== [];
         // Run out, so not counted: going back to the team brings it up again, which needs room like a new post does.
         if ($again && $sale->isExpired() && ($reason = self::cannotPostReason($sale->user, $sale->scope(), $sale->posted_by, $sale->id))) {
             throw new \RuntimeException($reason);
         }
-        $sale->update($again ? $fields + ['status' => 'in_review', 'submitted_at' => now()] : array_intersect_key($fields, array_flip(array_merge(self::CHANGE_AT_ONCE, ['price', 'pending_price']))));
+        $sale->update($again ? $fields + ['status' => 'in_review', 'submitted_at' => now()] : array_intersect_key($fields, array_flip(array_merge($atOnce, ['price', 'pending_price', 'owner_confirmed_at', 'owner_confirmed_via']))));
 
         return [$sale->fresh(), $again];
     }
@@ -212,6 +226,8 @@ class PropertySaleService
         $out['built_up_sqft'] = $building && ($n = $number('built_up_sqft')) ? (int) $n : null;
         $out['facing'] = $pick('facing', PropertySale::FACINGS);
         $out['road_facing'] = ! $building && (bool) ($fields['road_facing'] ?? false);
+        $out['furnishing'] = $building ? $pick('furnishing', PropertySale::FURNISHINGS) : null;
+        $out['features'] = array_values(array_intersect(array_keys(PropertySale::featuresFor($kind)), array_filter((array) ($fields['features'] ?? []), 'is_string'))) ?: null;
         $out['layout_approval'] = $kind === 'plot' ? $pick('layout_approval', PropertySale::LAYOUTS) : null;
         $out['lat'] = is_numeric($fields['lat'] ?? null) ? round((float) $fields['lat'], 7) : null;
         $out['lng'] = is_numeric($fields['lng'] ?? null) ? round((float) $fields['lng'], 7) : null;
@@ -237,6 +253,8 @@ class PropertySaleService
     /** The agent changed something the owner said yes to: the yes no longer counts. A new owner number gets a new link. */
     private function askOwnerAgain(PropertySale $sale, array $changed): array
     {
+        // A survey number written for the first time (for the papers check) is not a change of what the owner agreed to.
+        $changed = $sale->survey_number === null ? array_diff($changed, ['survey_number']) : $changed;
         $out = array_intersect($changed, self::OWNER_AGREED_TO) !== [] ? ['owner_confirmed_at' => null, 'owner_confirmed_via' => null] : [];
         if (in_array('owner_phone', $changed, true)) {
             $out += ['owner_user_id' => null, 'owner_withdrew_at' => null, 'owner_confirm_token' => Str::random(40)];
@@ -278,8 +296,8 @@ class PropertySaleService
         return null;
     }
 
-    /** What is still missing before this post can be paid for and sent, or null when it is ready. */
-    public static function readyReason(PropertySale $sale): ?string
+    /** What is still missing before this post can be sent, or null when it is ready. $papers = for the papers check. */
+    public static function readyReason(PropertySale $sale, bool $papers = true): ?string
     {
         $scope = $sale->scope();
         $photos = ($sale->cover_image ? 1 : 0) + count((array) $sale->photos);
@@ -294,16 +312,40 @@ class PropertySaleService
             ! $sale->zone_id => 'Please tap your area.',
             ! self::onIn($scope) => 'Posting property is not open in this area yet.',
             ($word = self::bannedWordIn([$sale->about, $sale->landmark], $scope)) !== null => "Sorry, \"{$word}\" cannot be in a property post.",
+            ! $papers => null,
             ! $sale->survey_number => 'Please enter the survey number or door number.',
-            ! $sale->documents()->where('kind', '!=', 'ec')->exists() => 'Please add a photo of one ownership paper.',
+            ! self::hasPapers($sale) => 'Please add a photo of one ownership paper.',
             default => null,
         };
+    }
+
+    private static function hasPapers(PropertySale $sale): bool
+    {
+        return $sale->documents()->where('kind', '!=', 'ec')->exists();
+    }
+
+    /** Post it free, without a papers check: the team looks at it, then it goes up without the Verified badge. */
+    public function postFree(User $poster, PropertySale $sale): PropertySale
+    {
+        self::assertPoster($poster, $sale);
+        if (! self::freePosting($sale->scope())) {
+            throw new \RuntimeException('Your papers must be checked before this goes up. Please add them.');
+        }
+        if ($sale->isSold() || ! $sale->isEditable()) {
+            throw new \RuntimeException('This post cannot be sent now.');
+        }
+        if ($reason = self::cannotPostReason($poster, $sale->scope(), $sale->posted_by, $sale->id) ?? self::readyReason($sale, false)) {
+            throw new \RuntimeException($reason);
+        }
+        $sale->update(['status' => 'in_review', 'submitted_at' => now(), 'rejection_reason' => null]);
+
+        return $sale->fresh();
     }
 
     /** May papers be added or removed now? Not while the team is checking, nor after. */
     public static function papersOpen(PropertySale $sale): bool
     {
-        return $sale->isEditable() || ($sale->status === 'approved' && $sale->checkExpired());
+        return $sale->isEditable() || ($sale->status === 'approved' && ! $sale->checkValid() && $sale->check_requested_at === null);
     }
 
     /** One ownership paper, on the private disk. @throws \RuntimeException with a reason to show the person */
@@ -345,7 +387,7 @@ class PropertySaleService
     {
         self::assertPoster($poster, $sale);
         if ($sale->status !== 'approved' || $sale->isSold()) {
-            throw new \RuntimeException('Only a verified property that is not sold can be changed here.');
+            throw new \RuntimeException('Only a property that is up and not sold can be changed here.');
         }
     }
 
@@ -372,7 +414,7 @@ class PropertySaleService
     public function renew(User $poster, PropertySale $sale): PropertySale
     {
         self::assertVerified($poster, $sale);
-        if (! $sale->checkValid()) {
+        if (! $sale->mayShow()) {
             throw new \RuntimeException('Your papers check is over a year old. Send it for a new check.');
         }
         if ($sale->isExpired() && ($reason = self::cannotPostReason($poster, $sale->scope(), $sale->posted_by, $sale->id))) {
@@ -590,23 +632,25 @@ class PropertySaleService
     {
         $tick = fn (string $key) => (bool) ($ticks[$key] ?? false);
         $note = trim($note);
+        $wasUp = $sale->status === 'approved';
         $sale = DB::transaction(function () use ($checker, $sale, $tick, $note) {
             $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
             self::assertNotOwn($checker, $sale);
-            if ($sale->status !== 'in_review' || $sale->isSold()) {
+            if (($sale->status !== 'in_review' && ! $sale->waitsForBadge()) || $sale->isSold()) {
                 throw new \RuntimeException('This post is not waiting for a check.');
+            }
+            if (! self::hasPapers($sale)) {
+                throw new \RuntimeException('There is no ownership paper on this post, so it cannot be verified.');
             }
             if (! $tick('name_ok') || ! $tick('record_ok')) {
                 throw new \RuntimeException('Please tick both: the name matches, and you checked the government record.');
             }
-            if (! $sale->ownerConfirmed()) {
-                if (! $tick('owner_called')) {
-                    throw new \RuntimeException('The owner has not said yes yet. Ask the agent to send the link, or call the owner and tick the box.');
-                }
-                $sale = $this->confirmByCall($checker, $sale, $note);
-            }
+            $sale = $this->needOwnersYes($checker, $sale, $tick('owner_called'), $note);
             $sale->update([
-                'status' => 'approved', 'rejection_reason' => null, 'is_active' => true, 'checked_at' => now(), 'checked_by' => $checker->id,
+                // A free post its owner paused stays paused when the badge comes.
+                'status' => 'approved', 'rejection_reason' => null, 'is_active' => $sale->status === 'approved' ? $sale->is_active : true, 'check_requested_at' => null,
+                // Where posting is free, it stays up (without the badge) when the check runs out.
+                'free_ok_at' => $sale->free_ok_at ?? (self::freePosting($sale->scope()) ? now() : null), 'checked_at' => now(), 'checked_by' => $checker->id,
                 // Looking again at a changed post does not give another year: only a new paid check does.
                 'check_expires_at' => $sale->checkValid() ? $sale->check_expires_at : now()->addDays((int) PropertySaleSettings::get('propsale.check_valid_days', $sale->scope())),
                 'expires_at' => now()->addDays((int) PropertySaleSettings::get('propsale.listing_days', $sale->scope())),
@@ -616,7 +660,69 @@ class PropertySaleService
             return $sale->fresh();
         });
         $this->tell($sale->user, 'verified', $sale);
+        $wasUp || $this->tell(self::ownerAccount($sale), 'owner_verified', $sale);
+
+        return $sale;
+    }
+
+    private function needOwnersYes(User $checker, PropertySale $sale, bool $called, string $note): PropertySale
+    {
+        if ($sale->ownerConfirmed()) {
+            return $sale;
+        }
+        if (! $called) {
+            throw new \RuntimeException('The owner has not said yes yet. Ask the agent to send the link, or call the owner and tick the box.');
+        }
+
+        return $this->confirmByCall($checker, $sale, $note);
+    }
+
+    /** The post looks real: up as a free post, without the Verified badge. A papers check asked for stays in the queue. */
+    public function showWithoutBadge(User $checker, PropertySale $sale, bool $ownerCalled = false, string $note = ''): PropertySale
+    {
+        $sale = DB::transaction(function () use ($checker, $sale, $ownerCalled, $note) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            self::assertNotOwn($checker, $sale);
+            if ($sale->status !== 'in_review' || $sale->isSold()) {
+                throw new \RuntimeException('This post is not waiting for you.');
+            }
+            if (! self::freePosting($sale->scope())) {
+                throw new \RuntimeException('Free posting is off here: check the papers first.');
+            }
+            if ($sale->checkValid()) {
+                throw new \RuntimeException('This post has the Verified badge. Look at the papers again and tap Verify.');
+            }
+            $sale = $this->needOwnersYes($checker, $sale, $ownerCalled, trim($note));
+            $sale->update([
+                'status' => 'approved', 'rejection_reason' => null, 'is_active' => true, 'free_ok_at' => $sale->free_ok_at ?? now(), 'checked_by' => $checker->id,
+                'expires_at' => now()->addDays((int) PropertySaleSettings::get('propsale.listing_days', $sale->scope())),
+            ]);
+
+            return $sale->fresh();
+        });
+        $this->tell($sale->user, 'shown', $sale);
         $this->tell(self::ownerAccount($sale), 'owner_verified', $sale);
+
+        return $sale;
+    }
+
+    /** The papers are not clear enough: the free post stays up, the person adds better ones and asks again, free. */
+    public function askForPapers(User $checker, PropertySale $sale, string $reason): PropertySale
+    {
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new \RuntimeException('Tell the person which paper is missing or not clear.');
+        }
+        $sale = DB::transaction(function () use ($checker, $sale, $reason) {
+            $sale = PropertySale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            self::assertNotOwn($checker, $sale);
+            if (! $sale->waitsForBadge() || $sale->isSold()) {
+                throw new \RuntimeException('This post is not waiting for the Verified badge.');
+            }
+            $sale->update(['check_requested_at' => null, 'rejection_reason' => mb_substr(trim($reason), 0, 500)]);
+
+            return $sale->fresh();
+        });
+        $this->tell($sale->user, 'papers_unclear', $sale);
 
         return $sale;
     }
@@ -633,7 +739,7 @@ class PropertySaleService
             if (! in_array($sale->status, ['in_review', 'approved'], true) || $sale->isSold()) {
                 throw new \RuntimeException('This post is closed or not sent yet.');
             }
-            $sale->update(['status' => $status, 'rejection_reason' => mb_substr($reason, 0, 500), 'is_active' => false, 'checked_by' => $checker->id]);
+            $sale->update(['status' => $status, 'rejection_reason' => mb_substr($reason, 0, 500), 'is_active' => false, 'check_requested_at' => null, 'checked_by' => $checker->id]);
 
             return self::closeReports($checker, $sale, 'upheld'); // taken down: nothing is left to look at
         });
@@ -663,7 +769,7 @@ class PropertySaleService
     // ── what buyers see ────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * Live posts in this city whose own zone has it on: papers checked within the year, not run out, not hidden, and
+     * Live posts in this city whose own zone has it on: papers checked within the year or let up as a free post, not run out, not hidden, and
      * an agent's only while the owner's yes stands; never of a suspended or closed account. With $withSold, sold ones too: their page stays up saying "Sold"
      * (links never break), never in lists. Test accounts are hidden by the shop rule.
      */
@@ -671,7 +777,8 @@ class PropertySaleService
     {
         $query = PropertySale::query()->where('status', 'approved')->whereNull('hidden_for_reports_at')
             ->where(fn ($q) => $q->where('posted_by', 'owner')->orWhere(fn ($a) => $a->whereNotNull('owner_confirmed_at')->whereNull('owner_withdrew_at')))
-            ->where(fn ($q) => $q->where(fn ($live) => $live->where('is_active', true)->whereNull('sold_at')->where('check_expires_at', '>', now())
+            ->where(fn ($q) => $q->where(fn ($live) => $live->where('is_active', true)->whereNull('sold_at')
+                ->where(fn ($ok) => $ok->where('check_expires_at', '>', now())->orWhereNotNull('free_ok_at'))
                 ->where(fn ($e) => $e->whereNull('expires_at')->orWhere('expires_at', '>', now())))
                 ->when($withSold, fn ($or) => $or->orWhereNotNull('sold_at')))
             ->whereHas('franchise', fn ($q) => $q->where('city_id', $city->id))
@@ -800,7 +907,7 @@ class PropertySaleService
     public function tidy(): int
     {
         $done = 0;
-        PropertySale::where('status', 'approved')->where('is_active', true)->whereNull('sold_at')->where('check_expires_at', '<=', now())
+        PropertySale::where('status', 'approved')->where('is_active', true)->whereNull('sold_at')->where('check_expires_at', '<=', now())->whereNull('free_ok_at')
             ->with('user')->chunkById(100, function ($sales) use (&$done) {
                 foreach ($sales as $sale) {
                     $sale->update(['is_active' => false]);

@@ -45,14 +45,11 @@ class DailyPosts
     public const SLOTS = [
         'morning' => ['🌅 Morning', 'one module', '09:00', ['08:00', '09:00', '10:00']],
         'afternoon' => ['☀️ Afternoon', 'one service', '13:00', ['12:00', '13:00', '15:00']],
-        'evening' => ['🌆 Evening', 'one shop', '18:30', ['17:30', '18:30', '20:00']],
+        'evening' => ['🌆 Evening', 'one shop (another service until 7 shops are selling)', '18:30', ['17:30', '18:30', '20:00']],
     ];
 
-    /** Our shop banners show many kinds of goods: they go out only when a city has this many shops selling. */
+    /** Owner 2026-12-30: no shop posts and no shop banners until a city has this many shops selling. */
     public const ENOUGH_SHOPS = 7;
-
-    /** Made for the "open your shop" post. */
-    public const JOIN_PICTURE = '/images/marketing/open-your-shop.jpg';
 
     public const SWITCHED_OFF = 'Daily posts switched off';
 
@@ -124,7 +121,7 @@ class DailyPosts
             ->whereBetween('scheduled_for', [$when->subHours(2)->utc(), $when->addHours(2)->utc()])->exists();
         $platforms = array_merge($social ? array_values(array_intersect(['facebook', 'instagram', 'google_business'], $this->routes->autoPlatforms())) : [],
             self::appOn() ? ['app'] : []);
-        if ($made || $teamPost || $platforms === [] || ! ($pick = $this->pick($slot, $city))) {
+        if ($made || $teamPost || $platforms === [] || ! ($pick = $this->pick($slot, $city, $day))) {
             return false;
         }
 
@@ -145,7 +142,7 @@ class DailyPosts
     }
 
     /** The candidate whose group (module, service category, shop), then itself, was posted longest ago. */
-    private function pick(string $slot, City $city): ?array
+    private function pick(string $slot, City $city, CarbonImmutable $day): ?array
     {
         $all = match ($slot) {
             'morning' => $this->modules($city),
@@ -156,9 +153,14 @@ class DailyPosts
         $all = $all->filter(fn ($c) => $c['image'] && ! preg_match('/^data:|\.svg(\?|$)/i', $c['image']) && strlen($c['image']) <= 500 && ! str_contains($c['title'], '[QA]') && ! $this->gate->offReason($c['module'], $city->id));
         $refs = [];
         $groups = [];
-        foreach (SocialPost::where('source', "daily_{$slot}")->where('city_id', $city->id)->orderBy('scheduled_for')->get(['source_ref', 'scheduled_for']) as $p) {
+        // All slots: the evening's service is not the afternoon's.
+        foreach (SocialPost::where('source', 'like', 'daily_%')->where('city_id', $city->id)
+            ->where(fn ($q) => $q->whereNull('skip_reason')->orWhere('skip_reason', '!=', self::SWITCHED_OFF))->orderBy('scheduled_for')->get(['source_ref', 'scheduled_for']) as $p) {
             $refs[$p->source_ref] = $groups[Str::before((string) $p->source_ref, '|')] = $p->scheduled_for->timestamp;
         }
+
+        // Never the same thing twice in one day.
+        $all = $all->reject(fn ($c) => ($refs[$c['group'].'|'.$c['ref']] ?? 0) >= $day->timestamp && $refs[$c['group'].'|'.$c['ref']] <= $day->endOfDay()->timestamp);
 
         return $all->shuffle()->sortBy([
             fn ($a, $b) => ($groups[$a['group']] ?? 0) <=> ($groups[$b['group']] ?? 0),
@@ -211,7 +213,7 @@ class DailyPosts
                 'link' => "/{$city->slug}/services/{$s->slug}", 'module' => 'service'])->toBase()->values();
     }
 
-    /** Shops and restaurants with something to sell. Few shops: "open your shop" takes a turn too. */
+    /** Shops and restaurants with something to sell; with only a few, one more service instead (owner 2026-12-30). */
     private function shops(City $city): Collection
     {
         $shops = $this->storesIn($city)->with(['products' => fn ($q) => $q->where('is_active', true)->where('is_approved', true)])->get();
@@ -230,14 +232,8 @@ class DailyPosts
                     'te' => "✨ {$s->name} నుంచి {$p->name}. 1CallFix లో ఇంటి నుంచే ఆర్డర్ చేయండి."]);
             }
         }
-        if ($out->pluck('group')->unique()->count() < self::ENOUGH_SHOPS) {
-            $out->push(['group' => 'join', 'ref' => 'shop', 'title' => 'Open your shop on 1CallFix', 'link' => '/partners', 'tag' => '#LocalShops', 'module' => 'shop',
-                'image' => self::JOIN_PICTURE,
-                'en' => "🏪 Have a shop in {$city->name}? Open it on 1CallFix and sell online to people near you.",
-                'te' => "🏪 {$city->name} లో మీకు షాప్ ఉందా? 1CallFix లో తెరిచి మీ దగ్గరి వారికి ఆన్‌లైన్‌లో అమ్మండి."]);
-        }
 
-        return $out;
+        return $out->pluck('group')->unique()->count() < self::ENOUGH_SHOPS ? $this->services($city) : $out;
     }
 
     /** Is there anything to book there today? Nobody should open the post and find an empty page. */

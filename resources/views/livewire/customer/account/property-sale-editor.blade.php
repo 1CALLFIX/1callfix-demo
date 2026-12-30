@@ -4,11 +4,15 @@
     $inp = 'mt-1.5 block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base focus:outline focus:outline-2 focus:outline-blue-600';
     $chip = 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition has-[:checked]:text-white';
     $step = fn ($colour) => 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-base font-bold text-white '.$colour;
-    $err = fn ($f) => $errors->has($f) ? '<p class="mt-1.5 text-sm text-red-700">'.e($errors->first($f)).'</p>' : '';
+    $err = fn ($f) => $errors->has($f) ? '<p class="mt-1.5 text-sm font-medium text-red-700" role="alert" data-missing>'.e($errors->first($f)).'</p>' : '';
     $canFill = $editable && ! $blocked && ($sale || $zones->isNotEmpty());
     $coverUrl = $sale?->coverUrl();
+    // Free posting (owner 2026-12-30): "Post it free" is the main action; papers and the check fee are for the optional badge.
+    $canPostFree = $free && $canFill && ($sale === null || $sale->isEditable());
+    $stepNo = $agent ? 6 : 5;
 @endphp
-<div class="mb-bottom-nav" x-data x-on:sale-message.window="$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' }))">
+<div class="mb-bottom-nav" x-data x-on:sale-message.window="$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' }))"
+     x-on:sale-missing.window="$nextTick(() => document.querySelector('[data-missing]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))">
 <div class="mx-auto max-w-3xl space-y-5 px-4 py-8 pb-40 sm:px-6">
     <a href="{{ route('customer.property-sales') }}" wire:navigate class="inline-flex min-h-11 items-center text-sm text-slate-600 hover:text-slate-900">&larr; Your property posts</a>
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -41,11 +45,13 @@
         @elseif ($sale?->isSold())
             <div role="status" class="rounded-2xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">✅ This property is sold.</div>
         @elseif ($sale?->status === 'in_review')
-            <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">⏳ We are checking your papers. You can change the post once we reply, usually within 2 days.</div>
+            <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">⏳ {{ $sale->check_requested_at ? 'We are checking your papers. You can change the post once we reply, usually within 2 days.' : 'We are looking at your post. You can change it once we reply.' }}</div>
         @elseif ($sale?->checkExpired())
             <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">🗓️ The papers check is over a year old. Check the details, then pay for a new check below.</div>
         @elseif ($sale?->status === 'approved')
             <div role="status" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">✅ {{ $agent ? 'A new price goes to the owner for their OK. Words change at once.' : 'The price and words change at once.' }} Anything else is checked by us first.</div>
+            @if ($sale->waitsForBadge()) <div role="status" class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">⏳ We are checking your papers for the ✓ Verified badge. Your post stays up.</div>
+            @elseif (! $sale->checkValid() && $sale->rejection_reason) <div role="alert" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p class="font-semibold">For the ✓ Verified badge, please add a clearer paper and ask again, free</p><p class="mt-1">{{ $sale->rejection_reason }}</p></div> @endif
         @endif
 
         @if ($confirmLink)
@@ -157,6 +163,26 @@
                         @endif
                     </div>
                 </div>
+                @if ($building)
+                    <div>
+                        <p class="text-sm font-medium text-slate-900">Furnishing <span class="font-normal text-slate-500">(optional)</span></p>
+                        <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Furnishing" data-testid="sale-furnishing">
+                            @foreach (PropertySale::FURNISHINGS as $key => $label)
+                                <label class="{{ $chip }} has-[:checked]:border-blue-600 has-[:checked]:bg-blue-600"><input type="radio" wire:model="furnishing" value="{{ $key }}" class="sr-only"> {{ $label }}</label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                @if ($featureChoices !== [])
+                    <div wire:key="features-{{ $building ? 'building' : 'land' }}">
+                        <p class="text-sm font-medium text-slate-900">What does it have? <span class="font-normal text-slate-500">(optional, tap all)</span></p>
+                        <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="What it has" data-testid="sale-features">
+                            @foreach ($featureChoices as $key => $label)
+                                <label class="{{ $chip }} has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-600"><input type="checkbox" wire:model="features" value="{{ $key }}" class="sr-only"> {{ $label }}</label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 @if ($kind === 'plot')
                     <div>
                         <p class="text-sm font-medium text-slate-900">Layout approval</p>
@@ -219,11 +245,11 @@
                 </div>
             </section>
 
-            {{-- 5. Papers --}}
-            <section class="space-y-4 rounded-2xl border-2 border-sky-200 bg-white p-4 sm:p-6">
-                <div class="flex items-center gap-3"><span class="{{ $step('bg-sky-600') }}">5</span><h2 class="text-lg font-semibold">Papers</h2></div>
-                <p class="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">🔒 Private. Only our checking team opens these. Buyers never see them.</p>
-                @if ($agent)
+            @if ($agent)
+                {{-- 5. The owner (agent posts) --}}
+                <section class="space-y-4 rounded-2xl border-2 border-sky-200 bg-white p-4 sm:p-6">
+                    <div class="flex items-center gap-3"><span class="{{ $step('bg-sky-600') }}">5</span><h2 class="text-lg font-semibold">The owner</h2></div>
+                    <p class="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">🔒 Private. Buyers never see the owner's name or number.</p>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label for="ps-owner" class="block text-sm font-medium text-slate-900">Owner's name <span class="font-normal text-slate-500">(as on the papers)</span></label>
@@ -234,7 +260,29 @@
                             <input id="ps-owner-phone" type="tel" inputmode="numeric" wire:model="ownerPhone" maxlength="20" class="{{ $inp }}" data-testid="sale-owner-phone">
                         </div>
                     </div>
-                @endif
+                </section>
+            @endif
+
+            @if ($canPostFree)
+                <section class="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 sm:p-6" data-testid="sale-free">
+                    <div class="flex items-center gap-3"><span class="{{ $step('bg-emerald-600') }}">{{ $stepNo }}</span><h2 class="text-lg font-semibold">Post it, free</h2></div>
+                    <p class="text-sm text-emerald-900">We take a quick look, then buyers see it and call you. No fee, no commission.</p>
+                    <button type="button" wire:click="postFree" wire:loading.attr="disabled" class="min-h-14 w-full rounded-2xl bg-emerald-600 px-5 text-lg font-bold text-white hover:bg-emerald-700" data-testid="sale-post-free">Post it free ✓</button>
+                </section>
+            @endif
+
+            <div class="space-y-5" x-data="{ badge: @js(! $free || $papers->isNotEmpty() || $sale?->status === 'approved') }">
+            @if ($free && $open && $canFill)
+                <button type="button" x-on:click="badge = ! badge" x-bind:aria-expanded="badge" class="flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 border-sky-200 bg-sky-50 p-4 text-left text-sky-900" data-testid="sale-badge-open">
+                    <span class="text-2xl" aria-hidden="true">🛡️</span>
+                    <span><span class="block font-bold">Want the ✓ Verified badge? <span class="font-normal">(optional)</span></span><span class="block text-sm">We check your papers. Buyers trust it more, and your post shows first.</span></span>
+                </button>
+            @endif
+            <div class="space-y-5" x-show="badge" @if ($free) x-cloak @endif>
+            {{-- Papers (with free posting: only for the badge) --}}
+            <section class="space-y-4 rounded-2xl border-2 border-sky-200 bg-white p-4 sm:p-6">
+                <div class="flex items-center gap-3"><span class="{{ $step('bg-sky-600') }}">{{ $free ? '📄' : $stepNo }}</span><h2 class="text-lg font-semibold">Papers</h2></div>
+                <p class="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">🔒 Private. Only our checking team opens these. Buyers never see them.</p>
                 <div>
                     <label for="ps-survey" class="block text-sm font-medium text-slate-900">{{ $building ? 'Door number' : 'Survey number' }} <span class="font-normal text-slate-500">(on your papers)</span></label>
                     <input id="ps-survey" type="text" wire:model="surveyNumber" maxlength="80" class="{{ $inp }} max-w-xs" data-testid="sale-survey">
@@ -272,10 +320,10 @@
                 </ul>
             </section>
 
-            {{-- 6. Pay and send --}}
+            {{-- Pay and send --}}
             @if ($open && $canFill)
                 <section class="space-y-4 rounded-2xl border-2 border-violet-200 bg-white p-4 sm:p-6" data-testid="sale-pay">
-                    <div class="flex items-center gap-3"><span class="{{ $step('bg-violet-600') }}">6</span><h2 class="text-lg font-semibold">{{ $paid || $fee === 0 ? 'Send it' : 'Pay for the check' }}</h2></div>
+                    <div class="flex items-center gap-3"><span class="{{ $step('bg-violet-600') }}">{{ $free ? '✓' : $stepNo + 1 }}</span><h2 class="text-lg font-semibold">{{ $free ? 'Ask for the badge' : ($paid || $fee === 0 ? 'Send it' : 'Pay for the check') }}</h2></div>
                     @if ($paid || $fee === 0)
                         <p class="text-sm text-slate-700">{{ $paid ? 'Your check is already paid. Sending again is free.' : 'The papers check is free.' }}</p>
                         <button type="button" wire:click="send" wire:loading.attr="disabled" class="min-h-14 w-full rounded-2xl bg-violet-600 px-5 text-lg font-bold text-white hover:bg-violet-700" data-testid="sale-send">Send for check ✓</button>
@@ -289,6 +337,8 @@
                     @endif
                 </section>
             @endif
+            </div>
+            </div>
         </fieldset>
 
         @if ($canFill)

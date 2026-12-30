@@ -94,7 +94,7 @@ class Home extends Component
         $wanted = array_values(array_intersect($allowed, $this->facilities));
 
         $hotels = self::publicHotelsIn($this->hotelCity)
-            ->with(['accommodationType', 'franchise', 'roomTypes.ratePlans', 'roomTypes.accommodation'])
+            ->with(['accommodationType', 'franchise', 'provider.user', 'roomTypes.ratePlans', 'roomTypes.accommodation'])
             ->get();
         $words = array_filter(preg_split('/\s+/', mb_strtolower(trim(mb_substr($this->q, 0, 80)))));
         if ($words !== []) {
@@ -132,6 +132,8 @@ class Home extends Component
                 fn ($a, $b) => $b['available'] <=> $a['available'],
                 fn ($a, $b) => match ($this->sort) {
                     'price' => ($a['total'] ?? PHP_INT_MAX) <=> ($b['total'] ?? PHP_INT_MAX),
+                    'price_high' => ($b['total'] ?? -1) <=> ($a['total'] ?? -1),
+                    'new' => $b['hotel']->id <=> $a['hotel']->id,
                     'distance' => ($a['km'] ?? PHP_INT_MAX) <=> ($b['km'] ?? PHP_INT_MAX),
                     'rating' => ($b['rating']['avg'] ?? 0) <=> ($a['rating']['avg'] ?? 0),
                     default => [$b['featured'], $b['rating']['avg'] ?? 0] <=> [$a['featured'], $a['rating']['avg'] ?? 0],

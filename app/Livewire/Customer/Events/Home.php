@@ -21,6 +21,10 @@ class Home extends Component
     #[Url(as: 'kind')]
     public string $kind = '';
 
+    /** Sort (owner 2026-12-30): App\Support\ListSort. */
+    #[Url(as: 'sort', except: '')]
+    public string $sort = '';
+
     public function mount(string $city): void
     {
         $this->enterEventCity($city);
@@ -47,7 +51,14 @@ class Home extends Component
     {
         $events = self::publicEventsIn($this->eventCity)->with(['ticketTypes', 'franchise', 'organiser'])
             ->when($this->kind !== '', fn ($q) => $q->where('category', $this->kind))
-            ->reorder()->orderByDesc('is_featured')->orderBy('starts_at')->limit(60)->get();
+            ->reorder()->when($this->sort === 'new', fn ($q) => $q->latest('id'))->orderByDesc('is_featured')->orderBy('starts_at')->limit(60)->get();
+        // The lowest ticket on sale now; an event with none left goes last.
+        $from = fn (Event $e) => $e->ticketTypes->filter(fn ($t) => EventTicketService::typeOnSale($t))->min('price');
+        $events = match ($this->sort) {
+            'cheap' => $events->sortBy(fn (Event $e) => $from($e) ?? PHP_INT_MAX)->values(),
+            'high' => $events->sortByDesc(fn (Event $e) => $from($e) ?? -1)->values(),
+            default => $events,
+        };
         $kinds = self::publicEventsIn($this->eventCity)->reorder()->distinct()->orderBy('category')->pluck('category')->filter()->values();
         $brand = Setting::get('branding.platform_name', '1CallFix');
 

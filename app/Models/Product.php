@@ -131,6 +131,21 @@ class Product extends Model
         return $this->relationLoaded('activeVariants') ? $this->activeVariants->isNotEmpty() : $this->activeVariants()->exists();
     }
 
+    /** The visitor's Sort (App\Support\ListSort) by what the card shows: after the discount, the lowest choice on sale. */
+    public function scopeSorted($query, string $sort, string $otherwise)
+    {
+        $price = '(coalesce((select min(coalesce(v.price_override, products.price)) from product_variants v where v.product_id = products.id and v.is_active = 1'
+            .' and (v.stock > 0 or not exists (select 1 from product_variants w where w.product_id = products.id and w.is_active = 1 and w.stock > 0))), products.price)'
+            .' * (100 - coalesce(products.discount_percent, 0)))';
+
+        return match ($sort) {
+            'new' => $query->latest('products.id'),
+            'cheap' => $query->orderByRaw($price)->orderBy('products.id'),
+            'high' => $query->orderByRaw($price.' desc')->orderBy('products.id'),
+            default => $query->orderBy($otherwise),
+        };
+    }
+
     /** The lowest price among the choices on sale (for "From ₹…"), or the product's own price. */
     public function fromPrice(): float
     {

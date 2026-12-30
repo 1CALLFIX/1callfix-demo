@@ -63,8 +63,8 @@
 
     {{-- ── sort + filters ── --}}
     <div class="relative mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Sort">
-        @foreach (['featured' => 'hotel.sort.featured', 'price' => 'hotel.sort.price', 'rating' => 'hotel.sort.rating'] + ($hasNear ? ['distance' => 'hotel.sort.distance'] : []) as $code => $key)
-            <button type="button" wire:click="$set('sort', '{{ $code }}')" @class([$chip, 'border-blue-600 bg-blue-600 text-white' => $sort === $code, 'border-slate-300 bg-white text-slate-700' => $sort !== $code])>{{ $t($key) }}</button>
+        @foreach (['featured' => 'hotel.sort.featured', 'price' => 'hotel.sort.price', 'price_high' => 'ui.sort.price_high', 'rating' => 'hotel.sort.rating', 'new' => 'ui.sort.newest'] + ($hasNear ? ['distance' => 'hotel.sort.distance'] : []) as $code => $key)
+            <button type="button" wire:click="$set('sort', '{{ $code }}')" @class([$chip, 'shrink-0 whitespace-nowrap', 'border-blue-600 bg-blue-600 text-white' => $sort === $code, 'border-slate-300 bg-white text-slate-700' => $sort !== $code])>{{ $t($key) }}</button>
         @endforeach
         <button type="button" wire:click="$toggle('breakfast')" @class([$chip, 'border-blue-600 bg-blue-50 text-blue-700' => $breakfast, 'border-slate-300 bg-white text-slate-700' => ! $breakfast])>{{ $t('hotel.filter.breakfast') }}</button>
         <select wire:model.live="maxPrice" aria-label="{{ $t('hotel.filter.max_price') }}" class="{{ $chip }} border-slate-300 bg-white pr-8 text-slate-700">
@@ -102,6 +102,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <h2 class="text-lg font-semibold leading-tight">{{ $c['hotel']->name }}</h2>
+                                <x-customer.verified-badge :of="$c['hotel']" />
                                 <p class="text-sm text-slate-500">{{ $c['type'] }} · {{ \Illuminate\Support\Str::limit($c['hotel']->address_line, 60) }}</p>
                                 @if ($c['distance']) <p class="text-sm font-medium text-blue-700" data-testid="hotel-distance">📍 {{ $c['distance'] }}</p> @endif
                             </div>

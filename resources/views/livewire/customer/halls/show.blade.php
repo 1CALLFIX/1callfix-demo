@@ -17,6 +17,7 @@
             <div>
                 <p class="text-sm font-semibold text-blue-600">{{ $hall->hall_type }}</p>
                 <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $hall->name }}</h1>
+                <p class="mt-1"><x-customer.verified-badge :of="$hall" /></p>
             </div>
 
             <ul class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4" data-testid="hall-facts">

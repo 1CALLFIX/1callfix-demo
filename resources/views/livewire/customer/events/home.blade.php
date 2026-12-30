@@ -26,6 +26,8 @@
         </div>
     @endif
 
+    @if ($events->count() > 1) <x-customer.sort-by class="mt-4" :options="\App\Support\ListSort::options()" /> @endif
+
     <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="event-cards">
         @forelse ($events as $e)
             @php($c = $cards[$e->id])

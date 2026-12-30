@@ -63,6 +63,7 @@ class DailyPostsTest extends TestCase
             Banner::create(['title' => $t, 'image' => "banners/{$t}.jpg", 'placement' => 'home_top', 'is_active' => true, 'link' => $link, 'sort_order' => 1]);
         }
         $this->service('AC repair', true);
+        $this->service('Fan repair', true);
         $this->service('No partner here', false);
         Setting::set(DailyPosts::ON, '1');
     }
@@ -71,7 +72,7 @@ class DailyPostsTest extends TestCase
     {
         $c = ServiceCategory::create(['name' => $name.' cat', 'slug' => \Illuminate\Support\Str::slug($name.' cat'), 'module' => 'service', 'is_active' => true]);
         if ($partner) {
-            $this->pro->update(['skills' => [(string) $c->id]]);
+            $this->pro->update(['skills' => array_merge((array) $this->pro->skills, [(string) $c->id])]);
         }
 
         return \App\Models\Service::create(['category_id' => $c->id, 'name' => $name, 'slug' => \Illuminate\Support\Str::slug($name), 'base_price' => 299, 'price_type' => 'fixed',
@@ -86,18 +87,17 @@ class DailyPostsTest extends TestCase
         $today = SocialPost::orderBy('scheduled_for')->limit(3)->get();
         $this->assertSame(['daily_morning', 'daily_afternoon', 'daily_evening'], $today->pluck('source')->all());
         $this->assertSame(['09:00', '13:00', '18:30'], $today->map(fn ($p) => $p->scheduled_for->setTimezone('Asia/Kolkata')->format('H:i'))->all());
-        $this->assertSame('AC repair', $today[1]->title, 'the service without a partner is never posted');
-        $this->assertSame('/testpur/services/ac-repair', $today[1]->link_url);
+        // Owner 2026-12-30: too few shops yet, so the evening is a second service, never the afternoon's.
+        $this->assertEqualsCanonicalizing(['AC repair', 'Fan repair'], [$today[1]->title, $today[2]->title], 'the service without a partner is never posted');
+        $this->assertStringStartsWith('/testpur/services/', $today[1]->link_url);
         foreach (SocialPost::all() as $p) {
             $this->assertSame('scheduled', $p->status);
             $this->assertNotNull($p->image_path);
-            $this->assertNotSame('food', $p->module, 'food has no restaurant here');
+            $this->assertSame('service', $p->module, 'food has no restaurant here, and one shop is too few');
             $this->assertContains('app', $p->platforms);
         }
         // One shop only: the shop banner (cakes, furniture ...) would promise too much.
         $this->assertSame(['service', 'service'], SocialPost::where('source', 'daily_morning')->pluck('module')->all());
-        // Tomorrow's evening is about something else.
-        $this->assertCount(2, SocialPost::where('source', 'daily_evening')->pluck('source_ref')->unique());
     }
 
     public function test_posts_promise_only_what_is_really_there(): void
@@ -111,26 +111,26 @@ class DailyPostsTest extends TestCase
         $list = fn (string $what) => (fn () => $this->{$what}(\App\Models\City::where('slug', 'testpur')->first()))->call($daily);
 
         $this->assertSame(['banners/pros.jpg'], $list('modules')->pluck('image')->all());
-        $this->assertSame(['AC repair'], $list('services')->pluck('title')->all());
+        $this->assertSame(['AC repair', 'Fan repair'], $list('services')->pluck('title')->all());
         $this->assertStringNotContainsString('cleaning', $list('modules')->first()['en']);
 
         $this->service('Home cleaning', true);
         $this->assertContains('banners/clean.jpg', $list('modules')->pluck('image')->all(), 'a cleaner joined');
-        $this->assertFileExists(public_path(ltrim(DailyPosts::JOIN_PICTURE, '/')));
     }
 
     public function test_the_shop_banner_goes_out_once_there_are_enough_shops(): void
     {
         for ($i = 2; $i <= DailyPosts::ENOUGH_SHOPS; $i++) {
-            $this->makeProduct($this->makeStore($this->franchise, $this->zone, null, ['name' => "Shop {$i}", 'approval_status' => 'approved']));
+            $this->makeProduct($this->makeStore($this->franchise, $this->zone, null, ['name' => "Shop {$i}", 'approval_status' => 'approved', 'cover_image' => "stores/{$i}.jpg"]));
         }
         app(DailyPosts::class)->make();
         $this->assertEqualsCanonicalizing(['service', 'shop'], SocialPost::where('source', 'daily_morning')->pluck('module')->all());
+        $this->assertSame(['shop', 'shop'], SocialPost::where('source', 'daily_evening')->pluck('module')->all());
     }
 
     public function test_a_drawn_placeholder_picture_or_a_test_row_is_never_posted(): void
     {
-        \App\Models\Service::where('name', 'AC repair')->update(['cover_image' => 'data:image/svg+xml;base64,AAAA']);
+        \App\Models\Service::query()->update(['cover_image' => 'data:image/svg+xml;base64,AAAA']);
         $this->store->update(['name' => '[QA] Shop', 'cover_image' => 'stores/q.jpg']);
         app(DailyPosts::class)->make();
         $this->assertSame(0, SocialPost::where('source', 'daily_afternoon')->count());
@@ -168,17 +168,18 @@ class DailyPostsTest extends TestCase
         app(DailyPosts::class)->make();
         $this->travelTo(CarbonImmutable::parse('2027-01-04 13:02', 'Asia/Kolkata'));
         SocialPost::where('source', 'daily_morning')->delete();
+        $post = SocialPost::where('source', 'daily_afternoon')->oldest('scheduled_for')->firstOrFail(); // either service
         app(AutoPoster::class)->publishDue();
         app(AutoPoster::class)->publishDue();
 
         foreach ([[$customer, 'customer'], [$this->pro->user, 'partner'], [$rider, 'rider']] as [$u, $app]) {
             Notification::assertSentToTimes($u, CampaignNotification::class, 1);
             Notification::assertSentTo($u, CampaignNotification::class, fn ($n) => PushApp::tokenFor($u, $n) === "{$app}-{$u->id}"
-                && $n->toPush($u)['title'] === 'AC repair' && str_contains($n->pushLink($u), '/testpur/services/ac-repair?utm_source=app'));
+                && $n->toPush($u)['title'] === $post->title && str_contains($n->pushLink($u), $post->link_url.'?utm_source=app'));
         }
         Notification::assertNotSentTo([$noApp, $suspended], CampaignNotification::class);
         $this->assertSame(1, NotificationCampaign::where('status', 'sent')->count());
-        $this->assertSame('posted', SocialPost::where('title', 'AC repair')->oldest('scheduled_for')->first()->status);
+        $this->assertSame('posted', $post->fresh()->status);
     }
 
     public function test_with_two_live_cities_each_city_hears_only_its_own(): void

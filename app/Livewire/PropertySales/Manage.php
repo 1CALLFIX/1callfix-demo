@@ -21,7 +21,7 @@ class Manage extends Component
 {
     use WithPagination;
 
-    public const TABS = ['in_review' => 'Waiting for check', 'reported' => 'Reported', 'approved' => 'Verified', 'rejected' => 'Needs changes', 'refused' => 'Refused', '' => 'All'];
+    public const TABS = ['in_review' => 'Waiting for you', 'badge' => 'Want the badge', 'reported' => 'Reported', 'approved' => 'Up', 'rejected' => 'Needs changes', 'refused' => 'Refused', '' => 'All'];
 
     private const PERMISSION = 'property_sales.check';
 
@@ -101,7 +101,19 @@ class Manage extends Component
     public function verify(): void
     {
         $this->validate(['note' => 'nullable|string|max:1000']);
-        $this->run('Property papers verified (admin)', fn ($s, $sale) => $s->verify(auth()->user(), $sale, $this->ticks, $this->note), 'Verified. Buyers see it now.');
+        $this->run('Property papers verified (admin)', fn ($s, $sale) => $s->verify(auth()->user(), $sale, $this->ticks, $this->note), 'Verified. Buyers see it with the ✓ Verified badge.');
+    }
+
+    public function showWithoutBadge(): void
+    {
+        $this->validate(['note' => 'nullable|string|max:1000']);
+        $this->run('Property post shown without a papers check (admin)', fn ($s, $sale) => $s->showWithoutBadge(auth()->user(), $sale, (bool) ($this->ticks['owner_called'] ?? false), $this->note), 'Up. Buyers see it, marked "Papers not checked yet".');
+    }
+
+    public function askForPapers(): void
+    {
+        $this->needReason('Tell the person which paper is missing or not clear.');
+        $this->run('Clearer papers asked for (admin)', fn ($s, $sale) => $s->askForPapers(auth()->user(), $sale, $this->reason), 'Asked. The post stays up without the badge.');
     }
 
     public function sendBack(): void
@@ -133,6 +145,12 @@ class Manage extends Component
         $this->run('Property reports upheld (admin)', fn ($s, $sale) => $s->upholdReports(auth()->user(), $sale, $this->reason), 'Taken down and sent back with your reason.');
     }
 
+    /** Free posts that are up and wait for the papers check. */
+    private function wantBadge($q): void
+    {
+        $q->where('status', 'approved')->whereNotNull('check_requested_at')->whereNull('sold_at');
+    }
+
     /** Check fees paid this month in this person's area, and the franchise's share (fixed on each fee when paid). */
     private function feeMoney(): array
     {
@@ -146,15 +164,18 @@ class Manage extends Component
     {
         $data = [
             'inReview' => self::scoped(PropertySale::query())->where('status', 'in_review')->count(),
+            'wantBadge' => self::scoped(PropertySale::query())->where($this->wantBadge(...))->count(),
             'reported' => self::scoped(PropertySale::query())->where('open_reports', '>', 0)->count(),
             'feeMoney' => $this->feeMoney(),
         ];
         if ($this->selectedId) {
             $data['sale'] = $this->selected();
+            $data['free'] = PropertySaleService::freePosting($data['sale']->scope());
             $data['otherPosts'] = PropertySaleService::otherPostsBy($data['sale']);
         } else {
             $data['sales'] = self::scoped(PropertySale::query())->with(['user', 'franchise', 'zone'])
                 ->when($this->statusFilter === 'reported', fn ($q) => $q->where('open_reports', '>', 0)->orderByRaw('hidden_for_reports_at is null')->orderByDesc('open_reports'))
+                ->when($this->statusFilter === 'badge', fn ($q) => $q->where($this->wantBadge(...))->oldest('check_requested_at'))
                 ->when(array_key_exists($this->statusFilter, PropertySale::STATUS_LABELS), fn ($q) => $q->where('status', $this->statusFilter))
                 ->when($this->statusFilter === '', fn ($q) => $q->where('status', '!=', 'draft'))
                 ->orderByRaw("status = 'in_review' desc")->oldest('submitted_at')->latest('id')->paginate(20);

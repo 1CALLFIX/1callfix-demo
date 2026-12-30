@@ -48,6 +48,7 @@
             </div>
             @if ($store->description)<p class="mt-3 text-sm text-slate-700">{{ $store->description }}</p>@endif
             <ul class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                @if (\App\Support\Partners\VerifiedPartner::is($store))<li><x-customer.verified-badge class="py-1 text-xs" /></li>@endif
                 @if ($open)
                     <li class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">{{ $t('food.open_now') }} · {{ $t('food.cooks_in', ['minutes' => $card['minutes']]) }}</li>
                 @else

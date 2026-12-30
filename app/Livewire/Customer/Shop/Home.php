@@ -29,9 +29,18 @@ class Home extends Component
     #[Url(as: 'category')]
     public string $categorySlug = '';
 
+    /** Sort (owner 2026-12-30): App\Support\ListSort. */
+    #[Url(as: 'sort', except: '')]
+    public string $sort = '';
+
     public function mount(string $city): void
     {
         $this->enterShopCity($city);
+    }
+
+    public function updatedSort(): void
+    {
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
@@ -72,11 +81,11 @@ class Home extends Component
             ->when($categoryIds, fn ($q) => $q->whereIn('marketplace_category_id', $categoryIds))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")))
             ->with('store:id,name,slug,is_open')
-            ->orderByRaw('stock > 0 desc')->orderBy('name')
+            ->orderByRaw('stock > 0 desc')->sorted($this->sort, 'name')
             ->paginate(24);
 
         return view('livewire.customer.shop.home', [
-            'stores' => $this->cityStores()->withCount(['products' => fn ($q) => $q->where('is_active', true)->where('is_approved', true)])
+            'stores' => $this->cityStores()->with('provider.user')->withCount(['products' => fn ($q) => $q->where('is_active', true)->where('is_approved', true)])
                 ->orderByDesc('is_open')->orderBy('name')->get(),
             'categories' => MarketplaceCategory::where('module', Modules::COMMERCE)->whereNull('parent_id')->where('is_active', true)
                 ->where(fn ($q) => $q->whereHas('products', $sellable)

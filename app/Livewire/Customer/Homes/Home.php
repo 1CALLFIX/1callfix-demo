@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\Zone;
 use App\Services\Homes\HouseListingService;
 use App\Support\HomeSettings;
+use App\Support\ListSort;
 use App\Support\SiteText;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -81,7 +82,7 @@ class Home extends Component
             ->when($this->furnishing !== '', fn ($q) => $q->where('furnishing', $this->furnishing))
             ->when($this->tenant !== '', fn ($q) => $q->whereJsonContains('tenants', $this->tenant))
             ->when(ctype_digit($this->area), fn ($q) => $q->where('zone_id', (int) $this->area))
-            ->when($this->sort === 'cheap', fn ($q) => $q->orderBy('rent'), fn ($q) => $q->orderByDesc('is_featured')->latest('approved_at'))
+            ->tap(fn ($q) => ListSort::apply($q, $this->sort, 'rent', 'approved_at', fn ($d) => $d->orderByDesc('is_featured')->latest('approved_at')))
             ->limit(60)->get();
         $areaIds = (clone $base)->distinct()->pluck('zone_id')->filter();
         $brand = Setting::get('branding.platform_name', '1CallFix');

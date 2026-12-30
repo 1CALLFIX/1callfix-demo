@@ -50,8 +50,9 @@ class Show extends Component
             'photos' => array_values(array_filter(array_merge([$sale->coverUrl()], $sale->photoUrls()))),
             'badges' => array_values(array_filter([
                 [$card['badge'], $card['tone']],
-                $sale->checked_at ? [$t('badge.papers', ['date' => $sale->checked_at->format('j M Y')]), 'bg-emerald-100 text-emerald-800'] : null,
-                $sale->check_ec_ok ? [$t('badge.ec'), 'bg-emerald-100 text-emerald-800'] : null,
+                $sale->checkValid() ? ['✓ '.$t('badge.verified'), 'bg-emerald-600 text-white'] : [$t('badge.unverified'), 'bg-amber-100 text-amber-900'],
+                $sale->checkValid() && $sale->checked_at ? [$t('badge.papers', ['date' => $sale->checked_at->format('j M Y')]), 'bg-emerald-100 text-emerald-800'] : null,
+                $sale->checkValid() && $sale->check_ec_ok ? [$t('badge.ec'), 'bg-emerald-100 text-emerald-800'] : null,
                 $sale->negotiable && ! $sold ? [$t('show.negotiable'), 'bg-violet-100 text-violet-800'] : null,
             ])),
             'facts' => array_values(array_filter([
@@ -60,6 +61,7 @@ class Show extends Component
                 [$t('show.kind'), $sale->kindLabel(), 'bg-pink-50 text-pink-900'],
                 $sale->bedrooms ? [$t('show.bedrooms'), $sale->bedrooms.' BHK', 'bg-amber-50 text-amber-900'] : null,
                 $sale->built_up_sqft ? [$t('show.built_up'), number_format($sale->built_up_sqft).' sq ft', 'bg-violet-50 text-violet-900'] : null,
+                $sale->furnishing ? [$t('show.furnishing'), PropertySale::FURNISHINGS[$sale->furnishing] ?? '', 'bg-rose-50 text-rose-900'] : null,
                 $sale->facing ? [$t('show.facing'), PropertySale::FACINGS[$sale->facing] ?? $sale->facing, 'bg-orange-50 text-orange-900'] : null,
                 $sale->road_facing ? [$t('show.road'), $t('show.yes'), 'bg-emerald-50 text-emerald-900'] : null,
                 $sale->layout_approval && $sale->layout_approval !== 'not_sure' ? [$t('show.layout'), PropertySale::LAYOUTS[$sale->layout_approval] ?? '', 'bg-teal-50 text-teal-900'] : null,
@@ -71,7 +73,7 @@ class Show extends Component
                 'description' => $sale->about,
                 'url' => $card['url'],
                 'image' => $sale->coverUrl() ? [$sale->coverUrl()] : null,
-                'datePosted' => $sale->checked_at?->toDateString(),
+                'datePosted' => ($sale->checked_at ?? $sale->free_ok_at)?->toDateString(),
                 'offers' => $sale->price ? [
                     '@type' => 'Offer', 'price' => (string) (float) $sale->price, 'priceCurrency' => 'INR',
                     'availability' => $sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',

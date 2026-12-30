@@ -46,7 +46,10 @@ class CheckQueueTest extends TestCase
 
     private function waiting(?User $poster = null, array $extra = []): PropertySale
     {
-        return $this->sale($poster, $extra + ['status' => 'in_review', 'is_active' => false, 'checked_at' => null, 'check_expires_at' => null, 'expires_at' => null, 'check_name_ok' => false, 'check_record_ok' => false]);
+        $sale = $this->sale($poster, $extra + ['status' => 'in_review', 'is_active' => false, 'checked_at' => null, 'check_expires_at' => null, 'expires_at' => null, 'check_name_ok' => false, 'check_record_ok' => false]);
+        $sale->documents()->create(['kind' => 'passbook', 'path' => "property-sales/{$sale->id}/passbook.jpg"]);
+
+        return $sale;
     }
 
     private function elsewhere(array $extra = []): PropertySale
@@ -83,7 +86,7 @@ class CheckQueueTest extends TestCase
     {
         $this->waiting();
         $this->elsewhere();
-        Livewire::actingAs($this->makeUserWithPermission('property_sales.check', 'global'))->test(Manage::class)->assertSee('Kavali land')->assertSee('Waiting for check (2)');
+        Livewire::actingAs($this->makeUserWithPermission('property_sales.check', 'global'))->test(Manage::class)->assertSee('Kavali land')->assertSee('Waiting for you (2)');
     }
 
     public function test_verify_needs_name_and_record_ticks(): void

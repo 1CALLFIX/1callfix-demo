@@ -1,5 +1,5 @@
 @php
-    // Property for sale (owner 2026-12-12): land, plots, houses and flats whose papers the team checked.
+    // Property for sale (owner 2026-12-12): land, plots, houses and flats; ✓ Verified where the team checked the papers.
     $t = fn ($k, $r = []) => \App\Support\SiteText::get('propsale.'.$k, $r);
     $chip = 'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition';
     $on = 'border-lime-700 bg-lime-700 text-white';
@@ -7,6 +7,7 @@
     $rows = [
         [$t('filter.kind'), 'kind', $kinds],
         [$t('filter.price'), 'price', $prices],
+        [$t('filter.furnishing'), 'furnishing', $furnishings],
         [$t('filter.area'), 'area', $areas->count() > 1 ? $areas->mapWithKeys(fn ($n, $id) => [(string) $id => $n])->all() : []],
     ];
 @endphp
@@ -18,7 +19,7 @@
         <div>
             <p class="text-sm font-semibold text-lime-800">{{ $t('home.kicker', ['city' => $city->name]) }}</p>
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $t('home.title') }}</h1>
-            <p class="mt-1 text-sm text-slate-600">🛡️ {{ $t('home.promise') }}</p>
+            <p class="mt-1 text-sm text-slate-600">🛡️ {{ $promise }}</p>
         </div>
         <x-customer.share-button :title="$t('meta.title', ['city' => $city->name])" />
     </div>
@@ -41,7 +42,8 @@
         @endforeach
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" wire:click="$set('owner', @js($owner === '1' ? '' : '1'))" aria-pressed="{{ $owner === '1' ? 'true' : 'false' }}" @class([$chip, $on => $owner === '1', $off => $owner !== '1'])>{{ $t('filter.owner') }}</button>
-            <button type="button" wire:click="$set('sort', @js($sort === 'cheap' ? '' : 'cheap'))" aria-pressed="{{ $sort === 'cheap' ? 'true' : 'false' }}" @class([$chip, $on => $sort === 'cheap', $off => $sort !== 'cheap'])>{{ $t('filter.cheapest') }}</button>
+            <button type="button" wire:click="$set('verified', @js($verified === '1' ? '' : '1'))" aria-pressed="{{ $verified === '1' ? 'true' : 'false' }}" @class([$chip, $on => $verified === '1', $off => $verified !== '1'])>{{ $t('filter.verified') }}</button>
+            <x-customer.sort-by :options="\App\Support\ListSort::options()" />
             @if ($filtered) <button type="button" wire:click="clearFilters" class="min-h-11 px-2 text-sm font-medium text-slate-600 underline">{{ \App\Support\SiteText::get('homes.filter.clear') }}</button> @endif
         </div>
     </div>
@@ -59,7 +61,7 @@
                         <p class="text-xs font-semibold uppercase text-lime-800">{{ $c['what'] }}</p>
                         <h2 class="font-semibold leading-tight">{{ $s->title }}</h2>
                         @if ($c['where']) <p class="text-sm text-slate-500">📍 {{ $c['where'] }}</p> @endif
-                        <p class="mt-auto pt-2"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $c['tone'] }}">{{ $c['badge'] }}</span></p>
+                        <p class="mt-auto flex flex-wrap gap-1.5 pt-2">@if ($c['verified']) <x-customer.verified-badge :label="$t('badge.verified')" class="text-xs" /> @endif<span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $c['tone'] }}">{{ $c['badge'] }}</span></p>
                     </div>
                 </a>
                 <x-customer.item-actions class="absolute right-2 top-2" :item="'propsale:'.$s->id" :title="$s->title" :image="$c['cover']" />

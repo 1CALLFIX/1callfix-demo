@@ -7,7 +7,8 @@ namespace App\Support;
  * following the cascade zone → franchise → city → country → global.
  *
  * Fixed rules (not settings): only people with a verified mobile number post; an agent always carries the Agent badge
- * and needs the owner's yes; the team checks the papers before customers see a post; papers, survey numbers and the
+ * and needs the owner's yes; the team looks at every post before customers see it, and only a papers check gives the
+ * Verified badge (with free posting off, no post shows without that check); papers, survey numbers and the
  * owner's own number are never public; no sale money runs through us; the check fee is a charge, so no coupon, discount
  * or referral balance ever reduces it.
  */
@@ -17,6 +18,10 @@ class PropertySaleSettings extends MarketplaceSettings
         'propsale.enabled' => [
             'group' => 'Property for sale · Switch', 'label' => 'Property for sale (land, plots, houses, flats)', 'type' => 'switch', 'default' => '0',
             'help' => 'Off by default: turn on zone by zone. Owners and agents post; your team checks the ownership papers before customers see a post. Contact only: no sale money runs through us.',
+        ],
+        'propsale.free_posting' => [
+            'group' => 'Property for sale · Switch', 'label' => 'Free posting without a papers check', 'type' => 'switch', 'default' => '0',
+            'help' => 'On: a post is free and goes up after your team looks at it, marked "Papers not checked yet". Who wants the ✓ Verified badge adds the papers and pays the check fee (0 = the badge is free too). Off: every post needs the papers check first. Free posts already up stay until they run out.',
         ],
         'propsale.banned' => [
             'group' => 'Property for sale · Switch', 'label' => 'Words that cannot be in a post', 'type' => 'text', 'default' => null,

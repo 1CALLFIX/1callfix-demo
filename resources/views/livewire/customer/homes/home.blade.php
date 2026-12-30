@@ -58,7 +58,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" @click="more = ! more" class="min-h-11 rounded-full border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800"><span x-text="more ? @js($t('homes.filter.fewer')) : @js($t('homes.filter.more'))"></span></button>
-            <button type="button" wire:click="$set('sort', @js($sort === 'cheap' ? '' : 'cheap'))" @class([$chip, $on => $sort === 'cheap', $off => $sort !== 'cheap'])>{{ $t('homes.filter.cheapest') }}</button>
+            <x-customer.sort-by :options="\App\Support\ListSort::options()" />
             @if ($filtered) <button type="button" wire:click="clearFilters" class="min-h-11 px-2 text-sm font-medium text-slate-600 underline">{{ $t('homes.filter.clear') }}</button> @endif
         </div>
     </div>

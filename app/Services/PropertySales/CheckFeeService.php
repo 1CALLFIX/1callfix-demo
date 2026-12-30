@@ -101,7 +101,9 @@ class CheckFeeService
 
     private static function send(PropertySale $sale): PropertySale
     {
-        $sale->update(['status' => 'in_review', 'submitted_at' => now(), 'rejection_reason' => null]);
+        // A free post that is up stays up while its papers are checked for the badge.
+        $sale->update(($sale->status === 'approved' && $sale->free_ok_at !== null ? [] : ['status' => 'in_review', 'submitted_at' => now()])
+            + ['check_requested_at' => now(), 'rejection_reason' => null]);
 
         return $sale->fresh();
     }

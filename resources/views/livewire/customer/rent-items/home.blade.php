@@ -45,7 +45,7 @@
         @endforeach
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" wire:click="$set('deliver', @js($deliver === '1' ? '' : '1'))" @class([$chip, $on => $deliver === '1', $off => $deliver !== '1'])>{{ $t('items.filter.deliver') }}</button>
-            <button type="button" wire:click="$set('sort', @js($sort === 'cheap' ? '' : 'cheap'))" @class([$chip, $on => $sort === 'cheap', $off => $sort !== 'cheap'])>{{ $t('items.filter.cheapest') }}</button>
+            <x-customer.sort-by :options="\App\Support\ListSort::options()" />
             @if ($filtered) <button type="button" wire:click="clearFilters" class="min-h-11 px-2 text-sm font-medium text-slate-600 underline">{{ \App\Support\SiteText::get('homes.filter.clear') }}</button> @endif
         </div>
     </div>

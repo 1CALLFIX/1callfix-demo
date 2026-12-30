@@ -11,7 +11,7 @@
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
             <h1 class="mb-1 text-2xl font-bold">Property for sale</h1>
-            <p class="text-sm text-gray-500">Check the ownership papers before buyers see a post. One check is enough. Oldest first.</p>
+            <p class="text-sm text-gray-500">Look at each post before buyers see it. The ✓ Verified badge needs the ownership papers. One check is enough. Oldest first.</p>
         </div>
         @if (\App\Support\SuperAdminGate::allows(auth()->user())) <a href="{{ route('admin.property-sales.settings') }}" class="text-sm underline">Settings →</a> @endif
     </div>
@@ -30,7 +30,8 @@
             <div>
                 <h2 class="text-xl font-bold">{!! $badge($sale) !!} {{ $sale->title }}</h2>
                 <p class="text-sm text-gray-700"><strong>{{ $rupees($sale->price) }}</strong>{{ $sale->negotiable ? ' · can be discussed' : '' }}@if ($sale->pending_price) · new price {{ $rupees($sale->pending_price) }} waits for the owner @endif</p>
-                <p class="text-sm text-gray-500">{{ PropertySale::KIND_ICONS[$sale->kind] ?? '' }} {{ $sale->kindLabel() }} · {{ $sale->areaText() ?? '—' }}@if ($sale->bedrooms) · {{ $sale->bedrooms }} BHK @endif @if ($sale->built_up_sqft) · built-up {{ number_format($sale->built_up_sqft) }} sq ft @endif @if ($sale->facing) · {{ PropertySale::FACINGS[$sale->facing] ?? '' }} facing @endif @if ($sale->road_facing) · main road @endif @if ($sale->layout_approval) · {{ PropertySale::LAYOUTS[$sale->layout_approval] ?? '' }} @endif</p>
+                <p class="text-sm text-gray-500">{{ PropertySale::KIND_ICONS[$sale->kind] ?? '' }} {{ $sale->kindLabel() }} · {{ $sale->areaText() ?? '—' }}@if ($sale->bedrooms) · {{ $sale->bedrooms }} BHK @endif @if ($sale->built_up_sqft) · built-up {{ number_format($sale->built_up_sqft) }} sq ft @endif @if ($sale->facing) · {{ PropertySale::FACINGS[$sale->facing] ?? '' }} facing @endif @if ($sale->road_facing) · main road @endif @if ($sale->layout_approval) · {{ PropertySale::LAYOUTS[$sale->layout_approval] ?? '' }} @endif @if ($sale->furnishing) · {{ PropertySale::FURNISHINGS[$sale->furnishing] ?? '' }} @endif</p>
+                @if ($sale->featureLabels()) <p class="text-sm text-gray-500">{{ implode(' · ', $sale->featureLabels()) }}</p> @endif
                 <p class="text-sm text-gray-500">{{ $sale->zone?->name }} · {{ $sale->landmark ?? '—' }} · {{ $sale->franchise?->name }}@if ($sale->lat && $sale->lng) · <a href="https://www.google.com/maps?q={{ $sale->lat }},{{ $sale->lng }}" target="_blank" rel="noopener" class="underline">Open map</a>@endif</p>
                 <p class="text-sm text-gray-500">Posted by {{ $sale->user?->name }} · {{ $sale->user?->phone }} · sent {{ $sale->submitted_at?->diffForHumans() ?? '—' }}</p>
             </div>
@@ -38,6 +39,7 @@
                 <x-ui.badge size="lg">{{ $sale->statusLabel() }}</x-ui.badge>
                 @if ($sale->hidden_for_reports_at) <span class="text-xs font-semibold text-red-700">Hidden by reports</span>
                 @elseif ($sale->status === 'approved') <span class="text-xs text-gray-600">{{ $sale->isLive() ? 'Buyers see it until '.$sale->expires_at?->format('j M') : 'Not shown now' }}</span> @endif
+                @if ($sale->check_requested_at) <span class="text-xs font-semibold text-sky-700">🛡️ Wants the Verified badge</span> @endif
                 @if ($sale->checked_at) <span class="text-xs text-gray-600">Checked {{ $sale->checked_at->format('j M Y') }}{{ $sale->checker ? ' by '.$sale->checker->name : '' }}</span> @endif
             </div>
         </div>
@@ -93,15 +95,33 @@
 
         @error('check') <div role="alert" class="mt-4 rounded bg-red-50 px-4 py-3 text-sm text-red-700" data-testid="check-error">{{ $message }}</div> @enderror
 
-        @if ($sale->status === 'in_review')
+        @php $needsCall = $sale->isAgent() && ! $sale->ownerConfirmed(); @endphp
+        @if ($free && $sale->status === 'in_review' && ! $sale->checkValid())
+            <x-ui.card class="mt-4 border-blue-200">
+                <h3 class="mb-2 font-semibold text-blue-900">Does the post look real?</h3>
+                <p class="text-sm text-gray-700">Photos, price and place make sense, and nothing in the words is wrong. It goes up marked "Papers not checked yet", without the ✓ badge.</p>
+                @if ($needsCall)
+                    <label class="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" wire:model="ticks.owner_called" class="h-5 w-5 rounded border-gray-300"> I called the owner and they said yes to this agent and this price</label>
+                    <input type="text" wire:model="note" maxlength="1000" placeholder="What the owner said on the call" class="mt-2 w-full rounded border px-3 py-2 text-sm">
+                @endif
+                <button type="button" wire:click="showWithoutBadge" wire:loading.attr="disabled" class="mt-3 min-h-12 w-full rounded-xl bg-blue-600 px-5 font-bold text-white hover:bg-blue-700 sm:w-auto" data-testid="sale-show-free">👍 Looks fine, show to buyers</button>
+            </x-ui.card>
+        @endif
+        @if (($sale->status === 'in_review' || $sale->waitsForBadge()) && ($sale->documents->isNotEmpty() || ! $free))
             <x-ui.card class="mt-4 border-emerald-200">
-                <h3 class="mb-2 font-semibold text-emerald-900">2. Tick what you checked</h3>
+                <h3 class="mb-2 font-semibold text-emerald-900">{{ $free ? '✓ Verified badge: tick what you checked' : '2. Tick what you checked' }}</h3>
                 @foreach (['name_ok' => 'The name on the papers is the owner\'s name', 'record_ok' => 'I checked the government record'.($sale->isBuilding() ? ' (sale deed or tax receipt)' : ' (1-B / Adangal on Meebhoomi)'), 'ec_ok' => 'I checked the EC too (optional)'] + ($sale->isAgent() && ! $sale->ownerConfirmed() ? ['owner_called' => 'I called the owner and they said yes to this agent and this price'] : []) as $key => $label)
                     <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" wire:model="ticks.{{ $key }}" class="h-5 w-5 rounded border-gray-300" data-testid="tick-{{ $key }}"> {{ $label }}</label>
                 @endforeach
                 <input type="text" wire:model="note" maxlength="1000" placeholder="Note for the team{{ $sale->isAgent() && ! $sale->ownerConfirmed() ? ' (what the owner said on the call)' : ' (optional)' }}" class="mt-2 w-full rounded border px-3 py-2 text-sm">
                 @error('note') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                 <button type="button" wire:click="verify" wire:loading.attr="disabled" class="mt-3 min-h-12 w-full rounded-xl bg-emerald-600 px-5 font-bold text-white hover:bg-emerald-700 sm:w-auto" data-testid="sale-verify">✅ Verify, show to buyers</button>
+                @if ($sale->waitsForBadge())
+                    <div class="mt-4 border-t pt-3">
+                        <input type="text" wire:model="reason" maxlength="500" placeholder="Which paper is missing or not clear? The person sees it." class="w-full rounded border px-3 py-2 text-sm">
+                        <button type="button" wire:click="askForPapers" wire:loading.attr="disabled" class="mt-2 min-h-11 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-white" data-testid="sale-ask-papers">📄 Ask for a clearer paper (post stays up)</button>
+                    </div>
+                @endif
             </x-ui.card>
         @elseif ($sale->check_note)
             <p class="mt-4 text-sm text-gray-600">Team note: {{ $sale->check_note }}</p>
@@ -137,7 +157,7 @@
         @endif
         @if ($sale->rejection_reason) <p class="mt-4 text-sm text-red-700">Reason given: {{ $sale->rejection_reason }}</p> @endif
     @else
-        <x-ui.filter-tabs class="mb-3" :tabs="collect(\App\Livewire\PropertySales\Manage::TABS)->map(fn ($l, $k) => $l.($k === 'in_review' && $inReview ? ' ('.$inReview.')' : '').($k === 'reported' && $reported ? ' ('.$reported.')' : ''))->all()" :active="$statusFilter" model="statusFilter" />
+        <x-ui.filter-tabs class="mb-3" :tabs="collect(\App\Livewire\PropertySales\Manage::TABS)->map(fn ($l, $k) => $l.($k === 'in_review' && $inReview ? ' ('.$inReview.')' : '').($k === 'badge' && $wantBadge ? ' ('.$wantBadge.')' : '').($k === 'reported' && $reported ? ' ('.$reported.')' : ''))->all()" :active="$statusFilter" model="statusFilter" />
         <x-ui.table>
             <x-slot:footer>{{ $sales->links() }}</x-slot:footer>
             <thead class="bg-gray-50 text-left text-gray-500">
@@ -153,6 +173,7 @@
                         <td class="px-4 py-2 text-xs text-gray-600">{{ $s->status === 'in_review' ? $s->submitted_at?->diffForHumans(null, true) : '—' }}</td>
                         <td class="px-4 py-2">
                             <x-ui.badge>{{ $s->statusLabel() }}</x-ui.badge>
+                            @if ($s->check_requested_at) <div class="mt-1 text-xs font-semibold text-sky-700">🛡️ Wants the badge</div> @endif
                             @if ($s->open_reports > 0) <div class="mt-1 text-xs font-semibold text-red-700">🚩 {{ $s->open_reports }} report(s){{ $s->hidden_for_reports_at ? ', hidden' : '' }}</div> @endif
                             @if (! $s->ownerConfirmed()) <div class="mt-1 text-xs text-amber-700">Owner has not said yes</div> @endif
                         </td>

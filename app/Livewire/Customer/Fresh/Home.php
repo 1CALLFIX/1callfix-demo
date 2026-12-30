@@ -35,12 +35,21 @@ class Home extends Component
     #[Url(as: 'kind', except: '')]
     public string $kind = '';
 
+    /** Sort (owner 2026-12-30): App\Support\ListSort. */
+    #[Url(as: 'sort', except: '')]
+    public string $sort = '';
+
     public function mount(string $city): void
     {
         if (! $this->enterShopCity($city)) {
             return;
         }
         abort_unless(Fresh::liveIn($this->shopCity), 404);
+    }
+
+    public function updatedSort(): void
+    {
+        $this->resetPage();
     }
 
     public function pickTab(string $tab): void
@@ -118,8 +127,8 @@ class Home extends Component
         $subs = $active === null ? collect() : Fresh::subsIn($city, $active);
         $sub = $subs->firstWhere('fresh_sub', $this->kind);
         $products = $active === null ? null : Fresh::products($city, $active)->when($sub, fn ($q) => $q->where('marketplace_category_id', $sub->id))
-            ->with(['store', 'activeVariants'])->orderByRaw('stock > 0 desc')->orderBy('id')->paginate(24);
-        $shops = $active === null ? collect() : Store::query()->whereIn('id', Fresh::products($city, $active)->select('store_id'))
+            ->with(['store', 'activeVariants'])->orderByRaw('stock > 0 desc')->sorted($this->sort, 'id')->paginate(24);
+        $shops = $active === null ? collect() : Store::query()->with('provider.user')->whereIn('id', Fresh::products($city, $active)->select('store_id'))
             ->orderByDesc('is_open')->orderBy('name')->limit(12)->get();
 
         $kinds = Fresh::kindsLine($city);

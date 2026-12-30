@@ -218,7 +218,7 @@ class CheckFeeTest extends TestCase
         $this->fund($owner, 1000);
         $sale = $this->draft($owner);
         $this->fees->payFromWallet($owner, $sale);
-        $sale->refresh()->update(['status' => 'approved', 'checked_at' => now(), 'check_expires_at' => now()->addDays(365)]);
+        $sale->refresh()->update(['status' => 'approved', 'checked_at' => now(), 'check_expires_at' => now()->addDays(365), 'check_requested_at' => null]);
 
         $this->travel(366)->days();
         $this->assertFalse(CheckFeeService::alreadyPaid($sale->fresh()));

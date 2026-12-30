@@ -21,6 +21,7 @@
                 @if ($store->description)<p class="mt-1 text-sm text-slate-700">{{ $store->description }}</p>@endif
                 <x-customer.popularity :item="'store:'.$store->id" />
                 <ul class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                    @if (\App\Support\Partners\VerifiedPartner::is($store))<li><x-customer.verified-badge class="py-1 text-xs" /></li>@endif
                     @if ($store->isFreshToday() && $store->is_open)<li class="rounded-full bg-lime-100 px-3 py-1 text-lime-900">🌿 {{ $t('fresh.badge.today') }}</li>@endif
                     @if ($store->showsHalal())<li class="rounded-full bg-amber-50 px-3 py-1 text-amber-900">{{ $t('fresh.badge.halal') }}</li>@endif
                     @if ($store->isFreshShop() && filled($store->fssai_number))<li class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">FSSAI {{ $store->fssai_number }}</li>@endif
@@ -51,6 +52,7 @@
         <div class="mt-5 flex flex-wrap items-center gap-2">
             <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ $t('shop.store.search_placeholder', ['shop' => $store->name]) }}" aria-label="{{ $t('shop.store.search_label') }}"
                    class="min-h-11 w-full rounded-xl border border-slate-300 px-4 text-base sm:w-80">
+            @if ($products->total() > 1) <x-customer.sort-by :options="\App\Support\ListSort::options()" /> @endif
             @foreach ($categories as $c)
                 <button type="button" wire:click="$set('categoryId', {{ $categoryId === $c->id ? 'null' : $c->id }})"
                         @class(['rounded-full border px-3 py-1.5 text-sm', 'border-[var(--mod)] bg-[var(--mod)] text-white' => $categoryId === $c->id, 'border-slate-300 bg-white text-slate-700' => $categoryId !== $c->id])>{{ $c->name }}</button>

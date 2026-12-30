@@ -64,6 +64,11 @@ class PropertySaleEditor extends Component
 
     public string $lng = '';
 
+    public string $furnishing = '';
+
+    /** @var list<string> extras tapped, all optional */
+    public array $features = [];
+
     public string $surveyNumber = '';
 
     public string $ownerName = '';
@@ -119,6 +124,8 @@ class PropertySaleEditor extends Component
         $this->landmark = (string) $s->landmark;
         $this->lat = (string) $s->lat;
         $this->lng = (string) $s->lng;
+        $this->furnishing = (string) $s->furnishing;
+        $this->features = array_values((array) $s->features);
         $this->surveyNumber = (string) $s->survey_number;
         $this->ownerName = (string) $s->owner_name;
         $this->ownerPhone = (string) $s->owner_phone;
@@ -236,6 +243,9 @@ class PropertySaleEditor extends Component
             'landmark' => ['nullable', 'string', 'max:160'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
+            'furnishing' => ['nullable', 'string', 'max:12'],
+            'features' => ['array', 'max:30'],
+            'features.*' => ['string', 'max:30'],
             'surveyNumber' => ['nullable', 'string', 'max:80'],
             'ownerName' => ['nullable', 'string', 'max:120'],
             'ownerPhone' => ['nullable', 'string', 'max:20'],
@@ -261,7 +271,12 @@ class PropertySaleEditor extends Component
         if ($this->postedBy === '') {
             return null;
         }
-        $this->validate($this->rules(), self::MESSAGES);
+        try {
+            $this->validate($this->rules(), self::MESSAGES);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->dispatch('sale-missing'); // the page moves to the first missing answer: this form is long
+            throw $e;
+        }
         if (count($this->photos) + count($this->newPhotos) > PropertySale::MAX_PHOTOS) {
             $this->addError('newPhotos', 'Up to '.PropertySale::MAX_PHOTOS.' photos. Remove some first.');
 
@@ -275,6 +290,7 @@ class PropertySaleEditor extends Component
             'negotiable' => $this->negotiable, 'bedrooms' => $this->bedrooms, 'built_up_sqft' => $this->builtUp, 'facing' => $this->facing,
             'road_facing' => $this->roadFacing, 'layout_approval' => $this->layout, 'about' => $this->about, 'zone_id' => (int) $this->zoneId,
             'landmark' => $this->landmark, 'lat' => $this->lat, 'lng' => $this->lng, 'survey_number' => $this->surveyNumber,
+            'furnishing' => $this->furnishing, 'features' => $this->features,
             'owner_name' => $this->ownerName, 'owner_phone' => $this->ownerPhone,
             'cover_image' => $this->cover ? ImageShrinker::store($this->cover, $folder, 'item_photo') : $existing?->cover_image,
             'photos' => array_merge($this->photos, array_map(fn ($f) => ImageShrinker::store($f, $folder, 'item_photo'), $this->newPhotos)),
@@ -321,8 +337,22 @@ class PropertySaleEditor extends Component
 
     private function sent(PropertySale $sale): void
     {
-        session()->flash(PropertySales::NOTICE, 'Sent! We will check the papers of "'.$sale->title.'" and put it up, usually within 2 days.');
+        $this->toList("Sent! We will check the papers of \"{$sale->title}\"".($sale->status === 'approved' ? ' for the ✓ Verified badge' : ' and put it up').', usually within 2 days.');
+    }
+
+    private function toList(string $notice): void
+    {
+        session()->flash(PropertySales::NOTICE, $notice);
         $this->redirectRoute('customer.property-sales', navigate: true);
+    }
+
+    /** Free posting (owner 2026-12-30): the team looks at it, no papers and no fee needed. */
+    public function postFree(): void
+    {
+        $this->saveThen(function ($fees, PropertySale $sale) {
+            app(PropertySaleService::class)->postFree(auth()->user(), $sale);
+            $this->toList("Sent, free! We take a quick look at \"{$sale->title}\" and put it up.");
+        });
     }
 
     public function payFromWallet(): void
@@ -360,6 +390,7 @@ class PropertySaleEditor extends Component
                 'bedrooms' => ['prop' => 'bedrooms', 'label' => 'Bedrooms', 'type' => 'choice', 'int' => true, 'options' => [1 => '1 BHK', 2 => '2 BHK', 3 => '3 BHK', 4 => '4 BHK', 5 => '5 BHK'], 'hint' => 'House or flat only'],
                 'price' => ['prop' => 'price', 'label' => 'Price', 'type' => 'number', 'main' => true, 'hint' => 'In rupees: 40 lakh = 4000000, 1 crore = 10000000'],
                 'facing' => ['prop' => 'facing', 'label' => 'Facing', 'type' => 'choice', 'options' => PropertySale::FACINGS],
+                'furnishing' => ['prop' => 'furnishing', 'label' => 'Furnishing', 'type' => 'choice', 'options' => PropertySale::FURNISHINGS, 'hint' => 'House or flat only'],
                 'negotiable' => ['prop' => 'negotiable', 'label' => 'Price can be discussed', 'type' => 'bool', 'hint' => 'true only when they said the price can be discussed / negotiable'],
                 'landmark' => ['prop' => 'landmark', 'label' => 'Landmark', 'type' => 'text', 'max' => 160, 'hint' => 'Only a place they said it is near'],
                 'about' => ['prop' => 'about', 'label' => 'About it', 'type' => 'text', 'max' => 2000, 'hint' => 'Only what else they said about it (water, road, age), in short sentences'],
@@ -377,6 +408,8 @@ class PropertySaleEditor extends Component
         return view('livewire.customer.account.property-sale-editor', [
             'sale' => $sale,
             'editable' => $sale === null || (! $sale->isSold() && in_array($sale->status, ['draft', 'rejected', 'approved'], true)),
+            'free' => PropertySaleService::freePosting($draft->scope()),
+            'featureChoices' => $this->kind !== '' ? PropertySale::featuresFor($this->kind) : [],
             'open' => $open && ! $sale?->isSold(),
             'agent' => $this->postedBy === 'agent',
             'building' => PropertySale::kindIsBuilding($this->kind),

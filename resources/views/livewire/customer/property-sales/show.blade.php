@@ -32,6 +32,15 @@
                 @endforeach
             </ul>
 
+            @if ($sale->featureLabels())
+                <section data-testid="propsale-features">
+                    <h2 class="text-lg font-semibold">{{ $t('show.has') }}</h2>
+                    <ul class="mt-2 flex flex-wrap gap-2">
+                        @foreach ($sale->featureLabels() as $label) <li class="rounded-full bg-lime-50 px-3 py-1 text-sm font-medium text-lime-900">{{ $label }}</li> @endforeach
+                    </ul>
+                </section>
+            @endif
+
             @if ($sale->about)
                 <section>
                     <h2 class="text-lg font-semibold">{{ $t('show.about') }}</h2>
@@ -41,7 +50,7 @@
 
             <div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950" data-testid="propsale-disclaimer">
                 <p class="font-bold">⚖️ {{ $t('disclaimer.title') }}</p>
-                <p class="mt-1 text-sm">{{ $t('disclaimer') }}</p>
+                <p class="mt-1 text-sm">{{ $t($sale->checkValid() ? 'disclaimer' : 'disclaimer.unverified') }}</p>
             </div>
         </div>
 

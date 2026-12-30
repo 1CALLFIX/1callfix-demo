@@ -45,6 +45,7 @@
                     {{ ($search !== '' || $cuisine !== '' || $vegOnly) ? $t('food.home.no_match') : $t('food.home.coming_soon', ['city' => $city->name]) }}
                 </p>
             @else
+                @if ($cards->count() > 1) <x-customer.sort-by class="mt-3" :options="\App\Support\ListSort::options(['', 'rating', 'fast', 'cheap', 'new'])" /> @endif
                 <ul class="mt-3 grid gap-3 sm:grid-cols-2">
                     @foreach ($cards as $c)
                         @php $s = $c['store']; @endphp
@@ -75,6 +76,7 @@
                                         @if ($c['costForTwo'])<span>{{ $c['costForTwo'] }}</span>@endif
                                     </span>
                                     <span class="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                                        <x-customer.verified-badge :of="$s" />
                                         @if ($c['open'])
                                             <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{{ $t('food.open_now') }}</span>
                                         @else

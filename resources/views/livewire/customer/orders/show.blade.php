@@ -225,7 +225,7 @@
                             {{ \Illuminate\Support\Str::of($booking->provider->user->name)->substr(0, 1)->upper() }}
                         </span>
                         <div class="min-w-0">
-                            <p class="font-medium text-slate-900">{{ $booking->provider->user->name }}</p>
+                            <p class="flex flex-wrap items-center gap-2 font-medium text-slate-900">{{ $booking->provider->user->name }} <x-customer.verified-badge :of="$booking->provider" /></p>
                             <p class="text-xs text-slate-500">
                                 @if ($booking->provider->rating_avg)
                                     ★ {{ number_format((float) $booking->provider->rating_avg, 1) }}

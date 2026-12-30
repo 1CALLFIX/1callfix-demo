@@ -71,7 +71,7 @@ class Home extends Component
             ->when($this->kind !== '', fn ($q) => $q->where('category', $this->kind))
             ->when(ctype_digit($this->area), fn ($q) => $q->where('zone_id', (int) $this->area))
             ->when($this->deliver === '1', fn ($q) => $q->where('can_deliver', true))
-            ->when($this->sort === 'cheap', fn ($q) => $q->orderBy('price'), fn ($q) => RentalItem::orderPaidFirst($q)->latest('approved_at'))
+            ->tap(fn ($q) => \App\Support\ListSort::apply($q, $this->sort, 'price', 'approved_at', fn ($d) => RentalItem::orderPaidFirst($d)->latest('approved_at')))
             ->limit(60)->get();
         $areaIds = (clone $base)->distinct()->pluck('zone_id')->filter();
         $brand = Setting::get('branding.platform_name', '1CallFix');

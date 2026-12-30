@@ -32,6 +32,10 @@ class Home extends Component
     #[Url(as: 'veg')]
     public bool $vegOnly = false;
 
+    /** Sort (owner 2026-12-30): App\Support\ListSort. */
+    #[Url(as: 'sort', except: '')]
+    public string $sort = '';
+
     public function mount(string $city): void
     {
         $this->enterFoodCity($city);
@@ -46,7 +50,7 @@ class Home extends Component
     {
         $term = trim($this->search);
         $restaurants = self::publicRestaurantsIn($this->foodCity)
-            ->with(['hours', 'franchise'])
+            ->with(['hours', 'franchise', 'provider.user'])
             ->when($this->cuisine !== '', fn ($q) => $q->where('cuisines', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $this->cuisine).'%'))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('cuisines', 'like', "%{$term}%")
                 ->orWhereHas('products', fn ($p) => $p->where('is_active', true)->where('is_approved', true)->where('name', 'like', "%{$term}%"))))
@@ -64,7 +68,17 @@ class Home extends Component
             ->get()->keyBy('store_id');
 
         $cards = $restaurants->map(fn (Store $s) => self::card($s, $this->foodCity->slug, $ratings->get($s->id)))
-            ->sortBy(fn ($c) => $c['open'] ? 0 : 1, SORT_REGULAR)->values();
+            // Open ones first, whatever the order; then the visitor's choice.
+            ->sortBy([
+                fn ($a, $b) => $b['open'] <=> $a['open'],
+                fn ($a, $b) => match ($this->sort) {
+                    'rating' => ($b['rating']['avg'] ?? 0) <=> ($a['rating']['avg'] ?? 0),
+                    'fast' => $a['minutes'] <=> $b['minutes'],
+                    'cheap' => ((float) $a['store']->cost_for_two ?: PHP_INT_MAX) <=> ((float) $b['store']->cost_for_two ?: PHP_INT_MAX),
+                    'new' => $b['store']->id <=> $a['store']->id,
+                    default => 0,
+                },
+            ])->values();
 
         return view('livewire.customer.food.home', [
             'cards' => $cards,
