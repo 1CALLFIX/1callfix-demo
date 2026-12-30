@@ -4,7 +4,7 @@ Owner 2026-12-30: no hotel, restaurant or shop owner goes to the Partners page b
 
 | | |
 |---|---|
-| Live before | `56df017e` (2026.12.30.6); 2026.12.30.7 (`263895e9`, choose on the map) ships with this one if it is not live yet: read its note too |
+| Live before | `263895e9` (2026.12.30.7) |
 | Migrations | none |
 | composer | no |
 | Front-end build | YES (steps 6-7: new styles) |
