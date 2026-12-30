@@ -1,10 +1,10 @@
-# 2026-12-30: map at partner sign-up and for the shop pin (VERSION 2026.12.30.8)
+# 2026-12-30: map at partner sign-up and for the shop pin (VERSION 2026.12.30.9)
 
 Owner 2026-12-30: "it's necessary so that it will be easy to quick signups".
 
 | | |
 |---|---|
-| Live before | `263895e9` |
+| Live before | `4a959987` (2026.12.30.8) |
 | Migrations | none |
 | composer | no |
 | Front-end build | YES (`resources/js/place-picker.js`) |
@@ -15,5 +15,5 @@ Owner 2026-12-30: "it's necessary so that it will be easy to quick signups".
 - Seller app → Shop: "Choose on the map" for the pin riders use. A changed pin is still checked by 1CallFix first.
 
 ## Walk-through
-- /partner/register: verify a mobile, then pick the place on the map; the address fills in.
+- /provider/register (from any "+ Add your ..." button): verify a mobile, then pick the place on the map; the address fills in.
 - `test.seller@1callfix.test`: Shop → Where riders collect orders → Choose on the map → Save.
