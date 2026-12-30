@@ -12,12 +12,11 @@
 
 let mapsPromise = null;
 
-function loadMaps() {
+export function loadMaps(key = window.CF_GOOGLE_PLACES?.key) {
     if (window.google?.maps?.Map) {
         return Promise.resolve();
     }
     if (!mapsPromise) {
-        const key = window.CF_GOOGLE_PLACES?.key;
         if (!key) {
             return Promise.reject(new Error('no key'));
         }

@@ -58,10 +58,10 @@ class RentalApprovalAndQrTest extends TestCase
         $this->login($login)->providerProfile->update(['kyc_status' => 'pending']);
     }
 
-    private function told(User $user, string $words): void
+    private function told(User $user, string $title, string $words): void
     {
         Notification::assertSentToTimes($user, KycNotification::class, 1);
-        Notification::assertSentTo($user, KycNotification::class, fn ($n) => str_contains($n->toPush(null)['body'], $words)
+        Notification::assertSentTo($user, KycNotification::class, fn ($n) => $n->toPush(null)['title'] === $title && $n->toMail(null)->subject === $title && str_contains($n->toPush(null)['body'], $words)
             && str_contains($n->toSms(null), '/venue') && ! str_contains($n->toSms(null), 'partner'));
     }
 
@@ -71,7 +71,7 @@ class RentalApprovalAndQrTest extends TestCase
         Livewire::actingAs($this->makeSuperAdmin())->test(VehiclesManage::class)->call('view', $vehicle->id)
             ->assertDontSeeHtml('data-testid="approved-whatsapp"')
             ->call('approve', $vehicle->id)->assertSeeHtml('data-testid="approved-banner"')->assertSeeHtml('data-testid="approved-whatsapp"');
-        $this->told($this->login('test.vehicleowner'), 'Your vehicle for rent has been approved. Customers can see it now.');
+        $this->told($this->login('test.vehicleowner'), 'Your '.\Illuminate\Support\Str::before($vehicle->title, ' for rent').' is approved for rent', '"'.$vehicle->title.'" has been approved. Customers can see it now.');
         $this->assertStringContainsString('/verify/', ApprovedMessage::text($vehicle->fresh()));
     }
 
@@ -90,10 +90,10 @@ class RentalApprovalAndQrTest extends TestCase
     {
         $user = $this->login('test.homeowner');
         $home = HouseListing::whereHas('provider', fn ($q) => $q->where('user_id', $user->id))->oldest('id')->firstOrFail();
-        $home->update(['status' => 'in_review', 'approved_at' => null, 'is_active' => false]);
+        $home->update(['title' => '1 BHK portion of a house for rent in Nellore Main', 'status' => 'in_review', 'approved_at' => null, 'is_active' => false]);
         Livewire::actingAs($this->makeSuperAdmin())->test(HomesManage::class)->call('view', $home->id)
             ->call('approve', $home->id)->assertSeeHtml('data-testid="approved-banner"');
-        $this->told($user, 'Your property for rent has been approved.');
+        $this->told($user, 'Your 1 BHK portion of a house is approved for rent', 'Congrats! "1 BHK portion of a house for rent in Nellore Main" has been approved.');
         $this->assertNull(app(IdentityQr::class)->link($home->fresh()));
     }
 
@@ -105,7 +105,21 @@ class RentalApprovalAndQrTest extends TestCase
             'title' => 'Camera for rent', 'slug' => 'camera-for-rent', 'category' => 'Cameras', 'price' => 300, 'price_unit' => 'day', 'status' => 'in_review', 'submitted_at' => now()]);
         Livewire::actingAs($this->makeSuperAdmin())->test(ItemsManage::class)->call('view', $item->id)
             ->call('approve', $item->id)->assertSeeHtml('data-testid="approved-banner"');
-        Notification::assertSentTo($user, KycNotification::class, fn ($n) => str_contains($n->toSms(null), 'Camera') && str_contains($n->toSms(null), route('customer.rent-items')));
+        Notification::assertSentTo($user, KycNotification::class, fn ($n) => $n->toPush(null)['title'] === 'Your Camera is approved for rent' && str_contains($n->toSms(null), 'Camera') && str_contains($n->toSms(null), route('customer.rent-items')));
+    }
+
+    public function test_the_heading_names_the_thing_whatever_it_is(): void
+    {
+        foreach ([
+            'Your laptop is approved for rent' => new RentalItem(['name' => 'laptop', 'title' => 'Laptop for rent in Kovur', 'deal' => 'rent']),
+            'Your Godrej almirah is approved for sale' => new RentalItem(['name' => 'Godrej almirah', 'title' => 'Second-hand Godrej almirah in Kovur', 'deal' => 'sell']),
+            'Your Maruti Swift car is approved for rent' => new VehicleListing(['make' => 'Maruti', 'model' => 'Swift', 'title' => 'Maruti Swift car for rent in Kovur']),
+            'Your car is approved for rent' => new VehicleListing(['title' => 'Car for rent']),
+            'Your shop room is approved for rent' => new HouseListing(['title' => 'Shop room for rent in Kovur']),
+            'Your function hall "Sri Lakshmi" is approved' => new Hall(['name' => 'Sri Lakshmi']),
+        ] as $title => $subject) {
+            $this->assertSame($title, ApprovedMessage::title($subject));
+        }
     }
 
     public function test_a_vehicle_qr_is_checked_live_and_leads_back_to_the_vehicle(): void

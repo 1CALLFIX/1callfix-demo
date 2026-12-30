@@ -65,20 +65,9 @@
             <input id="h-address" type="text" wire:model="addressLine" class="{{ $inp }}">
             @error('addressLine') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
         </div>
-        <div x-data="{ busy: false, err: '' }">
+        <div>
             <p class="block text-sm font-medium text-slate-900">Map pin</p>
-            <p class="mt-1 text-xs text-slate-500">Stand at your hotel's entrance and tap the button, so guests and cabs find you.</p>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-                <x-ui.button type="button" variant="secondary" x-bind:disabled="busy"
-                    x-on:click="busy = true; err = ''; navigator.geolocation ? navigator.geolocation.getCurrentPosition(
-                        (p) => { $wire.set('lat', String(p.coords.latitude)); $wire.set('lng', String(p.coords.longitude)); busy = false },
-                        () => { err = 'Location is off. Allow location for this app and try again.'; busy = false },
-                        { enableHighAccuracy: true, timeout: 15000 }) : (err = 'This phone cannot share its location.', busy = false)">
-                    Use my current location
-                </x-ui.button>
-                <span class="text-xs text-slate-500">{{ $lat }}, {{ $lng }}</span>
-            </div>
-            <p x-show="err" x-text="err" class="mt-1.5 text-sm text-red-700"></p>
+            <x-place-picker class="mt-2" :lat="$lat" :lng="$lng" hint="Guests and cabs use it to find your entrance." />
             @error('lat') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
         </div>
         <div class="grid grid-cols-2 gap-3">

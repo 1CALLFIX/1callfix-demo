@@ -65,7 +65,7 @@ class ApprovedMessageTest extends TestCase
 
         Notification::assertSentToTimes($this->w['owner']->user, KycNotification::class, 1);
         Notification::assertSentTo($this->w['owner']->user, KycNotification::class, fn ($n) => $n->eventKey() === 'kyc.business_approved'
-            && str_contains($n->toPush(null)['body'], 'Flower Bokey') && str_contains($n->toSms(null), 'products'));
+            && $n->toPush(null)['title'] === 'Your shop "Flower Bokey" is approved' && str_contains($n->toPush(null)['body'], 'Flower Bokey') && str_contains($n->toSms(null), 'products'));
 
         // Missed it? The button stays on the row for two weeks.
         Livewire::actingAs($this->makeSuperAdmin())->test(StoresManage::class)

@@ -142,7 +142,8 @@ class PartnersPartBTest extends TestCase
         $this->assertStringContainsString('Property proof: the photo is blurred', implode(' ', $mail->introLines));
         $this->assertSame('Go live', $mail->actionText);
 
-        $this->assertSame('You are approved', (new KycNotification('kyc_approved', ['mail']))->toMail(null)->subject);
+        $this->assertSame('Your partner account is approved', (new KycNotification('kyc_approved', ['mail']))->toMail(null)->subject);
+        $this->assertSame('Your rider account is approved', (new KycNotification('kyc_approved', ['mail'], ['app' => 'rider']))->toPush(null)['title']);
     }
 
     // ───────────────────────── terms on /partners ─────────────────────────

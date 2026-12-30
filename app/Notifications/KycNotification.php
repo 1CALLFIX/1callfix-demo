@@ -66,9 +66,12 @@ class KycNotification extends Notification implements ShouldQueue
             'store_added' => ['subject' => 'Upload your documents to go live', 'body' => 'Your '.($this->context['place'] ?? 'shop').' "'.($this->context['store'] ?? '').'" is added on 1CallFix. To go live, upload your documents: sign in with your mobile number and open "Go live".'],
             'documents_in' => ['subject' => 'We have your documents', 'body' => 'Thank you — all your documents are in. We are checking them and will tell you as soon as you are approved.'],
             'document_rejected' => ['subject' => 'Please upload a document again', 'body' => 'We could not accept your '.($this->context['document'] ?? 'document').': '.($this->context['reason'] ?? 'it was not clear').'. Please upload it again from "Go live".'],
-            'kyc_approved' => ['subject' => 'You are approved', 'body' => 'You are approved. Customers can now find you on 1CallFix.'],
+            // Owner 2026-12-30: say what is approved, never "You are approved".
+            'kyc_approved' => ($this->context['app'] ?? null) === 'rider'
+                ? ['subject' => 'Your rider account is approved', 'body' => 'Congrats! Your rider account has been approved. Go online in the app to start getting deliveries.']
+                : ['subject' => 'Your partner account is approved', 'body' => 'Congrats! Your partner account has been approved. Customers can now find you on 1CallFix.'],
             // Owner 2026-12-29: a shop, restaurant, hotel, hall or organiser is approved (App\Support\Partners\ApprovedMessage).
-            'business_approved' => ['subject' => 'Congrats, you are approved', 'body' => $this->context['line'] ?? 'Your business has been approved.'],
+            'business_approved' => ['subject' => $this->context['title'] ?? 'Your business is approved', 'body' => $this->context['line'] ?? 'Your business has been approved.'],
             'kyc_rejected' => ['subject' => 'Not approved yet', 'body' => 'We could not approve you yet: '.rtrim((string) ($this->context['reason'] ?? 'see "Go live" for the details'), '. ').'. If we asked for a document again, open "Go live" and upload it.'],
             'resubmission_required' => ['subject' => 'KYC resubmission required', 'body' => 'Please resubmit the requested KYC document(s).'],
             default => ['subject' => 'KYC update', 'body' => 'There is an update to your KYC status.'],

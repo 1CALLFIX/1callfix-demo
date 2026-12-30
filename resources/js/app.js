@@ -15,6 +15,7 @@ import './voice-fill';
 import './password-toggle';
 import './places-autocomplete';
 import './address-map';
+import './place-picker';
 import './rotating-placeholder';
 import './native-app';
 import './app-banner';

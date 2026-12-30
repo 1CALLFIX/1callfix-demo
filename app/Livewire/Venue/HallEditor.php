@@ -508,6 +508,7 @@ class HallEditor extends Component
 
         return view('livewire.venue.hall-editor', [
             'hall' => $hall,
+            'mapZone' => $hall?->zone_id ?? $this->partner()->zone_id,
             'editable' => $hall === null || $hall->status !== 'in_review',
             'types' => HallSettings::lines('hall.types'),
             'amenityGroups' => self::withExtras(HallSettings::amenityGroups(), $this->amenities),

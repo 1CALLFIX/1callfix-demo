@@ -336,6 +336,7 @@ class EventEditor extends Component
 
         return view('livewire.organiser.event-editor', [
             'event' => $event,
+            'mapZone' => $event?->zone_id ?? $this->organiser()->zone_id,
             'editable' => $event === null || $event->isEditable(),
             'categories' => EventSettings::lines('event.categories'),
             'maxPerOrder' => (int) EventSettings::get('event.max_tickets_per_order'),

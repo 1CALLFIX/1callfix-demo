@@ -18,6 +18,7 @@ use App\Services\Homes\ListingFeeService;
 use App\Services\Partners\IdentityQr;
 use App\Support\ProviderContactMessage;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * "Congrats ... has been approved" (owner 2026-12-29), for every kind of partner: the words, the WhatsApp link with them
@@ -94,11 +95,45 @@ final class ApprovedMessage
             : (Provider::whereKey($provider->id)->serviceProfessionals()->exists() ? $provider : null);
     }
 
+    /** A thing given for rent or sold, not a business or a person: the message is about the thing. */
+    private static function isListing(Model $subject): bool
+    {
+        return $subject instanceof HouseListing || $subject instanceof VehicleListing || $subject instanceof RentalItem;
+    }
+
+    private static function nameOf(Model $subject): string
+    {
+        return trim((string) ($subject instanceof Provider || $subject instanceof FieldWorker ? self::owner($subject)?->name : $subject->name));
+    }
+
+    /**
+     * The heading of the alert says WHAT is approved, by name (owner 2026-12-30: "your property is approved, your laptop
+     * is approved, your vehicle is approved for rent"): "Your 2 BHK flat is approved for rent", "Your shop "Flower Bokey"
+     * is approved". Listing titles are made as "<thing> for rent in <area>", so the thing is what comes before.
+     */
+    public static function title(Model $subject): string
+    {
+        if (self::isListing($subject)) {
+            $sale = $subject instanceof RentalItem && $subject->isSale();
+            $thing = $subject instanceof RentalItem ? (string) $subject->name : (string) preg_replace('/ for rent( in .*)?$/iu', '', (string) $subject->title);
+            // "Flat" was capitalised only because it began the title; a make ("Maruti") keeps its capital.
+            $thing = $subject instanceof HouseListing || ($subject instanceof VehicleListing && ! $subject->make && ! $subject->model) ? Str::lcfirst($thing) : $thing;
+
+            return 'Your '.(Str::limit(trim($thing), 60) ?: 'listing').' is approved for '.($sale ? 'sale' : 'rent');
+        }
+        $name = self::nameOf($subject);
+
+        return 'Your '.self::words($subject)[0].($name !== '' ? ' "'.Str::limit($name, 60).'"' : '').' is approved';
+    }
+
     /** One line, used by the app alert and the email. */
     public static function line(Model $subject): string
     {
         [$what, $next] = self::words($subject);
-        $name = trim((string) ($subject instanceof Provider || $subject instanceof FieldWorker ? self::owner($subject)?->name : ($subject->name ?? $subject->title)));
+        if (self::isListing($subject)) {
+            return 'Congrats! "'.trim((string) $subject->title).'" has been approved. '.$next;
+        }
+        $name = self::nameOf($subject);
 
         return 'Congrats'.($name !== '' ? ' "'.$name.'"' : '').'! Your '.$what.' has been approved. '.$next;
     }
@@ -133,6 +168,6 @@ final class ApprovedMessage
     public static function notifyBusiness(Model $business): void
     {
         rescue(fn () => self::owner($business)?->notify(new KycNotification('business_approved',
-            ChannelResolver::resolve(array_filter(['franchise_id' => $business->franchise_id])), ['line' => self::line($business)] + (($link = self::link($business)) === route('partner.join') ? [] : ['link' => $link]))));
+            ChannelResolver::resolve(array_filter(['franchise_id' => $business->franchise_id])), ['title' => self::title($business), 'line' => self::line($business)] + (($link = self::link($business)) === route('partner.join') ? [] : ['link' => $link]))));
     }
 }

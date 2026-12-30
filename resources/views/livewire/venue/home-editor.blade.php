@@ -250,7 +250,7 @@
         </section>
 
         {{-- 4. Where --}}
-        <section class="space-y-4 rounded-2xl border-2 border-amber-100 bg-white p-4 sm:p-6" x-data="{ busy: false, err: '' }">
+        <section class="space-y-4 rounded-2xl border-2 border-amber-100 bg-white p-4 sm:p-6">
             <div class="flex items-center gap-3"><span class="{{ $step('bg-amber-500') }}">4</span><h2 class="text-lg font-semibold">Where is it?</h2></div>
             <div>
                 <p class="text-sm font-medium text-slate-900">Area</p>
@@ -274,15 +274,7 @@
                 {!! $err('addressLine') !!}
             </div>
             <div>
-                <button type="button" x-bind:disabled="busy" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 font-semibold text-amber-900 hover:border-amber-500" data-testid="home-locate"
-                    x-on:click="busy = true; err = ''; navigator.geolocation ? navigator.geolocation.getCurrentPosition(
-                        (p) => { $wire.set('lat', String(p.coords.latitude)); $wire.set('lng', String(p.coords.longitude)); busy = false },
-                        () => { err = 'Location is off. Allow location for this app and try again.'; busy = false },
-                        { enableHighAccuracy: true, timeout: 15000 }) : (err = 'This phone cannot share its location.', busy = false)">
-                    📍 <span x-show="busy">Finding you…</span><span x-show="! busy">{{ $lat !== '' ? 'Location saved ✓ (tap to update)' : 'Use my current location' }}</span>
-                </button>
-                <p class="mt-1 text-xs text-slate-500">Stand at the gate and tap. Only visitors you accept get directions.</p>
-                <p x-show="err" x-text="err" class="mt-1.5 text-sm text-red-700"></p>
+                <x-place-picker :lat="$lat" :lng="$lng" :zone="$zoneId" hint="Only visitors you accept get directions." />
             </div>
         </section>
 
