@@ -38,7 +38,7 @@
                 </ul>
                 <p class="mt-4 text-sm text-slate-600">{{ $t('fresh.empty', ['city' => $city->name]) }}</p>
                 @if ($canJoin)
-                    <a href="{{ route('customer.partners', ['role' => 'commerce']) }}" class="mt-4 inline-flex min-h-11 items-center rounded-full bg-lime-700 px-5 text-sm font-bold text-white hover:bg-lime-800" data-testid="fresh-join">{{ $t('fresh.join') }}</a>
+                    <a href="{{ \App\Support\AddYours::button('commerce', auth()->user())['url'] ?? route('customer.partners', ['role' => 'commerce']) }}" class="mt-4 inline-flex min-h-11 items-center rounded-full bg-lime-700 px-5 text-sm font-bold text-white hover:bg-lime-800" data-testid="fresh-join">{{ $t('fresh.join') }}</a>
                 @endif
             </section>
         @else

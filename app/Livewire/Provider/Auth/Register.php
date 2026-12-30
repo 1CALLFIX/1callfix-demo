@@ -14,12 +14,16 @@ use App\Contracts\FirebaseTokenVerifier;
 use App\Exceptions\AccountAlreadyExistsException;
 use App\Exceptions\FirebaseAuthException;
 use App\Livewire\Customer\Auth\Concerns\InteractsWithAuthThrottle;
+use App\Models\City;
+use App\Models\PartnerLead;
 use App\Models\User;
 use App\Models\Zone;
 use App\Services\Customer\CustomerLocationContext;
 use App\Services\Catalog\ServiceCatalogQuery;
 use App\Services\DispatchService;
 use App\Services\Kyc\KycDocumentService;
+use App\Support\Acquisition\AcquisitionContext;
+use App\Support\PartnerPage\PartnerPageSettings as P;
 use App\Support\PhoneNumber;
 use App\Support\SiteControls;
 use Illuminate\Support\Arr;
@@ -155,12 +159,20 @@ class Register extends Component
     public ?int $leadId = null;
 
     /**
+     * One page instead of two (owner 2026-12-30): opened by a "+ Add your shop / hotel / ..." button (?as=hotel, see
+     * App\Support\AddYours), without the short form on /partners. The lead that form would have saved is saved here
+     * once the mobile is proven, so the team can still call someone who stops halfway.
+     */
+    #[Locked]
+    public bool $direct = false;
+
+    /**
      * Which partner this sign-up makes (owner rule 2026-10-25: every partner joins through /partners, then this one
-     * page — OTP, documents, admin approval). 'service' = a provider (the default, and the only role reachable without
-     * a /partners hand-off); 'parcel' = a delivery rider (a field worker with the parcel_rider capability, documents
+     * page; since 2026-12-30 also straight from an "+ Add your ..." button — OTP, documents, admin approval). 'service' = a provider (the default, and the only role reachable without
+     * a /partners hand-off or an "+ Add your ..." button); 'parcel' = a delivery rider (a field worker with the parcel_rider capability, documents
      * from the `field_worker` requirement list, no services step); 'commerce' = a seller (E-commerce Phase 1: a
      * provider account plus a shop that waits for admin approval; provider documents, no services step). Set only in
-     * mount() from the server-side session.
+     * mount(), from the server-side session or a ?as= value that is on the list and open for sign-ups.
      */
     #[Locked]
     public string $partnerRole = 'service';
@@ -189,7 +201,8 @@ class Register extends Component
 
     public function mount(): void
     {
-        if (is_array($assist = session(\App\Http\Controllers\FieldAssociateAssistController::SESSION_KEY)) && auth()->guard('web')->check()) {
+        $asked = (string) request()->query('as', '');
+        if ($asked === '' && is_array($assist = session(\App\Http\Controllers\FieldAssociateAssistController::SESSION_KEY)) && auth()->guard('web')->check()) {
             $role = in_array($assist['role'] ?? null, ['commerce', 'food'], true) ? $assist['role'] : null;
             $associate = $role ? \App\Models\FieldAssociate::with('user:id,name')->where('is_active', true)
                 ->where('user_id', auth()->id())->find((int) ($assist['associate_id'] ?? 0)) : null;
@@ -209,6 +222,17 @@ class Register extends Component
         }
 
         $lead = session('partner_lead');
+        if (in_array($asked, self::SIGNUP_ROLES, true) && ($lead['role'] ?? null) !== $asked) {
+            if (! $this->roleTakesSignUps($asked)) {
+                $this->redirectRoute('customer.partners', ['role' => $asked]); // closed since the button was drawn: its waiting list
+
+                return;
+            }
+            $this->direct = true;
+            $this->partnerRole = $asked;
+            $lead = null; // left over from another kind of business
+            $this->address = $this->cityPrefill = (string) City::query()->whereKey(app(CustomerLocationContext::class)->zone()?->franchise?->city_id)->value('name');
+        }
         if (is_array($lead) && in_array($lead['role'] ?? null, self::SIGNUP_ROLES, true) && is_int($lead['id'] ?? null)
             && $this->roleTakesSignUps($lead['role'])) {
             $this->leadId = $lead['id'];
@@ -474,6 +498,41 @@ class Register extends Component
         $this->status = $existing
             ? 'Mobile number verified. It already has a customer account, so your application joins that account. Fill in the rest to finish.'
             : 'Mobile number verified. Fill in your details to finish.';
+        $this->saveLead($national);
+    }
+
+    /** The lead /partners would have saved: a proven number, so nobody can leave someone else's. Never stops the sign-up. */
+    private function saveLead(string $national): void
+    {
+        if (! $this->direct) {
+            return;
+        }
+        rescue(function () use ($national) {
+            $before = PartnerLead::query()->where('phone', $national)->where('role', $this->partnerRole)->first(['name', 'city']);
+            $lead = PartnerLead::capture([
+                'name' => mb_substr(trim($this->name) ?: ($this->existingUserName ?: ($before?->name ?: 'Name not given yet')), 0, 120),
+                'phone' => $national,
+                'city' => $this->cityPrefill ?: (string) $before?->city,
+                'role' => $this->partnerRole,
+                'status' => PartnerLead::STATUS_HANDED_OFF,
+                'consent_text' => P::text('form.consent_text'), // shown under the "Send verification code" button
+                'acquisition' => AcquisitionContext::current(),
+                'source' => 'add_button',
+            ]);
+            $this->leadId = $lead->id;
+            if ($lead->wasRecentlyCreated) {
+                app(\App\Services\AdminInbox::class)->partnerLead($lead);
+            }
+        });
+    }
+
+    /** The name is typed after the code: put it on the lead, so the team knows whom to call. */
+    public function updatedName(): void
+    {
+        $name = mb_substr(trim($this->name), 0, 120);
+        if ($this->direct && $this->leadId && filled($this->verifiedPhoneE164) && mb_strlen($name) >= 2) {
+            PartnerLead::whereKey($this->leadId)->where('phone', PhoneNumber::national($this->verifiedPhoneE164))->update(['name' => $name]);
+        }
     }
 
     public function changePhone(): void
@@ -483,6 +542,9 @@ class Register extends Component
         }
 
         $this->reset('error', 'status', 'verifiedPhoneE164', 'phoneFirebaseUid', 'existingUserId', 'existingUserName');
+        if ($this->direct) {
+            $this->leadId = null; // the next number gets its own lead
+        }
         $this->step = 'phone';
     }
 
@@ -955,6 +1017,7 @@ class Register extends Component
             'servicesMax' => SiteControls::servicesMax(),
             'askPassword' => SiteControls::askPasswordAtSignup() && ! $this->assisted,
             'docsAtSignup' => SiteControls::documentsAtSignup($this->partnerRole) && ! $this->assisted,
+            'leadConsent' => $this->direct ? P::text('form.consent_text') : '',
             'lockPhone' => auth()->guard('web')->check() && ! $this->assisted,
             'serviceCategories' => $servicesStep === 'hidden' ? collect() : $this->offerableCategories(),
         ])

@@ -126,6 +126,7 @@
                             <span wire:loading.remove wire:target="requestPhoneCode">Send verification code</span>
                             <span wire:loading wire:target="requestPhoneCode">Sending…</span>
                         </x-ui.button>
+                        @if (filled($leadConsent)) <p class="mt-2 text-xs text-slate-500" data-testid="lead-consent">By tapping this button: {{ $leadConsent }}</p> @endif
                     @endif
                 @endif
             </form>
@@ -152,7 +153,7 @@
                 @else
                 <div>
                     <label for="pr-name" class="block text-sm font-medium text-slate-900">Full name</label>
-                    <input id="pr-name" type="text" autocomplete="name" wire:model="name"
+                    <input id="pr-name" type="text" autocomplete="name" @if ($direct) wire:model.blur="name" @else wire:model="name" @endif
                            @class(['mt-1.5 block min-h-11 w-full rounded-lg border px-3 py-2.5 text-base shadow-sm focus:outline focus:outline-2 focus:outline-blue-600',
                                    'border-red-400' => $errors->has('name'), 'border-slate-300' => ! $errors->has('name')])>
                     @error('name') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
@@ -402,6 +403,10 @@
         @endif
     </x-ui.card>
 
+    @if ($direct && ! $submitted)
+        <p class="mt-6 text-center text-sm text-slate-600">Want to join as something else?
+            <a href="{{ route('customer.partners') }}#roles" class="font-medium text-slate-900 underline underline-offset-2">See every way to join</a></p>
+    @endif
     @unless ($submitted || $assisted)
         <p class="mt-6 text-center text-sm text-slate-600">
             {{ $rider ? 'Already a rider?' : ($isVehicleOwner ? 'Vehicle already listed?' : ($isHomeOwner ? 'Property already listed?' : ($isHallOwner ? 'Hall already listed?' : ($isOrganiser ? 'Already selling with us?' : ($isHotel ? 'Already listed?' : ($seller ? ($isRestaurant ? 'Already on '.$platformName.'?' : 'Already a seller?') : 'Already a partner?')))))) }}

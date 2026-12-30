@@ -8,8 +8,9 @@ use App\Support\PartnerPage\PartnerPageData;
 /**
  * "+ Add your shop / restaurant / hotel / event" on the module pages (owner 2026-12-30: "no shop owner will go to the
  * partners page by himself"; the way in belongs where the owner is already looking). The same idea as RentOut for
- * rentals, and no second sign-up: it opens the one partner form with the role already picked. Someone who already has
- * that business goes to their own app instead. No button while the module takes no partners (Admin → Modules, the
+ * rentals, and no second sign-up: it opens the one partner sign-up page with the kind already picked, without the short
+ * form on /partners first (owner 2026-12-30: "we already have the sign-up form"). Someone who already has that business
+ * goes to their own app; staff, who cannot join themselves, still see the partner page. No button while the module takes no partners (Admin → Modules, the
  * early sign-up switches, or a card hidden on the partner page).
  */
 final class AddYours
@@ -42,6 +43,10 @@ final class AddYours
             return null;
         }
 
-        return ['url' => route('customer.partners', ['role' => $role]).'#formCard', 'label' => SiteText::get('add.'.$role)];
+        $url = $user === null || $user->canApplyAsPartner($role)
+            ? route('provider.register', ['as' => $role])
+            : route('customer.partners', ['role' => $role]).'#formCard';
+
+        return ['url' => $url, 'label' => SiteText::get('add.'.$role)];
     }
 }
