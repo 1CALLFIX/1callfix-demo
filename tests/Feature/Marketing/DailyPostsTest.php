@@ -94,10 +94,38 @@ class DailyPostsTest extends TestCase
             $this->assertNotSame('food', $p->module, 'food has no restaurant here');
             $this->assertContains('app', $p->platforms);
         }
-        // Tomorrow is about something else.
-        $mornings = SocialPost::where('source', 'daily_morning')->pluck('module');
-        $this->assertCount(2, $mornings->unique());
+        // One shop only: the shop banner (cakes, furniture ...) would promise too much.
+        $this->assertSame(['service', 'service'], SocialPost::where('source', 'daily_morning')->pluck('module')->all());
+        // Tomorrow's evening is about something else.
         $this->assertCount(2, SocialPost::where('source', 'daily_evening')->pluck('source_ref')->unique());
+    }
+
+    public function test_posts_promise_only_what_is_really_there(): void
+    {
+        Banner::query()->delete();
+        foreach (['Cleaning, plumbing and more' => 'clean', 'Everything you need, one app' => 'all', 'Trusted pros' => 'pros'] as $title => $file) {
+            Banner::create(['title' => $title, 'image' => "banners/{$file}.jpg", 'placement' => 'home_top', 'is_active' => true, 'link' => '/services', 'sort_order' => 1]);
+        }
+        \App\Models\Service::where('name', 'AC repair')->first()->replicate(['uuid'])->fill(['name' => 'AC Un-Install', 'slug' => 'ac-un-install'])->save();
+        $daily = app(DailyPosts::class);
+        $list = fn (string $what) => (fn () => $this->{$what}(\App\Models\City::where('slug', 'testpur')->first()))->call($daily);
+
+        $this->assertSame(['banners/pros.jpg'], $list('modules')->pluck('image')->all());
+        $this->assertSame(['AC repair'], $list('services')->pluck('title')->all());
+        $this->assertStringNotContainsString('cleaning', $list('modules')->first()['en']);
+
+        $this->service('Home cleaning', true);
+        $this->assertContains('banners/clean.jpg', $list('modules')->pluck('image')->all(), 'a cleaner joined');
+        $this->assertFileExists(public_path(ltrim(DailyPosts::JOIN_PICTURE, '/')));
+    }
+
+    public function test_the_shop_banner_goes_out_once_there_are_enough_shops(): void
+    {
+        for ($i = 2; $i <= DailyPosts::ENOUGH_SHOPS; $i++) {
+            $this->makeProduct($this->makeStore($this->franchise, $this->zone, null, ['name' => "Shop {$i}", 'approval_status' => 'approved']));
+        }
+        app(DailyPosts::class)->make();
+        $this->assertEqualsCanonicalizing(['service', 'shop'], SocialPost::where('source', 'daily_morning')->pluck('module')->all());
     }
 
     public function test_a_drawn_placeholder_picture_or_a_test_row_is_never_posted(): void

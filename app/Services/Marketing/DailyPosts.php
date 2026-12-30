@@ -48,11 +48,17 @@ class DailyPosts
         'evening' => ['🌆 Evening', 'one shop', '18:30', ['17:30', '18:30', '20:00']],
     ];
 
+    /** Our shop banners show many kinds of goods: they go out only when a city has this many shops selling. */
+    public const ENOUGH_SHOPS = 7;
+
+    /** Made for the "open your shop" post. */
+    public const JOIN_PICTURE = '/images/marketing/open-your-shop.jpg';
+
     public const SWITCHED_OFF = 'Daily posts switched off';
 
     /** module => [page after the city, words in English, words in Telugu] */
     private const MODULES = [
-        'service' => ['services', '🔧 Need help at home? AC, plumbing, electrical, cleaning and more. Book in a few taps.', '🔧 ఇంటి పనులకు సహాయం కావాలా? ఏసీ, ప్లంబింగ్, ఎలక్ట్రికల్, క్లీనింగ్. కొన్ని ట్యాప్‌లలో బుక్ చేసుకోండి.'],
+        'service' => ['services', '🔧 Need help at home? AC, plumbing, electrical and more. Book in a few taps.', '🔧 ఇంటి పనులకు సహాయం కావాలా? ఏసీ, ప్లంబింగ్, ఎలక్ట్రికల్ ఇంకా ఎన్నో. కొన్ని ట్యాప్‌లలో బుక్ చేసుకోండి.'],
         'parcel' => ['parcel', '📦 Send a parcel across town. We pick it up at your door.', '📦 ఊళ్లో ఎక్కడికైనా పార్సెల్ పంపండి. మీ ఇంటి దగ్గరకే వచ్చి తీసుకుంటాం.'],
         'shop' => ['shop', '🛍️ Your local shops are online. Order from home.', '🛍️ మీ ఊరి షాపులు ఇప్పుడు ఆన్‌లైన్‌లో. ఇంటి నుంచే ఆర్డర్ చేయండి.'],
         'food' => ['food', '🍽️ Hungry? Order from restaurants near you.', '🍽️ ఆకలిగా ఉందా? దగ్గరలోని రెస్టారెంట్ల నుంచి ఆర్డర్ చేయండి.'],
@@ -162,7 +168,16 @@ class DailyPosts
 
     private function modules(City $city): Collection
     {
-        return $this->banners($city)->filter(fn ($b) => $this->hasSomething($b['module'], $city));
+        $has = [];
+        $can = function (string $module) use (&$has, $city) {
+            return $has[$module] ??= $this->hasSomething($module, $city);
+        };
+        $cleaning = $this->services($city)->contains(fn ($s) => str_contains($s['tag'], 'Clean'));
+
+        // The picture must not promise what nobody here does: cleaning without a cleaner, "everything" with half of it empty.
+        return $this->banners($city)->filter(fn ($b) => $can($b['module'])
+            && ($cleaning || ! preg_match('/clean/i', $b['about']) || $b['module'] !== 'service')
+            && (! preg_match('/everything/i', $b['about']) || collect(array_keys(self::MODULES))->every($can)));
     }
 
     /** Our live banners as pictures, each with the words of the module its link opens. */
@@ -175,7 +190,7 @@ class DailyPosts
             }
             [$page, $en, $te] = self::MODULES[$module];
 
-            return ['group' => $module, 'ref' => 'banner:'.$b->id, 'title' => preg_replace('/^(.*?[.?]).*$/us', '$1', $en), 'en' => "{$en}\n\n📍 {$city->name}", 'te' => $te,
+            return ['about' => (string) $b->title, 'group' => $module, 'ref' => 'banner:'.$b->id, 'title' => preg_replace('/^(.*?[.?]).*$/us', '$1', $en), 'en' => "{$en}\n\n📍 {$city->name}", 'te' => $te,
                 'tag' => '#'.Str::studly($page), 'image' => $b->image, 'link' => "/{$city->slug}/{$page}", 'module' => $module];
         })->filter()->values();
     }
@@ -187,7 +202,8 @@ class DailyPosts
             ->pluck('skills')->flatten()->map(fn ($id) => (int) $id)->unique();
 
         return $this->catalog->services(['main_only' => true])->whereIn('category_id', $skills)->whereNotNull('cover_image')->with('category:id,name')->get()
-            ->reject(fn ($s) => $s->needsPrice() || ! $s->slug)
+            // Nobody looks for "un-install" in an advert.
+            ->reject(fn ($s) => $s->needsPrice() || ! $s->slug || preg_match('/\bun-?\s?install/i', $s->name))
             ->map(fn ($s) => ['group' => 'category:'.$s->category_id, 'ref' => 'service:'.$s->id, 'title' => $s->name,
                 'en' => "🔧 {$s->name} in {$city->name}, at your home.\n\nBook on 1CallFix in a few taps. A checked local professional comes to you.",
                 'te' => "🔧 {$city->name} లో {$s->name}, మీ ఇంటి దగ్గరే. 1CallFix లో బుక్ చేసుకోండి.",
@@ -195,7 +211,7 @@ class DailyPosts
                 'link' => "/{$city->slug}/services/{$s->slug}", 'module' => 'service'])->toBase()->values();
     }
 
-    /** Shops and restaurants with something to sell. Fewer than seven: our shop pictures and "open your shop" take turns too. */
+    /** Shops and restaurants with something to sell. Few shops: "open your shop" takes a turn too. */
     private function shops(City $city): Collection
     {
         $shops = $this->storesIn($city)->with(['products' => fn ($q) => $q->where('is_active', true)->where('is_approved', true)])->get();
@@ -214,16 +230,11 @@ class DailyPosts
                     'te' => "✨ {$s->name} నుంచి {$p->name}. 1CallFix లో ఇంటి నుంచే ఆర్డర్ చేయండి."]);
             }
         }
-        if ($out->pluck('group')->unique()->count() < 7) {
-            $pictures = $this->banners($city)->where('module', 'shop')->values();
-            foreach ($shops->isNotEmpty() ? $pictures : [] as $b) {
-                $out->push(['group' => 'market:'.$b['ref'], 'ref' => 'page'] + $b);
-            }
-            if ($first = $pictures->first()) {
-                $out->push(['group' => 'join', 'ref' => 'shop', 'title' => 'Open your shop on 1CallFix', 'link' => '/partners', 'tag' => '#LocalShops',
-                    'en' => "🏪 Have a shop in {$city->name}? Open it on 1CallFix and sell online to people near you.",
-                    'te' => "🏪 {$city->name} లో మీకు షాప్ ఉందా? 1CallFix లో తెరిచి మీ దగ్గరి వారికి ఆన్‌లైన్‌లో అమ్మండి."] + $first);
-            }
+        if ($out->pluck('group')->unique()->count() < self::ENOUGH_SHOPS) {
+            $out->push(['group' => 'join', 'ref' => 'shop', 'title' => 'Open your shop on 1CallFix', 'link' => '/partners', 'tag' => '#LocalShops', 'module' => 'shop',
+                'image' => self::JOIN_PICTURE,
+                'en' => "🏪 Have a shop in {$city->name}? Open it on 1CallFix and sell online to people near you.",
+                'te' => "🏪 {$city->name} లో మీకు షాప్ ఉందా? 1CallFix లో తెరిచి మీ దగ్గరి వారికి ఆన్‌లైన్‌లో అమ్మండి."]);
         }
 
         return $out;
@@ -238,7 +249,7 @@ class DailyPosts
         return match ($module) {
             'service' => $this->services($city)->isNotEmpty(),
             'parcel' => $this->parcel->riderCount('city', $city->id) > 0,
-            'shop' => $this->storesIn($city)->where('module', '!=', \App\Support\Modules::FOOD)->exists(),
+            'shop' => $this->storesIn($city)->where('module', '!=', \App\Support\Modules::FOOD)->count() >= self::ENOUGH_SHOPS,
             'food' => $this->storesIn($city)->where('module', \App\Support\Modules::FOOD)->exists(),
             'hotel' => $real(Accommodation::query()->bookable())->whereHas('roomTypes', fn ($q) => $q->where('is_active', true))->exists(),
             'events' => $in(Event::query())->where('status', 'approved')->where('starts_at', '>', now()->addDay())

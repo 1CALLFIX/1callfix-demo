@@ -9,7 +9,7 @@
         'invalid' => ['bg-rose-600', '❌', 'Not a valid card or certificate', 'This 1CallFix ID card or certificate is not valid any more (or never was). Do not pay or let anyone start work outside the app: book or order only through the 1CallFix app.'],
     ][$status];
 @endphp
-<x-layouts.customer :title="$status === 'invalid' ? 'Check a 1CallFix ID card or certificate' : 'Check a 1CallFix ID card'">
+<x-layouts.customer :title="$status === 'invalid' ? 'Check a 1CallFix ID card or certificate' : 'Check a 1CallFix ID card'" :og-image="$picture ?? null" :meta-description="$c ? $c['name'].' · '.$c['code'].'. Scan or open to check with 1CallFix.' : null">
     <div class="mx-auto max-w-md px-4 py-6">
         <div class="rounded-2xl {{ $look[0] }} p-5 text-center text-white" data-testid="verify-status" data-status="{{ $status }}">
             <div class="text-4xl" aria-hidden="true">{{ $look[1] }}</div>
@@ -28,6 +28,8 @@
                 <p class="text-sm text-slate-600">Card valid till {{ $c['valid_until'] }}</p>
             </div>
         @endif
+
+        @include('partner.id-card.save-qr', ['picture' => $picture ?? null])
 
         <p class="mt-5 text-center text-sm text-slate-600">
             1CallFix never asks you to pay a partner outside the app.

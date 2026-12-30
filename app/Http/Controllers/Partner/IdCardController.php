@@ -7,6 +7,7 @@ use App\Models\BusinessCertificate;
 use App\Models\PartnerIdCard;
 use App\Services\Partners\CertificateService;
 use App\Services\Partners\IdCardService;
+use App\Services\Partners\IdentityQr;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 /**
@@ -15,7 +16,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
  */
 class IdCardController extends Controller
 {
-    public function __construct(private IdCardService $cards, private CertificateService $certificates)
+    public function __construct(private IdCardService $cards, private CertificateService $certificates, private IdentityQr $pictures)
     {
     }
 
@@ -52,10 +53,10 @@ class IdCardController extends Controller
             $certificate = BusinessCertificate::where('token', $token)->first();
             $business = $certificate ? $this->certificates->businessOf($certificate) : null;
             if ($business) {
-                return response()->view('partner.certificate.verify', [
-                    'status' => $this->certificates->status($certificate, $business),
-                    'c' => $this->certificates->data($certificate, $business),
-                ])->header('Cache-Control', 'no-store');
+                $status = $this->certificates->status($certificate, $business);
+                $c = $this->certificates->data($certificate, $business);
+
+                return response()->view('partner.certificate.verify', ['status' => $status, 'c' => $c, 'picture' => $status === 'active' ? $this->pictures->picture($c, $c['label'], $c['colour']) : null])->header('Cache-Control', 'no-store');
             }
         }
 
@@ -66,7 +67,7 @@ class IdCardController extends Controller
         $status = $this->cards->status($card, $holder);
         $c = $this->cards->data($card, $holder);
 
-        return response()->view('partner.id-card.verify', ['status' => $status, 'c' => $c])
+        return response()->view('partner.id-card.verify', ['status' => $status, 'c' => $c, 'picture' => $status === 'active' ? $this->pictures->picture($c, $c['work'], $c['app'] === 'rider' ? '#c2410c' : '#1d4ed8') : null])
             ->header('Cache-Control', 'no-store');
     }
 }

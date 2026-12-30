@@ -8,7 +8,7 @@
         'not_active' => ['bg-rose-600', '❌', 'Not active', 'This business is not working with 1CallFix right now. Order or book only through the 1CallFix app.'],
     ][$status];
 @endphp
-<x-layouts.customer title="Check a 1CallFix certificate">
+<x-layouts.customer title="Check a 1CallFix certificate" :og-image="$picture ?? null" :meta-description="$c ? $c['name'].' · '.$c['code'].'. Scan or open to check with 1CallFix.' : null">
     <div class="mx-auto max-w-md px-4 py-6">
         <div class="rounded-2xl {{ $look[0] }} p-5 text-center text-white" data-testid="verify-status" data-status="{{ $status }}">
             <div class="text-4xl" aria-hidden="true">{{ $look[1] }}</div>
@@ -25,6 +25,8 @@
                 <a href="{{ $c['public_url'] }}" class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white">See {{ $c['name'] }} on 1CallFix</a>
             @endif
         </div>
+
+        @include('partner.id-card.save-qr', ['picture' => $picture ?? null])
 
         <p class="mt-5 text-center text-sm text-slate-600">
             1CallFix never asks you to pay a partner outside the app.

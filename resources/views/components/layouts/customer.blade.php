@@ -80,6 +80,12 @@
         @endforeach
     @else
         <meta name="robots" content="noindex, nofollow">
+        {{-- Not for search, but a link sent on WhatsApp may show its own picture (a partner's QR). --}}
+        @if ($ogImage)
+            <meta property="og:title" content="{{ $title ?: $platformName }}">
+            <meta property="og:description" content="{{ $pageDescription }}">
+            <meta property="og:image" content="{{ \App\Support\Seo::absoluteUrl($ogImage) }}">
+        @endif
     @endif
 
     {{-- PWA foundation: the manifest makes the app installable, theme-color

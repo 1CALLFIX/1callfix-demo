@@ -11,7 +11,7 @@
     </div>
 @elseif ($wa)
     <a href="{{ $wa }}" target="_blank" rel="noopener" data-testid="approved-whatsapp"
-       {{ $attributes->merge(['class' => 'inline-flex min-h-11 items-center rounded bg-green-600 px-3 text-xs font-medium text-white hover:bg-green-700']) }}>📲 Send approval message</a>
+       {{ $attributes->merge(['class' => 'inline-flex min-h-11 items-center rounded bg-green-600 px-3 text-xs font-medium text-white hover:bg-green-700']) }}>📲 {{ app(\App\Services\Partners\IdentityQr::class)->link($subject) ? 'Send approval + QR ID' : 'Send approval message' }}</a>
 @elseif ($subject && $banner && \App\Support\Partners\ApprovedMessage::isApproved($subject))
     <p class="mb-4 rounded bg-amber-50 px-4 py-2 text-sm text-amber-900">There is no usable mobile number for this partner, so WhatsApp cannot open.</p>
 @endif

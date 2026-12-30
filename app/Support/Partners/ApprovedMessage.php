@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Store;
 use App\Notifications\KycNotification;
 use App\Notifications\Support\ChannelResolver;
+use App\Services\Partners\IdentityQr;
 use App\Support\ProviderContactMessage;
 use Illuminate\Database\Eloquent\Model;
 
@@ -78,8 +79,20 @@ final class ApprovedMessage
 
     public static function text(Model $subject): string
     {
-        return '🎉 '.self::line($subject)."\n\nOpen here: ".route('partner.join')
+        // The QR line comes first: WhatsApp shows the picture of the first link.
+        return '🎉 '.self::line($subject).self::identityLine($subject)."\n\nOpen here: ".route('partner.join')
             ."\n\nThanks.\n".Setting::get('branding.platform_name', '1CallFix');
+    }
+
+    /** Owner 2026-12-30: their own QR goes with the good news; a person without an approved face photo is asked for it. */
+    private static function identityLine(Model $subject): string
+    {
+        $qr = app(IdentityQr::class);
+        if ($url = $qr->link($subject)) {
+            return "\n\n🪪 Your verified 1CallFix ID with QR code. Save it and show it to your customers:\n".$url;
+        }
+
+        return $qr->needsPhoto($subject) ? "\n\n📷 Add your face photo in the app to get your 1CallFix ID card with QR code." : '';
     }
 
     /** WhatsApp to the registered mobile with the message typed; null when not approved or the number is unusable. */
