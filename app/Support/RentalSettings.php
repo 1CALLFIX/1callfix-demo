@@ -29,6 +29,10 @@ class RentalSettings extends HallSettings
             'group' => 'Rental kinds', 'label' => 'Rent anything (items people post)', 'type' => 'switch', 'default' => '0',
             'help' => 'OLX-style: anyone with a verified mobile number posts things they rent out (camera, speaker, furniture, tools). Your team approves each post. Off by default: turn on zone by zone.',
         ],
+        'rental.ask_documents' => [
+            'group' => 'Rental kinds', 'label' => 'Ask owners for documents', 'type' => 'switch', 'default' => '0',
+            'help' => 'Off: people add a property, function hall or vehicle without documents; your team still checks each one before customers see it. On: they must upload their documents before they can send it.',
+        ],
     ] + HallSettings::REGISTRY + HomeSettings::REGISTRY + VehicleListingSettings::REGISTRY + RentalItemSettings::REGISTRY;
 
     public static function validate(string $key, mixed $value): ?string

@@ -29,6 +29,7 @@ class AdminInbox
         'callback_request' => ['Asked for a call', '📞', 'bg-amber-50 border-amber-300 text-amber-900'],
         'partner_lead' => ['Partner lead', '🤝', 'bg-sky-50 border-sky-300 text-sky-900'],
         'partner_documents' => ['Documents to check', '📄', 'bg-blue-50 border-blue-300 text-blue-900'],
+        'rental_to_check' => ['Rental to check', '🏠', 'bg-lime-50 border-lime-300 text-lime-900'],
         'kyc_support' => ['KYC support request', '🛡️', 'bg-teal-50 border-teal-300 text-teal-900'],
         'job_application' => ['Job application', '💼', 'bg-emerald-50 border-emerald-300 text-emerald-900'],
         'system_alert' => ['System alert', '⚠️', 'bg-rose-50 border-rose-300 text-rose-900'],
@@ -128,6 +129,20 @@ class AdminInbox
         $this->deliver('partner_documents', "{$name} sent all documents", ($isRider ? 'Delivery rider' : 'Business').($city ? " · {$city}" : '').'. Check them in Partners → Needs review.',
             'admin.partners.index', ['tab' => $isRider ? 'people' : 'businesses'], $city, $partner,
             fn (User $admin) => $admin->hasPermission($permission, $scope));
+    }
+
+    /** An owner sent a property, function hall or vehicle for checking (owner 2026-12-30: anyone can add one). */
+    public function rentalToCheck(\App\Models\HouseListing|\App\Models\Hall|\App\Models\VehicleListing $rental): void
+    {
+        [$what, $route, $permission] = match (true) {
+            $rental instanceof \App\Models\Hall => ['Function hall', 'admin.halls.index', 'halls.manage'],
+            $rental instanceof \App\Models\VehicleListing => ['Vehicle for rent', 'admin.vehicle-listings.index', 'vehicle_listings.manage'],
+            default => ['Property for rent', 'admin.homes.index', 'homes.manage'],
+        };
+        $rental->loadMissing('franchise.city', 'provider.user');
+        $scope = $rental->scope();
+        $this->deliver('rental_to_check', "{$what} to check: ".($rental->name ?? $rental->title), trim(($rental->provider?->user?->name ?? 'An owner').' · '.$rental->contact_phone, ' ·').'. Look at the photos and price, then approve.',
+            $route, [], $rental->franchise?->city?->name, $rental, fn (User $admin) => $admin->hasPermission($permission, $scope));
     }
 
     /** A franchise asked Head Office to look at a partner's KYC / withdrawal restriction: deciders are told. */

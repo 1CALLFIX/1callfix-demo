@@ -325,7 +325,14 @@ class VehicleEditor extends Component
 
             return;
         }
+        if ($stop = \App\Support\RentalDocuments::stops($this->partner(), $vehicle->scope())) {
+            $this->addError('vehicle', $stop);
+            $this->notice = 'Saved as a draft.';
+
+            return;
+        }
         $vehicle->update(['status' => 'in_review', 'submitted_at' => now(), 'rejection_reason' => null]);
+        app(\App\Services\AdminInbox::class)->rentalToCheck($vehicle);
         ActivityLogger::logModel(auth()->user(), $vehicle, 'Vehicle for rent sent for review (Rental portal)');
         $this->notice = 'Sent for review. We check it and tell you here, usually within a day.';
     }

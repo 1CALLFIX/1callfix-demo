@@ -64,6 +64,9 @@ class KycReminderService
         if ($targetIndex <= $currentIndex) {
             return false; // already notified this stage (or a later one) — never resend
         }
+        if (! \App\Support\RentalDocuments::askedOf($provider)) {
+            return false; // rental owners are not asked for documents (owner 2026-12-30)
+        }
 
         $event = $targetStage === 'overdue' ? 'withdrawal_restricted' : "deadline_{$targetStage}";
         $scope = array_filter(['zone_id' => $provider->zone_id, 'franchise_id' => $provider->franchise_id]);

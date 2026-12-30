@@ -10,7 +10,7 @@
         foreach ([$user->providerProfile()->where('kyc_status', 'approved')->first(), $user->fieldWorkerProfile()->where('kyc_status', 'approved')->first()] as $done) {
             $again += $done ? $done->currentDocuments()->where('status', 'rejected')->count() : 0;
         }
-        if (($p = $user->providerProfile()->with('franchise')->first()) && $p->kyc_status !== 'approved') {
+        if (($p = $user->providerProfile()->with('franchise')->first()) && $p->kyc_status !== 'approved' && \App\Support\RentalDocuments::askedOf($p)) {
             $missing += count($kyc->missingRequiredForSubmission($p, $p->franchise?->country_id));
         }
         if (($fw = $user->fieldWorkerProfile()->with('franchise')->first()) && $fw->kyc_status !== 'approved' && $fw->hasCapability('parcel_rider')) {

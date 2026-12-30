@@ -121,7 +121,9 @@ final class MyDocuments
         if (! $user) {
             return null;
         }
-        $groups = self::groups($user);
+        // Rental owners are not asked for documents (owner 2026-12-30), unless they already sent some.
+        $groups = array_values(array_filter(self::groups($user), fn ($g) => ! $g['subject'] instanceof Provider
+            || $g['rows']->contains(fn ($r) => $r['doc'] !== null) || \App\Support\RentalDocuments::askedOf($g['subject'])));
         $states = collect($groups)->flatMap(fn ($g) => $g['rows']->pluck('state'))->reject(fn ($s) => $s === self::OPTIONAL);
         if ($states->isEmpty()) {
             return null;

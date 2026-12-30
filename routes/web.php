@@ -201,6 +201,8 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureAccountNotSuspended::class
         ->whereIn('kind', ['shop', 'restaurant'])->middleware('throttle:30,1')->name('customer.field-work.add');
     // Rent anything (owner decision 2026-11-18): a person's own posted items; private pages (no Share).
     Route::get('/account/rent-out', \App\Livewire\Customer\Account\RentItems::class)->name('customer.rent-items');
+    // Property, function hall or vehicle for rent (owner 2026-12-30): one tap on the area, then the Rental portal's add form.
+    Route::get('/account/rent-out/start/{kind}', \App\Livewire\Customer\Account\RentOutStart::class)->whereIn('kind', ['properties', 'vehicles', 'halls'])->name('customer.rent-out.start');
     Route::get('/account/rent-out/new', \App\Livewire\Customer\Account\RentItemEditor::class)->name('customer.rent-items.create');
     Route::get('/account/rent-out/{item}', \App\Livewire\Customer\Account\RentItemEditor::class)->whereNumber('item')->name('customer.rent-items.edit');
     // Second-hand (owner 2026-11-19): a person's own used things posted for sale; private pages (no Share).
