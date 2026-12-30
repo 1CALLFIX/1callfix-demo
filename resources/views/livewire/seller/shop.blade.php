@@ -117,12 +117,7 @@
                 <textarea rows="2" wire:model="addressLine" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base"></textarea>
                 @error('addressLine') <span class="text-sm text-red-700">{{ $message }}</span> @enderror
             </label>
-            <button type="button" data-locate-address
-                    class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
-                <span data-locate-address-label>Set the pin to where I am now</span>
-            </button>
-            <p data-locate-address-error role="alert" hidden class="mt-2 text-sm text-amber-800">We could not get your location. Stand inside your {{ $place }} and try again.</p>
-            <p class="mt-2 text-xs text-slate-500">Pin: {{ $lat !== null ? number_format($lat, 5).', '.number_format($lng, 5) : 'not set' }}. Stand inside your {{ $place }} when you set it.</p>
+            <x-place-picker class="mt-3" :lat="$lat" :lng="$lng" method="useCurrentLocationForNewAddress" hint="Put the pin on your {{ $place }}'s door, so riders find it. Then tap Save." />
         </x-ui.card>
 
         <x-ui.card>
@@ -268,8 +263,3 @@
     @vite('resources/js/customer-auth.js')
 </div>
 
-@script
-<script>
-    window.cfWireLocateButton($wire);
-</script>
-@endscript

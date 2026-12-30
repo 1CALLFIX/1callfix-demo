@@ -15,6 +15,7 @@ document.addEventListener('alpine:init', () => {
         let geocoder = null;
         let run = 0; // a newer action makes a late GPS answer stale
         let asked = 0;
+        let filled = null;
 
         return {
             busy: false,
@@ -24,9 +25,40 @@ document.addEventListener('alpine:init', () => {
             place: '',
             notFound: false,
 
-            keep(lat, lng) {
+            /** Into the form: its own method when it has one (sign-up finds the area from the pin), else lat / lng. */
+            async keep(lat, lng) {
+                const { method, fill } = this.$root.dataset;
+                if (fill) {
+                    await this.fillAddress(fill, lat, lng);
+                }
+                if (method) {
+                    this.$wire[method](Number(lat), Number(lng));
+                    return;
+                }
                 this.$wire.set('lat', String(Number(lat).toFixed(7)), false);
                 this.$wire.set('lng', String(Number(lng).toFixed(7)));
+            },
+
+            /** Google's address into an EMPTY address box (or one this filled before); never over what was typed. */
+            async fillAddress(field, lat, lng) {
+                const free = () => ['', filled, (this.$root.dataset.replace || '').trim()].includes(String(this.$wire[field] || '').trim());
+                if (!free()) {
+                    return;
+                }
+                try {
+                    await loadMaps(this.$root.dataset.key);
+                    const { results } = await new google.maps.Geocoder().geocode({ location: { lat, lng } });
+                    const text = this.clean(results?.[0]?.formatted_address);
+                    if (text && free()) {
+                        this.$wire.set(field, text, false);
+                        filled = text;
+                    }
+                } catch (e) { /* the person types it */ }
+            },
+
+            /** Without the "CWXQ+2V" code and the country. */
+            clean(address) {
+                return String(address || '').replace(/^[A-Z0-9]{4,}\+[A-Z0-9]{2,},?\s*/, '').replace(/,\s*India$/, '');
             },
 
             find(done) {
@@ -73,7 +105,7 @@ document.addEventListener('alpine:init', () => {
             },
 
             draw() {
-                const saved = this.$wire.lat !== '' && this.$wire.lng !== '';
+                const saved = String(this.$wire.lat ?? '') !== '' && String(this.$wire.lng ?? '') !== '';
                 const at = saved
                     ? { lat: parseFloat(this.$wire.lat), lng: parseFloat(this.$wire.lng) }
                     : { lat: parseFloat(this.$root.dataset.lat), lng: parseFloat(this.$root.dataset.lng) };
@@ -106,7 +138,7 @@ document.addEventListener('alpine:init', () => {
                 }
                 const mine = ++asked;
                 geocoder.geocode({ location: map.getCenter() })
-                    .then(({ results }) => { if (mine === asked) this.place = results?.[0]?.formatted_address || ''; })
+                    .then(({ results }) => { if (mine === asked) this.place = this.clean(results?.[0]?.formatted_address); })
                     .catch(() => { if (mine === asked) this.place = ''; });
             },
 

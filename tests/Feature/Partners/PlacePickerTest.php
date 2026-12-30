@@ -18,7 +18,7 @@ class PlacePickerTest extends TestCase
 
     public function test_every_form_that_asks_where_it_is_offers_the_map(): void
     {
-        foreach (['venue/home-editor', 'venue/hall-editor', 'venue/vehicle-editor', 'organiser/event-editor', 'hotel/details', 'customer/account/property-sale-editor'] as $view) {
+        foreach (['venue/home-editor', 'venue/hall-editor', 'venue/vehicle-editor', 'organiser/event-editor', 'hotel/details', 'customer/account/property-sale-editor', 'provider/auth/register', 'seller/shop'] as $view) {
             $src = file_get_contents(resource_path("views/livewire/{$view}.blade.php"));
             $this->assertStringContainsString('<x-place-picker', $src, $view);
             $this->assertStringNotContainsString('navigator.geolocation', $src, $view);
@@ -38,6 +38,22 @@ class PlacePickerTest extends TestCase
             config(['services.google_maps.key' => null]);
             $this->actingAs($user)->get(route($route))->assertOk()->assertDontSee('data-testid="place-map"', false)->assertSee('data-testid="place-here"', false);
         }
+    }
+
+    public function test_sign_up_and_the_shop_use_their_own_way_of_taking_the_pin(): void
+    {
+        config(['services.google_maps.key' => 'k']);
+        [, , $franchise, $zone] = $this->makeFranchiseTree();
+        $zone->update(['center_lat' => 14.44, 'center_lng' => 79.98]);
+        $this->artisan('test-accounts', ['action' => 'create', '--password' => 'test-pass-123', '--franchise' => $franchise->id])->assertSuccessful();
+        $seller = User::where('email', 'test.seller@1callfix.test')->firstOrFail();
+        Livewire::actingAs($seller)->test(\App\Livewire\Seller\Shop::class)
+            ->assertSeeHtml('data-method="useCurrentLocationForNewAddress"')->assertSeeHtml('data-testid="place-map"')->assertDontSeeHtml('data-fill=')
+            ->call('useCurrentLocationForNewAddress', 14.45, 79.99)->assertSet('lat', 14.45)->assertSee('Pin set. Tap Save');
+
+        $src = file_get_contents(resource_path('views/livewire/provider/auth/register.blade.php'));
+        $this->assertStringContainsString('method="useCurrentLocationForNewAddress" fill="address" :replace="$cityPrefill"', $src);
+        $this->assertStringContainsString("if (!free())", file_get_contents(resource_path('js/place-picker.js')), 'never overwrites what was typed');
     }
 
     public function test_a_chosen_place_is_saved_with_the_property_and_the_map_opens_on_its_area(): void

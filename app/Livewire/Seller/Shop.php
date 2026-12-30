@@ -138,7 +138,7 @@ class Shop extends Component
         validator(['lat' => $lat, 'lng' => $lng], ['lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180']])->validate();
         $this->lat = $lat;
         $this->lng = $lng;
-        $this->flash('Pin set to your current location. Save to keep it.', 'success');
+        $this->flash('Pin set. Tap Save to keep it.', 'success');
     }
 
     public function save(): void

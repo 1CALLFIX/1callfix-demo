@@ -1,11 +1,13 @@
 {{--
     "Where is it?": the phone's location, or a place pointed at on the map (owner 2026-12-30: "user will be not at the
-    location always"). For any Livewire form with string `lat` / `lng`; resources/js/place-picker.js does the work.
+    location always"). For any Livewire form with `lat` / `lng`; resources/js/place-picker.js does the work.
 
     Props: lat / lng = what the form holds now; zone = the area (id) the map opens on; hint = who sees the place.
+    method = the form's own method to call with (lat, lng) instead; fill = the form's address field to fill when empty
+    (or still holding `replace`, words the form put there itself).
     Without a Google Maps key only the first button is drawn.
 --}}
-@props(['lat' => '', 'lng' => '', 'zone' => null, 'hint' => null])
+@props(['lat' => '', 'lng' => '', 'zone' => null, 'hint' => null, 'method' => null, 'fill' => null, 'replace' => ''])
 
 @php
     $key = config('services.google_maps.key');
@@ -14,6 +16,7 @@
 @endphp
 <div x-data="cfPlacePicker" {{ $attributes }}
      data-key="{{ $key }}" data-region="{{ config('services.google_maps.places_region') ?: 'IN' }}"
+     @if ($method) data-method="{{ $method }}" @endif @if ($fill && $key) data-fill="{{ $fill }}" data-replace="{{ $replace }}" @endif
      data-lat="{{ $area?->center_lat ?? 14.4426 }}" data-lng="{{ $area?->center_lng ?? 79.9865 }}">
     <div @class(['grid gap-2', 'sm:grid-cols-2' => $key])>
         @if ($key)

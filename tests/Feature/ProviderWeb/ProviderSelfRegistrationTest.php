@@ -105,7 +105,7 @@ class ProviderSelfRegistrationTest extends TestCase
             ->assertSeeHtml('wire:model="password"')
             ->assertSeeHtml('wire:model="address"')
             ->assertSeeHtml('wire:model="terms"')
-            ->assertSeeHtml('data-locate-address')
+            ->assertSeeHtml('data-testid="place-here"')
             ->assertSeeHtml('wire:model="documents.id_proof"')
             ->assertSeeHtml('wire:submit="submitApplication"');
     }
@@ -445,20 +445,19 @@ class ProviderSelfRegistrationTest extends TestCase
         $this->assertSame(0, Provider::count());
     }
 
-    public function test_the_location_button_exposes_a_hidden_error_target_for_geolocation_failure(): void
+    public function test_the_place_can_be_pinned_by_phone_or_on_the_map_and_the_address_box_fills(): void
     {
-        // The markup contract cfWireLocateButton depends on: a hidden,
-        // role=alert element carrying the manual-fallback copy, sitting
-        // next to the [data-locate-address] button.
+        // Owner 2026-12-30: the person signing up is not always at the place (x-place-picker).
+        config(['services.google_maps.key' => 'k']);
         $this->coveredZone();
         $phone = $this->randomPhone();
 
         $c = Livewire::test(Register::class)->set('phone', $phone);
         $this->verifyPhone($c, $phone);
 
-        $c->assertSeeHtml('data-locate-address')
-            ->assertSeeHtml('data-locate-address-error')
-            ->assertSeeHtml('We could not get your location.');
+        $c->assertSeeHtml('data-testid="place-map"')->assertSeeHtml('data-testid="place-here"')
+            ->assertSeeHtml('data-method="useCurrentLocationForNewAddress"')->assertSeeHtml('data-fill="address"')
+            ->assertSee('Or just type the address above.');
     }
 
     // ── REF 1CF-PROVIDER-SIGNUP-SERVICES-001: "Services you offer" ───────────

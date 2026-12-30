@@ -124,6 +124,10 @@ class Register extends Component
     #[Locked]
     public string $phoneFirebaseUid = '';
 
+    /** The city name put in the address box for them (from /partners): the pin's full address may replace it. */
+    #[Locked]
+    public string $cityPrefill = '';
+
     #[Locked]
     public ?float $lat = null;
 
@@ -221,7 +225,7 @@ class Register extends Component
             $slug = (string) ($lead['city'] ?? '');
             if (preg_match('/^[a-z0-9-]{1,80}$/', $slug) === 1) {
                 $name = \App\Livewire\Partner\ApplyForm::citySlugColumnExists() ? \App\Models\City::query()->where('slug', $slug)->value('name') : null;
-                $this->address = (string) ($name ?? \Illuminate\Support\Str::headline($slug));
+                $this->address = $this->cityPrefill = (string) ($name ?? \Illuminate\Support\Str::headline($slug));
             }
         }
 

@@ -333,21 +333,10 @@
                                       'border-red-400' => $errors->has('address'), 'border-slate-300' => ! $errors->has('address')])></textarea>
                     @error('address') <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p> @enderror
 
-                    <button type="button" data-locate-address
-                            class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
-                        <span data-locate-address-label>Use my current location</span>
-                    </button>
-
-                    {{-- Revealed by cfWireLocateButton when the browser
-                         geolocation lookup fails or is declined — same
-                         visible-error + manual-fallback pattern as the
-                         customer location picker. The typed address above
-                         is enough on its own; submitApplication() accepts
-                         it and flags the row for operator placement. --}}
-                    <p data-locate-address-error role="alert" hidden
-                       class="mt-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                        We could not get your location. Type your work address above instead.
-                    </p>
+                    {{-- Owner 2026-12-30: the person signing up is not always at the place, so the map too; it fills an empty
+                         address box. The typed address alone is still enough: submitApplication() accepts it and flags the
+                         row for operator placement. --}}
+                    <x-place-picker class="mt-2" :lat="$lat" :lng="$lng" method="useCurrentLocationForNewAddress" fill="address" :replace="$cityPrefill" hint="Or just type the address above." />
 
                     @if ($resolvedZoneName && ! $outOfCoverage)
                         <p class="mt-1.5 text-xs text-emerald-700">
@@ -425,6 +414,3 @@
     @vite('resources/js/customer-auth.js')
 @endpush
 
-@script
-<script>window.cfWireLocateButton($wire);</script>
-@endscript
