@@ -29,7 +29,8 @@ document.addEventListener('alpine:init', () => {
             async keep(lat, lng) {
                 const { method, fill } = this.$root.dataset;
                 if (fill) {
-                    await this.fillAddress(fill, lat, lng);
+                    // On a slow network the pin is never held up for the address: it may still arrive after the pin.
+                    await Promise.race([this.fillAddress(fill, lat, lng), new Promise((go) => { setTimeout(go, 5000); })]);
                 }
                 if (method) {
                     this.$wire[method](Number(lat), Number(lng));
