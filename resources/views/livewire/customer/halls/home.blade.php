@@ -14,6 +14,7 @@
         </div>
         <x-customer.share-button :title="$t('hall.meta.title', ['city' => $city->name])" />
     </div>
+    <x-customer.rent-out kind="halls" class="mt-3" />
 
     @if ($kinds->count() > 1)
         <div class="relative mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Kind of hall">
@@ -45,7 +46,9 @@
                 <x-customer.item-actions class="absolute right-3 top-3" :item="'hall:'.$h->id" :title="$h->name" :image="$c['cover']" />
             </li>
         @empty
-            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">{{ $t('hall.home.empty') }}</li>
+            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">{{ $t('hall.home.empty') }}
+                @if ($kind === '') <p class="mt-4"><x-customer.rent-out kind="halls" big /></p> @endif
+            </li>
         @endforelse
     </ul>
 </div>

@@ -57,6 +57,8 @@
                                     <span aria-hidden="true" class="absolute inset-0 grid place-items-center pb-5 {{ $accent }}">
                                         <x-icon :name="$tile['icon']" class="h-8 w-8 sm:h-10 sm:w-10" />
                                     </span>
+                                @elseif (! empty($tile['emoji']))
+                                    <span aria-hidden="true" class="absolute inset-0 grid place-items-center pb-5 text-4xl">{{ $tile['emoji'] }}</span>
                                 @elseif (! empty($tile['image']))
                                     <img src="{{ \App\Support\PhotoSize::url($tile['image'], 480, 480) }}" alt="" loading="lazy" decoding="async"
                                          class="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105">

@@ -52,6 +52,7 @@ final class HomeCards
             'parcel' => 39,
             'halls' => 40, // Rentals (2026-11-14): function halls
             'homes' => 41, // Rentals (2026-11-14): property for rent
+            'propsale' => 42, // Property for sale (owner 2026-12-30: "on home page also"), right after property for rent
             default => ($index + 1) * 10,
         };
     }

@@ -45,7 +45,7 @@ final class PartnerPageData
             if (! in_array($code, $registry, true) || in_array($code, $hidden, true)) {
                 continue;
             }
-            $kindsOn = isset($rentalKinds[$code]) && collect($rentalKinds[$code])->contains(fn ($k) => \App\Support\RentalKinds::on($k));
+            $kindsOn = isset($rentalKinds[$code]) && collect($rentalKinds[$code])->contains(fn ($k) => $code === 'rental' ? \App\Support\RentalKinds::on($k) : \App\Support\RentalKinds::onAnywhere($k)); // 'rental' (equipment) has no sign-up of its own yet
             if (isset($rentalKinds[$code]) && ! $kindsOn) {
                 continue;
             }

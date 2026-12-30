@@ -43,13 +43,13 @@
             .cf-doorbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--line)}
             .cf-doorbar ul{display:grid;grid-template-columns:repeat(var(--cols-phone),minmax(0,1fr));gap:.3rem;max-width:80rem;margin:0 auto;padding:.4rem .5rem .55rem;list-style:none}
             .cf-doorbar a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 .15rem;border-radius:9999px;
-                font-size:.72rem;font-weight:800;color:var(--mod-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;
+                font-size:.72rem;font-weight:800;color:var(--mod-ink);text-align:center;line-height:1.1;overflow:hidden;text-decoration:none;
                 background:linear-gradient(180deg,#fff,var(--mod-soft));border:1.5px solid color-mix(in srgb,var(--mod) 35%,transparent);
                 box-shadow:0 1px 2px rgba(15,23,42,.06);transition:background .15s,color .15s,transform .15s,box-shadow .15s}
             .cf-doorbar a:hover,.cf-doorbar a:focus-visible{background:var(--mod);color:#fff;border-color:var(--mod);transform:translateY(-1px);
                 box-shadow:0 6px 14px -6px var(--mod);outline:none}
             @media (min-width:640px){.cf-doorbar ul{grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.6rem;padding:.5rem 1.5rem .65rem}
-                .cf-doorbar a{font-size:.9rem;min-height:42px;padding:0 .35rem;letter-spacing:.01em}}
+                .cf-doorbar a{font-size:.9rem;min-height:42px;padding:0 .35rem;letter-spacing:.01em;white-space:nowrap}}
             @media (prefers-reduced-motion:reduce){.cf-doorbar a{transition:none}.cf-doorbar a:hover{transform:none}}
         </style>
         <nav class="cf-doorbar" aria-label="{{ \App\Support\SiteText::get('home.explore_title', ['brand' => $platform]) }}" data-testid="doors-bar"

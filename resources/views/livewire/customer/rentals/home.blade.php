@@ -34,6 +34,14 @@
         @endforeach
     </ul>
 
+    {{-- Owners (2026-12-30): every kind live here can be added from here. --}}
+    <section class="mt-5 rounded-2xl border border-teal-200 bg-teal-50 p-4" data-testid="rent-out-yours">
+        <h2 class="text-base font-semibold text-teal-900">{{ $t('rental.out.title') }}</h2>
+        <div class="mt-3 flex flex-wrap gap-2">
+            @foreach ($sections as $s) <x-customer.rent-out :kind="$s['kind']" /> @endforeach
+        </div>
+    </section>
+
     @foreach ($sections as $s)
         @if ($s['items'] !== [])
             <section class="mt-8" data-testid="rental-section-{{ $s['kind'] }}">

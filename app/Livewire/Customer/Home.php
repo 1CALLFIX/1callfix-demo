@@ -382,6 +382,32 @@ class Home extends Component
             }
         }
 
+        // Property for sale (owner 2026-12-30: "show property for sale on home page also"): the newest posts, ✓ Verified
+        // first, then a "Sell yours" tile. Nothing up yet: tap what you want to sell, so no visitor lands on an empty page.
+        if ($foodCity && \App\Support\Seo\CityModules::propertySaleLiveIn($foodCity) && \App\Support\HomeCards::cardShown('propsale')) {
+            $query = \App\Services\PropertySales\PropertySaleService::publicIn($foodCity);
+            $sales = (clone $query)->with('franchise')->orderByRaw('case when check_expires_at > ? then 0 else 1 end', [now()])->latest('id')->limit(4)->get();
+            $count = $sales->count() < 4 ? $sales->count() : (clone $query)->count();
+            $home = route('customer.propsale.home', $foodCity->slug);
+            $sell = fn (?string $kind) => route('customer.property-sales.create', array_filter(['kind' => $kind]));
+            $tiles = $sales->map(fn ($s) => ['name' => trim(\App\Models\PropertySale::money($s->price).' · '.$s->kindLabel(), ' ·'),
+                'url' => route('customer.propsale.show', [$foodCity->slug, $s->slug]), 'image' => $s->coverUrl(), 'tint' => null, 'new' => $isNew($s)])->all();
+            if ($tiles === []) {
+                foreach (['plot', 'house', 'flat', 'farm_land'] as $kind) {
+                    $tiles[] = ['name' => $text('home.card.propsale.sell_'.$kind), 'url' => $sell($kind), 'emoji' => \App\Models\PropertySale::KIND_ICONS[$kind]];
+                }
+            } elseif (count($tiles) < 4) {
+                $tiles[] = ['name' => $text('home.card.propsale.sell'), 'url' => $sell(null), 'icon' => 'plus'];
+            }
+            $cards[] = ['key' => 'propsale', 'order' => \App\Support\HomeCards::cardOrder('propsale'), 'title' => $text('home.card.propsale.title'),
+                'url' => $home, 'line_url' => $count ? $home : $sell(null), 'tiles' => $tiles,
+                'line' => \App\Support\HomeCards::line('propsale') ?? match (true) {
+                    $count === 1 => $text('home.card.propsale.live_one'),
+                    $count > 1 => $text('home.card.propsale.live', ['count' => $count]),
+                    default => $text(\App\Services\PropertySales\PropertySaleService::freeIn($foodCity) ? 'home.card.propsale.line_free' : 'home.card.propsale.line'),
+                }];
+        }
+
         usort($cards, fn ($a, $b) => [$a['order'], $a['key']] <=> [$b['order'], $b['key']]);
 
         return $cards;

@@ -104,6 +104,12 @@ class PropertySaleEditor extends Component
         if ($s === null) {
             $zones = PropertySaleService::postingZones();
             $this->zoneId = $zones->count() === 1 ? (string) $zones->first()->id : '';
+            // From the homepage card ("Sell a house"): the kind is already tapped.
+            $kind = request()->query('kind');
+            if (is_string($kind) && array_key_exists($kind, PropertySale::KINDS)) {
+                $this->kind = $kind;
+                $this->updatedKind($kind);
+            }
 
             return;
         }

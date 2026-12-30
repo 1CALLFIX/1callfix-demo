@@ -38,6 +38,16 @@ final class RentalKinds
         return array_key_exists($kind, self::KINDS) && RentalSettings::on(self::key($kind), $scope);
     }
 
+    /**
+     * On in at least one place. Rental is switched on per city / zone (Nellore), so a country-wide check hid the
+     * "Vehicle owner" card and nobody could join with a car (owner report 2026-12-30).
+     */
+    public static function onAnywhere(string $kind): bool
+    {
+        return self::on($kind) || (array_key_exists($kind, self::KINDS)
+            && \App\Models\Setting::where('key', self::key($kind))->whereIn('value', ['1', 'true', 'on', 'yes'])->exists());
+    }
+
     /** Customers can use this kind here: Rental on in Modules and the kind on in Rental Settings. */
     public static function active(string $kind, array $scope = []): bool
     {

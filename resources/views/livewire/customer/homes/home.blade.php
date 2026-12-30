@@ -28,6 +28,7 @@
         </div>
         <x-customer.share-button :title="$t('homes.meta.title', ['city' => $city->name])" />
     </div>
+    <x-customer.rent-out kind="properties" class="mt-3" />
 
     <div class="mt-4 space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3" data-testid="home-filters">
         @foreach ($rows as [$label, $model, $options])
@@ -87,6 +88,7 @@
         @empty
             <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 sm:col-span-2 lg:col-span-3">
                 {{ $filtered ? $t('homes.home.none_filtered') : $t('homes.home.empty') }}
+                @unless ($filtered) <p class="mt-4"><x-customer.rent-out kind="properties" big /></p> @endunless
             </li>
         @endforelse
     </ul>
