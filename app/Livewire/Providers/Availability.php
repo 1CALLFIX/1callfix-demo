@@ -4,6 +4,7 @@ namespace App\Livewire\Providers;
 
 use App\Models\ProviderShift;
 use App\Services\ActivityLogger;
+use App\Services\Providers\JobReach;
 use App\Services\Providers\ShiftSchedule as S;
 use App\Services\SettingsAuditor;
 use App\Support\SuperAdminGate;
@@ -18,6 +19,8 @@ use Livewire\Component;
 class Availability extends Component
 {
     public string $staleMinutes = '30';
+    /** Owner 2026-12-31: a closed app stays online while its phone can ring (App\Services\Providers\JobReach). */
+    public string $closedAppDays = '7';
     public string $mode = 'off';
     public string $reminderMinutes = '10';
     public string $graceMinutes = '15';
@@ -43,6 +46,7 @@ class Availability extends Component
         $this->authorizeAdmin();
 
         $this->staleMinutes = (string) S::staleMinutes();
+        $this->closedAppDays = (string) JobReach::closedAppDays();
         $this->mode = S::mode();
         $this->reminderMinutes = (string) S::reminderMinutes();
         $this->graceMinutes = (string) S::graceMinutes();
@@ -58,6 +62,7 @@ class Availability extends Component
 
         $this->validate([
             'staleMinutes' => ['required', 'integer', 'between:5,240'],
+            'closedAppDays' => ['required', 'integer', 'between:0,30'],
             'mode' => ['required', 'in:'.implode(',', S::MODES)],
             'reminderMinutes' => ['required', 'integer', 'between:0,240'],
             'graceMinutes' => ['required', 'integer', 'between:0,240'],
@@ -65,7 +70,7 @@ class Availability extends Component
             'wakeOn' => ['boolean'],
             'quietFrom' => ['required', 'date_format:H:i'],
             'quietUntil' => ['required', 'date_format:H:i'],
-        ], [], ['quietFrom' => 'night starts', 'quietUntil' => 'night ends', 'requiredMinPercent' => 'minimum % of providers', 'staleMinutes' => 'auto-offline minutes', 'reminderMinutes' => 'reminder minutes', 'graceMinutes' => 'grace minutes']);
+        ], [], ['quietFrom' => 'night starts', 'quietUntil' => 'night ends', 'requiredMinPercent' => 'minimum % of providers', 'staleMinutes' => 'auto-offline minutes', 'closedAppDays' => 'days with the app closed', 'reminderMinutes' => 'reminder minutes', 'graceMinutes' => 'grace minutes']);
 
         // Safety check: switching INTO required mode needs active shifts and enough providers who have chosen one,
         // otherwise most providers would be locked out the moment it is saved.
@@ -88,6 +93,7 @@ class Availability extends Component
         foreach ([
             S::REQUIRED_MIN_PERCENT => (string) (int) $this->requiredMinPercent,
             S::STALE_MINUTES => (string) (int) $this->staleMinutes,
+            JobReach::CLOSED_APP_DAYS => (string) (int) $this->closedAppDays,
             S::MODE => $this->mode,
             S::REMINDER_MINUTES => (string) (int) $this->reminderMinutes,
             S::GRACE_MINUTES => (string) (int) $this->graceMinutes,

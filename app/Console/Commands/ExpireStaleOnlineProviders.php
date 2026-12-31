@@ -3,23 +3,26 @@
 namespace App\Console\Commands;
 
 use App\Models\Provider;
-use App\Models\Setting;
+use App\Services\Providers\JobReach;
 use Illuminate\Console\Command;
 
 /**
- * A provider who closes the tab, loses signal or backgrounds the app stops
- * sending the 2-minute location heartbeat but stays `is_online = true`
- * forever. Dispatch already skips them once their fix goes stale (same
- * `provider.location_stale_after_minutes` window), so no offer is wasted —
- * this just makes the flag truthful so admin lists and the provider's own
- * header stop claiming they are available. Offline is written directly (no
- * coordinates touched); the provider simply taps "Go online" to return.
+ * Switches off the partners a job can no longer reach, by the same rule dispatch
+ * uses (App\Services\Providers\JobReach), so admin lists and the partner's own
+ * header never claim they are available when no offer would reach them.
+ *
+ * Closing the app or pressing Home does not switch a partner off (owner
+ * 2026-12-31): their phone still rings for jobs. Only a phone that cannot ring
+ * (job alerts off, app removed) goes off after
+ * `provider.location_stale_after_minutes`, and an app not opened for
+ * `provider.closed_app_online_days`. Offline is written directly (no
+ * coordinates touched); the partner simply taps "Go online" to return.
  */
 class ExpireStaleOnlineProviders extends Command
 {
     protected $signature = 'providers:expire-stale-online';
 
-    protected $description = 'Sets providers offline whose location heartbeat has been silent past provider.location_stale_after_minutes';
+    protected $description = 'Sets providers offline whom a job can no longer reach (app closed and the phone cannot ring, or not opened for days)';
 
     public function handle(): int
     {
@@ -32,7 +35,7 @@ class ExpireStaleOnlineProviders extends Command
             ->where('is_online', true)
             ->whereNotIn('id', $onAJob)
             ->where(function ($q) use ($cutoff) {
-                $q->where('location_updated_at', '<', $cutoff)
+                $q->where(fn ($q) => $q->whereNotNull('location_updated_at')->whereNot(fn ($q) => JobReach::scope($q)))
                     ->orWhere(function ($q) use ($cutoff) {
                         $q->whereNull('location_updated_at')->where('updated_at', '<', $cutoff);
                     });

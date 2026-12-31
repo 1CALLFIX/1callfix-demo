@@ -12,6 +12,7 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\TaxiRide;
 use App\Models\Zone;
+use App\Services\Providers\JobReach;
 use App\Services\Providers\ProviderStanding;
 use App\Services\Ranking\RankingConfigResolver;
 use App\Services\Ranking\RankingEngine;
@@ -234,7 +235,7 @@ class DispatchService
      * Owner 2026-11-20 — who to wake when a "book now" job finds nobody online (App\Services\Providers\OfflineWakeUp).
      * The same rules as findScheduledCandidates() (zone, active, approved, standing, skill, not busy, radius by last
      * known location, never-located providers at the radius edge, already-offered/declined excluded), checked for
-     * NOW, minus anyone already reachable the normal way (online with a fresh location).
+     * NOW, minus anyone already reachable the normal way (online and JobReach).
      */
     public function findWakeUpCandidates(Booking $booking, int $limit = 20): Collection
     {
@@ -247,7 +248,6 @@ class DispatchService
         $radiusKm = $booking->zone->default_dispatch_radius_km ?? 8;
         $categoryId = $booking->service->category_id;
         $durationMinutes = (int) ($booking->service->duration_estimate_mins ?? 0);
-        $freshAfter = now()->subMinutes($this->locationStaleAfterMinutes());
 
         $scope = array_filter([
             'zone_id' => $booking->zone_id,
@@ -261,9 +261,7 @@ class DispatchService
             ->where('is_active', true)
             ->where('kyc_status', 'approved')
             ->whereNotIn('id', $this->excludedProviderIdsForBooking($booking, $scope))
-            ->where(fn ($q) => $q->where('is_online', false)
-                ->orWhereNull('location_updated_at')
-                ->orWhere('location_updated_at', '<=', $freshAfter))
+            ->where(fn ($q) => $q->where('is_online', false)->orWhereNot(fn ($q) => JobReach::scope($q)))
             ->get()
             ->pipe(fn (Collection $providers) => app(ProviderStanding::class)->filterCanTakeNewWork($providers))
             ->filter(fn (Provider $provider) => $this->hasSkill($provider, $categoryId))
@@ -444,8 +442,8 @@ class DispatchService
         // NULL location_updated_at (a coordinate written without ever
         // being stamped, e.g. a raw fixture) is treated as stale, not
         // fresh — there is no evidence of recency to trust.
-        if ($provider->location_updated_at === null
-            || ! $provider->location_updated_at->greaterThan(now()->subMinutes($this->locationStaleAfterMinutes()))) {
+        // Owner 2026-12-31: a closed app whose phone still rings counts too (JobReach).
+        if (! JobReach::reachable($provider)) {
             return false;
         }
 
@@ -794,9 +792,9 @@ class DispatchService
             // server time only (now()) -- location_updated_at is always
             // server-stamped at write time (SetProviderOnlineStatusAction),
             // never client-supplied, so there is nothing here for a client
-            // to spoof.
-            ->whereNotNull('location_updated_at')
-            ->where('location_updated_at', '>', now()->subMinutes($this->locationStaleAfterMinutes()));
+            // to spoof. Owner 2026-12-31: a closed app whose phone still
+            // rings counts too (JobReach).
+            ->where(fn ($q) => JobReach::scope($q));
     }
 
     /**

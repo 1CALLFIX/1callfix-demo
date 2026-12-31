@@ -306,6 +306,11 @@ Route::get('/partner/videos', [\App\Http\Controllers\HelpVideoController::class,
 Route::get('/verify/{token}', [\App\Http\Controllers\Partner\IdCardController::class, 'verify'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:60,1')->name('partner.verify');
 
 Route::post('/provider/logout', function () {
+    // A closed app stays online (owner 2026-12-31), a signed-out one does not. A job in hand keeps them online.
+    $partner = Auth::user()->providerProfile;
+    if ($partner?->is_online && ! \App\Actions\SetProviderOnlineStatusAction::onTheWayOrWorking($partner)) {
+        app(\App\Actions\SetProviderOnlineStatusAction::class)->execute($partner, false);
+    }
     Auth::guard('web')->logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();

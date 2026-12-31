@@ -3,8 +3,9 @@
 namespace App\Livewire\Provider\Concerns;
 
 use App\Models\Provider;
-use App\Models\Setting;
+use App\Services\Providers\JobReach;
 use App\Services\Providers\ProviderStanding;
+use App\Services\Providers\ShiftSchedule;
 
 /**
  * PHASE PW1 §3.3 — "why you will / won't get jobs". Pure presentation of the
@@ -16,18 +17,17 @@ use App\Services\Providers\ProviderStanding;
  * dispatcher does not act on; it never flips `dispatchBlocked()`. Location
  * staleness used to be advisory, but DispatchService::eligibleQuery() has
  * enforced it since 1CF-LAUNCH-008, so it is blocking here too: the panel
- * must never say "eligible" to a provider dispatch is skipping.
+ * must never say "eligible" to a provider dispatch is skipping. A closed app
+ * counts as current while the phone can ring (JobReach, owner 2026-12-31).
  */
 trait BuildsProviderEligibility
 {
     /** @return list<array{key:string,label:string,ok:bool,advisory:bool,fail:string}> */
     protected function eligibilityChecks(Provider $p): array
     {
-        $staleMinutes = max(1, (int) Setting::get('provider.location_stale_after_minutes', '30'));
+        $staleMinutes = ShiftSchedule::staleMinutes();
         $hasFix = $p->current_lat !== null && $p->current_lng !== null;
-        $fixFresh = $hasFix
-            && $p->location_updated_at !== null
-            && $p->location_updated_at->greaterThan(now()->subMinutes($staleMinutes));
+        $fixFresh = $hasFix && JobReach::reachable($p);
         $money = array_values(array_filter(
             app(ProviderStanding::class)->blockers($p),
             fn ($blocker) => in_array($blocker['code'], [ProviderStanding::BELOW_FLOOR, ProviderStanding::DUES_OVER_LIMIT], true),
@@ -45,7 +45,12 @@ trait BuildsProviderEligibility
             [
                 // Only once a fix exists; with none, the check above already names the problem.
                 'key' => 'location_fresh', 'label' => 'Location current', 'ok' => ! $hasFix || $fixFresh, 'advisory' => false,
-                'fail' => "Your location hasn't updated for over {$staleMinutes} min — you will NOT receive jobs. Tap \"Refresh location\", and keep this page open with the screen on while you wait for jobs.",
+                'fail' => "Your location hasn't updated for over {$staleMinutes} min — you will NOT receive jobs. Tap \"Refresh location\".",
+            ],
+            [
+                // A warning only: with the app open they get jobs without it. Closed, it is what keeps them online.
+                'key' => 'alerts', 'label' => 'Job alerts', 'ok' => JobReach::phoneRings($p), 'advisory' => true,
+                'fail' => 'Job alerts are off on this phone, so you will go offline after you close the app. Allow notifications for 1CallFix in your phone settings, then open the app again.',
             ],
             [
                 'key' => 'kyc', 'label' => 'KYC approved', 'ok' => $p->kyc_status === 'approved', 'advisory' => false,

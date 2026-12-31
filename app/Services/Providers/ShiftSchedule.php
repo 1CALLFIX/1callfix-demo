@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  *   provider.shifts.mode                    off (default) | reminder | required
  *   provider.shifts.reminder_minutes_before reminder lead time; 0 = none
  *   provider.shifts.grace_minutes           how long after a shift ends a provider may stay online (required mode)
- *   provider.location_stale_after_minutes   silent-heartbeat auto-offline (also used by the dispatcher)
+ *   provider.location_stale_after_minutes   silent-heartbeat auto-offline for a phone that cannot ring (see JobReach)
  *
  * With mode `off` nothing changes anywhere. A window's wall-clock times are read in the provider's franchise
  * timezone; a shift whose end is earlier than its start runs past midnight; `days` is the weekday the shift STARTS on.

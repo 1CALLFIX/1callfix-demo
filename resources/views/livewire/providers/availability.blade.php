@@ -27,9 +27,15 @@
             <h2 class="text-sm font-semibold mb-3">Online rules</h2>
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
-                    <label class="block text-sm font-medium mb-1" for="av-stale">Auto-offline after (minutes of silence)</label>
+                    <label class="block text-sm font-medium mb-1" for="av-closed">Stay online with the app closed (days)</label>
+                    <input id="av-closed" type="number" min="0" max="30" wire:model="closedAppDays" class="{{ $input }}">
+                    <p class="text-xs text-gray-500 mt-1">A partner who presses Home or closes the app stays online and keeps getting jobs, because the phone rings for them. They go offline when they switch off, sign out, or have not opened the app for this many days. 0 = closing the app counts as silence (next box).</p>
+                    @error('closedAppDays') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" for="av-stale">Phone cannot ring: auto-offline after (minutes)</label>
                     <input id="av-stale" type="number" min="5" max="240" wire:model="staleMinutes" class="{{ $input }}">
-                    <p class="text-xs text-gray-500 mt-1">A provider's phone reports its location every 2 minutes. If nothing arrives for this long they are set offline, so offers never ring a phone that is switched off. Dispatch also ignores them after this time.</p>
+                    <p class="text-xs text-gray-500 mt-1">Only for a phone with job alerts turned off or the app removed. While the app is open it reports its location every 2 minutes; if nothing arrives for this long they are set offline and get no offers. Riders also stop getting offers after this time.</p>
                     @error('staleMinutes') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>

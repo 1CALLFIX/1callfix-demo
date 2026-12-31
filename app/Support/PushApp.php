@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 use App\Models\UserPushToken;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -60,6 +61,20 @@ final class PushApp
         }
 
         return null;
+    }
+
+    /** Would a push for this app ring on one of this person's phones? The same choice as tokenFor(), for a users query. */
+    public static function whereRings(Builder $users, string $app): Builder
+    {
+        return $users->where(fn (Builder $q) => $q
+            ->whereHas('pushTokens', fn (Builder $t) => $t->where('app', $app))
+            ->orWhere(fn (Builder $q) => $q->whereNotNull('users.fcm_token')->where('users.fcm_token', '!=', '')
+                ->whereDoesntHave('pushTokens', fn (Builder $t) => $t->whereColumn('user_push_tokens.token', 'users.fcm_token'))));
+    }
+
+    public static function rings(User $user, string $app): bool
+    {
+        return self::whereRings(User::query()->whereKey($user->getKey()), $app)->exists();
     }
 
     /** Save this phone's token for the app it came from, and take it off any other account or app. */
