@@ -50,7 +50,7 @@ class FranchisePageTeluguAndBusinessesTest extends TestCase
         $this->assertSame(count($without) + 1, count($with));
 
         $html = $this->get('/franchise')->assertOk()
-            ->assertSeeHtml('data-pick="secondhand"')
+            ->assertSeeHtml('data-franchise-business="secondhand"')
             ->assertSee('People near you buy and sell used things')
             ->getContent();
         // The comparison row lists the live businesses, so it never goes out of date.
@@ -67,7 +67,8 @@ class FranchisePageTeluguAndBusinessesTest extends TestCase
             ->assertSee('మీ నగరానికి 1CallFix ను తీసుకురండి')
             ->assertSee('ఫ్రాంచైజీ కోసం అప్లై చేయండి')
             ->assertSee('1CallFix ఫ్రాంచైజీ ఎందుకు')
-            ->assertSee('ఆల్-ఇన్-వన్ సిటీ ఫ్రాంచైజీ')
+            ->assertSee('జిల్లా లేదా జిల్లా కేంద్రం')
+            ->assertSee('₹2 లక్షల నుండి')
             ->assertSee('ఎవరు అప్లై చేయవచ్చు?')
             ->assertDontSee('Bring 1CallFix to your city')
             ->assertDontSee('Why a 1CallFix franchise');
@@ -88,7 +89,7 @@ class FranchisePageTeluguAndBusinessesTest extends TestCase
         $c = FranchisePage::content();
         $this->assertSame(FranchisePageTelugu::MAP[$saved['earn_text']], $c['earn_text']);
         $this->assertSame('A brand new line nobody has translated yet.', $c['hero_subtitle'], 'never a stale translation');
-        $this->assertSame('550000', $c['fee_all'], 'fees are never touched');
+        $this->assertSame('500000', $c['fee_two'], 'fees are never touched');
 
         // The admin screen always edits the English words.
         $this->assertSame('Bring 1CallFix to your city', FranchisePage::raw()['hero_title']);

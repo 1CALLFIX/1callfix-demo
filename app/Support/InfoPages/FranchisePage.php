@@ -17,7 +17,9 @@ use App\Support\Modules;
  * Trust rules for the defaults: nothing invented. No returns, payback periods, franchise counts or testimonials are
  * shipped — those blocks stay hidden until the Super Admin fills them in. Exceptions the owner approved 2026-11-17: the
  * "what it takes on your own" planning ranges and the "Revenue potential" model (illustrative orders x average order x
- * commission, three scenario buttons, always labelled an estimate, every number editable by the Super Admin). The "live numbers" strip is
+ * commission, three scenario buttons, always labelled an estimate, every number editable by the Super Admin). Owner
+ * 2026-12-31: prices are a starting price by town size (the final cost depends on the businesses chosen, the full list is
+ * sent on enquiry) and the revenue model shows 4 businesses, or 2 as a small start. The "live numbers" strip is
  * read from the database (services on sale, businesses live, approved partners) and a number that is 0 is not shown.
  *
  * Applying is NOT a second sign-up (owner rule: every partner joins through /partners): the page's buttons open the
@@ -92,6 +94,9 @@ final class FranchisePage
         'rev_scen_mid_pct' => ['Revenue potential: second button, % of the monthly orders below (empty = button hidden)', 4],
         'rev_scen_high' => ['Revenue potential: third button label (e.g. Our target)', 30],
         'rev_scen_high_pct' => ['Revenue potential: third button, % of the monthly orders below (empty = button hidden)', 4],
+        'rev_pack_all' => ['Revenue potential: button for all the rows below (:n = how many)', 40],
+        'rev_pack_small' => ['Revenue potential: small start button (:n = how many)', 40],
+        'rev_small_rows' => ['Revenue potential: the small start is the first how many rows? (empty = no small start button)', 2],
         'rev_total_label' => ['Revenue potential: total line label', 80],
         'rev_cost_label' => ['Revenue potential: running cost line label', 80],
         'rev_cost' => ['Revenue potential: typical monthly running cost of a small local team, in rupees (empty = hidden)', 10],
@@ -190,15 +195,15 @@ final class FranchisePage
             'note_events' => 'Tickets for shows, concerts and local events, sold online.',
             'note_secondhand' => 'People near you buy and sell used things: furniture, phones, bikes and more.',
             'plans_title' => 'Pick the franchise that fits you',
-            'plans_intro' => 'Run every business in your city, or start with the ones you know best and add more later.',
+            'plans_intro' => 'The final cost depends on the businesses you choose. Tell us your town and we send you the full price list on WhatsApp.',
             'plans_badge' => 'Founding partner offer',
             'plans_note' => 'Offer valid for the first 10 franchise sign-ups only. Fees and royalty are confirmed in your written franchise agreement.',
             'plans_royalty_label' => 'Royalty',
             'plans_term_label' => 'Term',
             'pick_title' => 'Build your own franchise',
             'pick_intro' => 'Tap the businesses you want to run in your city. The fee updates as you pick.',
-            'fee_all' => '550000',
-            'fee_two' => '350000',
+            'fee_all' => '',
+            'fee_two' => '500000',
             'fee_addon' => '100000',
             'fee_one' => '',
             'pick_one_note' => 'One business on its own: talk to our team for the fee.',
@@ -211,25 +216,28 @@ final class FranchisePage
             'alone_time_label' => 'Running cost a month',
             'alone_risk_label' => 'Risks',
             'alone_total_label' => 'Seven separate businesses, each on its own',
-            'alone_total' => '₹30–59 Lakhs',
+            'alone_total' => '',
             'alone_us_label' => '1CallFix All-in-One franchise fee, every business',
-            'alone_us' => '₹5.5 Lakhs',
+            'alone_us' => '₹9.5 Lakhs',
             'alone_vs' => 'vs',
             'alone_note' => 'Planning estimates for a small independent operator in a Tier-2 or Tier-3 Indian city, with a modest working reserve and without buying property. They are not quotes and vary by city and size. The franchise fee does not include your own local running costs: see the revenue section below.',
             'rev_title' => 'What your city can earn',
-            'rev_intro' => 'Eight ways to earn from one app. Tap a button to see a slower or faster start.',
+            'rev_intro' => 'An example month in a district. Tap the buttons to compare.',
             'rev_scen_low' => 'Just starting',
             'rev_scen_low_pct' => '40',
             'rev_scen_mid' => 'Growing',
             'rev_scen_mid_pct' => '70',
             'rev_scen_high' => 'Our target',
             'rev_scen_high_pct' => '100',
+            'rev_pack_all' => ':n businesses',
+            'rev_pack_small' => 'Small start: :n businesses',
+            'rev_small_rows' => '2',
             'rev_total_label' => 'Commission earned in your city, a month',
             'rev_cost_label' => 'Typical running cost of a small local team',
             'rev_cost' => '75000',
             'rev_royalty_pct' => '8',
             'rev_left_label' => 'Left after running costs, before tax',
-            'rev_note' => 'An example to help you plan, not a promise of income. Orders, order values and commission are our working assumptions for a mid-size city; your real results depend on demand, partners and your team. The royalty is a percentage of the total income your franchise earns (the commission above), not of order values. Your share and territory are written in your franchise agreement.',
+            'rev_note' => 'An example to help you plan, not a promise of income. Orders, order values and commission are our working assumptions for a district. A small town gets fewer orders and earns less; other businesses can earn less too. The royalty is a percentage of the total income your franchise earns (the commission above), not of order values. Your share is written in your franchise agreement.',
             'pitfalls_title' => 'The risks of starting from scratch',
             'compare_title' => 'One business, or all of them?',
             'compare_them' => 'A one-business franchise',
@@ -290,9 +298,8 @@ final class FranchisePage
             ],
             'invest' => [],
             'plans' => [
-                ['name' => 'All-in-One City Franchise', 'was' => '₹20 Lakhs', 'price' => '₹5.5 Lakhs', 'royalty' => '8%', 'validity' => '3 years', 'text' => 'Every business on the app in your city'],
-                ['name' => 'Two-Business Franchise', 'was' => '₹10 Lakhs', 'price' => '₹3.5 Lakhs', 'royalty' => '8%', 'validity' => '3 years', 'text' => 'Choose any 2 businesses'],
-                ['name' => 'Add a business later', 'was' => '₹2–3 Lakhs', 'price' => '₹1 Lakh each', 'royalty' => '', 'validity' => '', 'text' => 'Add more businesses whenever you are ready'],
+                ['name' => 'Small town', 'was' => '', 'price' => 'From ₹2 Lakhs', 'royalty' => '8%', 'validity' => '3 years', 'text' => 'Start with any 2 businesses'],
+                ['name' => 'District or district headquarters', 'was' => '', 'price' => 'From ₹5 Lakhs', 'royalty' => '8%', 'validity' => '3 years', 'text' => 'Start with any 2 businesses'],
             ],
             'payment' => [
                 ['title' => 'Booking advance ₹50,000', 'text' => 'Locks your city rights.'],
@@ -304,15 +311,12 @@ final class FranchisePage
                 ['type' => 'City Franchise', 'population' => '8–10 lakh people', 'radius' => '20–25 km radius'],
             ],
             'alone' => self::aloneDefaults(),
+            // ₹460 = the average food order (Inc42, checked 2026-12-31). The first two rows are the small start.
             'streams' => [
-                ['icon' => 'bolt', 'name' => 'Home services', 'orders' => '100', 'value' => '1000', 'pct' => '25', 'extra' => ''],
-                ['icon' => 'sparkles', 'name' => 'Food delivery', 'orders' => '500', 'value' => '1000', 'pct' => '10', 'extra' => '15'],
-                ['icon' => 'squares', 'name' => 'Shopping', 'orders' => '300', 'value' => '1000', 'pct' => '10', 'extra' => '10'],
-                ['icon' => 'map-pin', 'name' => 'Local parcel', 'orders' => '200', 'value' => '50', 'pct' => '30', 'extra' => ''],
-                ['icon' => 'building', 'name' => 'Hotel booking', 'orders' => '100', 'value' => '2000', 'pct' => '15', 'extra' => ''],
+                ['icon' => 'sparkles', 'name' => 'Food delivery', 'orders' => '500', 'value' => '460', 'pct' => '10', 'extra' => '15'],
                 ['icon' => 'star', 'name' => 'Function halls', 'orders' => '10', 'value' => '50000', 'pct' => '10', 'extra' => ''],
-                ['icon' => 'clock', 'name' => 'Property rentals', 'orders' => '8', 'value' => '10000', 'pct' => '10', 'extra' => ''],
-                ['icon' => 'chart-bar', 'name' => 'Events & tickets', 'orders' => '500', 'value' => '500', 'pct' => '10', 'extra' => ''],
+                ['icon' => 'squares', 'name' => 'Shopping', 'orders' => '300', 'value' => '1000', 'pct' => '10', 'extra' => '10'],
+                ['icon' => 'building', 'name' => 'Hotel booking', 'orders' => '100', 'value' => '2000', 'pct' => '15', 'extra' => ''],
             ],
             'pitfalls' => [
                 ['title' => 'High first investment', 'text' => 'Setting up several businesses one by one costs a lot.'],
@@ -348,7 +352,7 @@ final class FranchisePage
             'faq' => [
                 ['q' => 'Who can apply?', 'a' => 'Anyone who wants to run a local business in their city and can build a small team. Business experience helps; we explain the rest.'],
                 ['q' => 'Do I need technical knowledge?', 'a' => 'No. 1CallFix runs the apps, website, payments and updates. You run your city from your admin login.'],
-                ['q' => 'How much does a franchise cost?', 'a' => 'See the plans on this page: all businesses, any two, or add one later. You pay a ₹50,000 booking advance to lock your city and the balance within 20–25 days of signing the Letter of Intent. Final fees are written in your franchise agreement.'],
+                ['q' => 'How much does a franchise cost?', 'a' => 'A small town starts from ₹2 lakh, a district or district headquarters from ₹5 lakh. The final cost depends on the businesses you choose. You get the full price in writing before you commit to anything.'],
                 ['q' => 'Can I run only one or two businesses?', 'a' => 'Yes. Pick only the businesses you want; you pay only for those and can add more later. Your city is switched on for exactly the businesses in your agreement.'],
                 ['q' => 'How do I earn?', 'a' => 'You earn a share of every completed booking and order in your city. The exact share is written in your franchise agreement and you can see it live in your Franchise Earnings report.'],
                 ['q' => 'Which businesses can I run?', 'a' => 'The businesses live on 1CallFix in your city: home services first, then food delivery, shopping and parcel delivery as each one opens there.'],
@@ -577,6 +581,10 @@ final class FranchisePage
             if ($v !== '' && (! is_numeric($v) || (float) $v <= 0 || (float) $v > 100)) {
                 $errors[$pct] = 'Write a number between 1 and 100, or leave it empty.';
             }
+        }
+        $small = trim((string) ($c['rev_small_rows'] ?? ''));
+        if ($small !== '' && (! ctype_digit($small) || (int) $small < 1)) {
+            $errors['rev_small_rows'] = 'Write a number like 2, or leave it empty.';
         }
         foreach (['rev_cost', 'fee_all', 'fee_two', 'fee_addon', 'fee_one'] as $fee) {
             $v = trim((string) ($c[$fee] ?? ''));

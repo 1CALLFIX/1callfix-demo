@@ -519,6 +519,7 @@ final class SiteText
         'franchise.orders' => ['franchise', 'Revenue rows: the word orders', 'orders', 'ఆర్డర్లు'],
         'franchise.orders_month' => ['franchise', 'Revenue total: after the number of orders', 'orders a month', 'ఆర్డర్లు / నెల'],
         'franchise.days' => ['franchise', 'Calculator: orders x 30 days', 'orders × 30 days ×', 'ఆర్డర్లు × 30 రోజులు ×'],
+        'franchise.rev_short' => ['franchise', 'Revenue total: shown when the month does not cover the costs', 'At this stage the commission does not cover the costs yet.', 'ఈ దశలో కమీషన్ ఇంకా ఖర్చులను భరించదు.'],
         'franchise.lakh' => ['franchise', 'Fee: one lakh', 'Lakh', 'లక్ష'],
         'franchise.lakhs' => ['franchise', 'Fee: lakhs', 'Lakhs', 'లక్షలు'],
         'move.brand' => ['move', 'Heading on the transport page (one brand: the company name shows under it)', 'Transport', 'ట్రాన్స్‌పోర్ట్'],

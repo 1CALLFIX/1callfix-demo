@@ -88,8 +88,13 @@ class ContactAndFranchisePagesTest extends TestCase
         $this->assertSame([], FranchisePage::validate(FranchisePage::defaults()), 'the shipped defaults can be saved as they are');
 
         $html = $this->get('/franchise')->assertOk()->getContent();
-        $this->assertSame(3, substr_count($html, 'data-franchise-plan>'));
-        foreach (['₹5.5 Lakhs', '₹20 Lakhs', '₹3.5 Lakhs', '₹1 Lakh each', 'Booking advance ₹50,000', 'Area Franchise', '20–25 km radius', 'data-franchise-payment', 'data-franchise-areas'] as $text) {
+        // Owner 2026-12-31: a starting price by town size; the final cost depends on the businesses chosen, so no price
+        // for all of them or for an extra one, and no crossed-out price nobody was ever charged.
+        $this->assertSame(2, substr_count($html, 'data-franchise-plan>'));
+        foreach (['From ₹2 Lakhs', 'From ₹5 Lakhs', '₹9.5 Lakhs', '₹20 Lakhs', '₹10 Lakhs', '₹1 Lakh each'] as $i => $price) {
+            $i < 2 ? $this->assertStringContainsString($price, $html) : $this->assertStringNotContainsString($price, $html);
+        }
+        foreach (['Small town', 'District or district headquarters', 'The final cost depends on the businesses you choose', 'Booking advance ₹50,000', 'Area Franchise', '20–25 km radius', 'data-franchise-payment', 'data-franchise-areas'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
 
@@ -110,11 +115,13 @@ class ContactAndFranchisePagesTest extends TestCase
         }
         $live = array_column(FranchisePage::liveBusinesses(), 'slug');
         $this->assertContains('parcel', $live);
+        $this->assertStringNotContainsString('data-franchise-picker', $this->get('/franchise')->getContent(), 'no fee for all of them yet: no picker');
 
+        Setting::set(FranchisePage::CONTENT, json_encode(['fee_all' => '950000'] + FranchisePage::defaults()));
         $html = $this->get('/franchise')->assertOk()->getContent();
         $this->assertStringContainsString('data-franchise-picker', $html);
         $this->assertStringContainsString('data-pick="parcel"', $html);
-        $this->assertStringContainsString('all: 550000, two: 350000, addon: 100000, one: 0', $html);
+        $this->assertStringContainsString('all: 950000, two: 500000, addon: 100000, one: 0', $html);
         $this->assertStringContainsString('data-franchise-hero-tiles', $html);
         $this->assertStringContainsString('door-parcel', $html, 'the homepage picture of each business');
         $this->assertStringContainsString('data-franchise-business="food"', $html);
@@ -158,10 +165,14 @@ class ContactAndFranchisePagesTest extends TestCase
     {
         $html = $this->get('/franchise')->assertOk()->getContent();
         $this->assertSame(7, substr_count($html, 'data-franchise-alone-card'));
-        foreach (['Home services', '₹6–12 Lakhs', '₹75,000–2 L', 'Hotel booking', 'Rentals', 'Events &amp; tickets', 'data-franchise-alone-total', '₹30–59 Lakhs', 'The risks of starting from scratch'] as $text) {
+        foreach (['Home services', '₹6–12 Lakhs', '₹75,000–2 L', 'Hotel booking', 'Rentals', 'Events &amp; tickets', 'The risks of starting from scratch'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         $this->assertSame(2, substr_count($html, 'data-faq-column'));
+        // The "all on your own vs all with us" line needs one fee for every business: back when the Super Admin fills it.
+        $this->assertStringNotContainsString('data-franchise-alone-total', $html);
+        Setting::set(FranchisePage::CONTENT, json_encode(['alone_total' => '₹30–59 Lakhs', 'alone_us' => '₹9.5 Lakhs'] + FranchisePage::defaults()));
+        $this->assertStringContainsString('data-franchise-alone-total', $this->get('/franchise')->getContent());
 
         $activation = app(\App\Services\ModuleActivationService::class);
         foreach (['parcel', 'food', 'hotel', 'events', 'commerce'] as $code) {
